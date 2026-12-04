@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>그려서 싸우기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="cv"></canvas>
+
+    <!-- 좌상단: 카테고리 탭 + 유닛 고르기 -->
+    <section id="picker">
+      <nav id="tabs"></nav>
+      <div id="units"></div>
+    </section>
+
+    <!-- 우상단: 배치 도구 -->
+    <div id="topRight" class="pills">
+      <button id="mirrorBtn" class="pill" title="빨강 배치를 좌우 대칭으로 파랑에 복사">⇆ 대칭 복사</button>
+      <button id="saveBtn" class="pill">저장</button>
+      <button id="loadBtn" class="pill">불러오기</button>
+      <button id="resetBtn" class="pill" title="모든 유닛 삭제">비우기</button>
+    </div>
+
+    <!-- 가운데 위: 인원 / 시간 -->
+    <div id="status"><span id="counts"></span><span id="timer" hidden></span></div>
+
+    <!-- 아래 가운데: 전투 조작 -->
+    <div id="controls">
+      <button id="startBtn" class="play">▶ 전투 시작</button>
+      <button id="restoreBtn" class="ghost" title="전투 시작 직전 배치로 되돌리기">↺ 배치 복원</button>
+      <div class="seg" id="speedGroup">
+        <button data-speed="1" class="on">1×</button>
+        <button data-speed="2">2×</button>
+      </div>
+    </div>
+
+    <!-- 우하단: 토글 -->
+    <div id="toggles">
+      <label class="switch" title="끄면 종족전 (같은 직업끼리 한 편)"><input type="checkbox" id="teamToggle" checked><span class="knob"></span>팀전</label>
+      <label class="switch" id="bodyToggleWrap" title="몸 색을 팀 색으로"><input type="checkbox" id="bodyToggle"><span class="knob"></span>팀색 몸</label>
+    </div>
+
+    <div id="overlay" hidden>
+      <div class="card" id="card"></div>
+    </div>
+    <div id="toast"></div>
+    <div id="hint"></div>
+  </main>
+
+  <script src="img/parts/parts.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
