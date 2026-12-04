@@ -34,13 +34,6 @@ BODY_HUE = {
     'gorilla': (0, 0, 2, 2),            # 〃
 }
 HOLE_BODIES = {'knight', 'shield', 'healer', 'archer'}  # 무기까지 든 한 장 그림: 활 시위 안쪽 같은 갇힌 흰 배경도 지움
-# 팔 따로 움직이기: 몸통 그림에서 팔 부분을 잘라 <id>_arm.png 로 (몸통과 같은 크기, 게임에서 어깨를 축으로 회전)
-#  poly : 팔 영역 다각형 (몸통 결과 그림의 너비·높이에 대한 0~1 비율)
-#  keep_above : 이 높이(비율)보다 위쪽 팔(어깨)은 몸통에도 남겨 둠 — 팔을 들어도 어깨에 구멍이 안 보이게
-ARM_CUT = {
-    'gorilla': {'poly': [(150, 114), (165, 100), (205, 93), (240, 100), (240, 220), (186, 220), (186, 202), (176, 168), (162, 128), (156, 122)],
-                'base': (240, 220), 'keep_above': 128},
-}
 DARK_GRAY = 0.36   # 적(스테이지 모드) 몸 색: 진회색 #555 근처 밝기
 
 
@@ -122,23 +115,6 @@ def to_dark(a, mask):
     return cv2.cvtColor(h.clip(0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB_FULL)
 
 
-def cut_arm(uid, cfg, parts):
-    from PIL import ImageDraw, ImageChops
-    path = os.path.join(OUT, f'{uid}_body.png')
-    im = Image.open(path).convert('RGBA')
-    bw, bh = cfg['base']; sx, sy = im.width / bw, im.height / bh
-    m = Image.new('L', im.size, 0)
-    ImageDraw.Draw(m).polygon([(x * sx, y * sy) for x, y in cfg['poly']], fill=255)
-    below = Image.new('L', im.size, 0)
-    ImageDraw.Draw(below).rectangle([0, cfg['keep_above'] * sy, im.width, im.height], fill=255)
-    arm = Image.new('RGBA', im.size, (0, 0, 0, 0)); arm.paste(im, (0, 0), m)
-    body = Image.new('RGBA', im.size, (0, 0, 0, 0))
-    body.paste(im, (0, 0), ImageChops.invert(ImageChops.multiply(m, below)))
-    body.save(path); arm.save(os.path.join(OUT, f'{uid}_arm.png'))
-    parts['arm'] = [im.width, im.height]
-    print(f'  {uid}: 팔 따로 자름 ({uid}_arm.png)')
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     found = {}
@@ -173,8 +149,6 @@ def main():
                     save(recolor(a, hm, hue), m, box, scale, os.path.join(OUT, f'{uid}_body_{t}.png'))
                 save(to_dark(a, hm), m, box, scale, os.path.join(OUT, f'{uid}_body_dark.png'))
                 print(f'  {uname} 몸통: 팀색 바꿀 색 범위 {tuple(round(x) if i < 2 else x for i, x in enumerate(rng)) if rng else "없음"}')
-        if uid in ARM_CUT and 'body' in parts:
-            cut_arm(uid, ARM_CUT[uid], parts)
         if 'weapon' not in parts: print(f'  [주의] {uname}: 무기.png 없음 — 몸통만 그림')
         found[uid] = parts
         print(f'[완료] {uname} ({uid}): {", ".join(f"{k} {v[0]}x{v[1]}" for k, v in parts.items())}')
