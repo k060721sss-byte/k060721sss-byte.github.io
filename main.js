@@ -19,15 +19,16 @@
       </div>
       <div class="info">
         <span class="no">#${String(i + 1).padStart(2, "0")}${g.tag ? " · " + esc(g.tag) : ""}</span>
-        <h3>${esc(g.title)}</h3>
+        <h3${g.thumb ? ' class="sr"' : ""}>${esc(g.title)}</h3>
         <p>${esc(g.desc)}</p>
+        <span class="go" aria-hidden="true">하러 가기 →</span>
       </div>
     </a>`;
   }).join("");
 
   document.getElementById("count").textContent = `${GAMES.length}개`;
 
-  /* 미리보기 영상: PC는 마우스를 올릴 때, 터치 기기는 화면 가운데에 왔을 때 재생 */
+  /* 미리보기 영상: 마우스를 올릴 때만 재생 (터치 기기는 썸네일만 보여준다) */
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hover = matchMedia("(hover: hover)").matches;
   const play = (card) => {
@@ -51,9 +52,5 @@
       c.addEventListener("focus", () => play(c));
       c.addEventListener("blur", () => stop(c));
     });
-  } else if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) =>
-      e.isIntersecting ? play(e.target) : stop(e.target)), { rootMargin: "-35% 0px -35% 0px" });
-    cards.forEach((c) => io.observe(c));
   }
 })();

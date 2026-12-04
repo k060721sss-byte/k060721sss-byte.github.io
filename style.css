@@ -150,7 +150,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .sec-title small { font-family: var(--hand); font-weight: 700; font-size: 18px; color: var(--muted); }
 .grid {
   display: grid; gap: 26px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
 }
 .card {
   display: flex; flex-direction: column;
@@ -159,8 +159,8 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   box-shadow: 6px 6px 0 var(--ink);
   transition: transform .2s cubic-bezier(.3,1.6,.5,1), box-shadow .2s;
 }
-.card:nth-child(odd) { transform: rotate(-1.2deg); }
-.card:nth-child(even) { transform: rotate(1.2deg); }
+.card:nth-child(odd) { transform: rotate(-.6deg); }
+.card:nth-child(even) { transform: rotate(.6deg); }
 .card:hover { transform: rotate(0) translate(-3px, -6px); box-shadow: 10px 12px 0 var(--ink); }
 .card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); transition-duration: .05s; }
 .thumb {
@@ -170,7 +170,12 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   display: grid; place-items: center;
 }
 /* 실제 게임 화면 썸네일 + 미리보기 영상 */
-.card.has-shot .thumb { background: #111; overflow: hidden; }
+.card.has-shot .thumb { background: #111; overflow: hidden; aspect-ratio: 1500 / 650; }
+.card.has-shot .info { display: flex; align-items: center; gap: 10px; padding: 12px 18px 14px; }
+.card.has-shot .info p { flex: 1; min-width: 0; }
+.go { font-size: 17px; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 14px; transition: transform .2s cubic-bezier(.3,1.8,.5,1); }
+.card:hover .go { transform: translateX(4px) rotate(-3deg); background: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .shot, .clip {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
 }
@@ -283,7 +288,9 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
   .logo { font-size: 30vw; }
   .logo-wrap { padding-top: 56px; }
   .sec-title { font-size: 26px; }
-  .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid { grid-template-columns: 1fr; gap: 20px; }
+  .card.has-shot .info { padding: 10px 14px 12px; }
+  .go { font-size: 15px; padding: 3px 11px; }
   .card { box-shadow: 4px 4px 0 var(--ink); border-width: 2px; }
   .emoji { font-size: 54px; }
   .info { padding: 10px 12px 14px; }

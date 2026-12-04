@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@700&family=Jua&display=block">
+<style>
+body{margin:0;background:#fff;display:flex;flex-direction:column;gap:20px;padding:20px}
+.t{position:relative;width:1200px;height:520px;overflow:hidden;font-family:Jua,sans-serif;color:#1d1b22}
+.burst{position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at var(--cx,70%) 50%,var(--a) 0 8deg,var(--b) 8deg 16deg)}
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.2) 100%)}
+.title{position:absolute;left:60px;top:50%;transform:translateY(-58%) rotate(-4deg);
+  font-family:"Bagel Fat One";font-size:118px;line-height:.98;color:#fff;letter-spacing:-.01em;
+  -webkit-text-stroke:14px #1d1b22;paint-order:stroke fill;text-shadow:9px 10px 0 #1d1b22}
+.title span{display:inline-block}
+.tag{position:absolute;font-family:Jua;font-size:38px;color:#1d1b22;background:#ffe066;
+  border:5px solid #1d1b22;border-radius:14px;padding:4px 18px 2px;box-shadow:6px 6px 0 #1d1b22;white-space:nowrap}
+.e{position:absolute;filter:drop-shadow(4px 5px 0 rgba(0,0,0,.22))}
+.sweat{position:absolute;font-size:56px}
+
+/* A */
+#a{--a:#6c4dff;--b:#7d62ff;--cx:74%}
+#a .base{position:absolute;left:890px;top:268px;width:430px;height:430px;margin:-215px 0 0 -215px;border-radius:50%;
+  background:radial-gradient(circle at 50% 40%,#3a3740,#141218 70%);box-shadow:0 20px 0 #0e0d11,0 34px 44px rgba(0,0,0,.35)}
+#a .btn{position:absolute;left:890px;top:268px;width:330px;height:330px;margin:-180px 0 0 -165px;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,#ff9b8c 0,#ff3b2b 30%,#d41f12 70%,#9e1209 100%);
+  box-shadow:0 24px 0 #8a0f07,inset 0 -14px 30px rgba(0,0,0,.25)}
+#a .btn::before{content:"";position:absolute;left:58px;top:38px;width:120px;height:66px;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-24deg);filter:blur(2px)}
+#a .finger{position:absolute;left:1010px;top:300px;font-size:190px;transform:rotate(-30deg);filter:drop-shadow(7px 9px 0 rgba(0,0,0,.25))}
+#a .tape{position:absolute;width:520px;height:50px;background:repeating-linear-gradient(-45deg,#1d1b22 0 24px,#ffd43b 24px 48px);border-top:4px solid #1d1b22;border-bottom:4px solid #1d1b22}
+
+/* B */
+#b{--a:#3fb8ff;--b:#62c7ff;--cx:72%}
+#b .bal{position:absolute;left:880px;top:250px;width:440px;height:410px;margin:-205px 0 0 -220px;border-radius:50% 50% 48% 48% / 52% 52% 48% 48%;
+  background:radial-gradient(circle at 34% 28%,#ff8f80 0,#ff3d2e 28%,#e0231a 62%,#a8150e 100%);
+  box-shadow:inset -20px -24px 50px rgba(0,0,0,.25),0 24px 50px rgba(0,0,0,.25)}
+#b .bal::before{content:"";position:absolute;left:84px;top:58px;width:124px;height:72px;border-radius:50%;background:rgba(255,255,255,.6);transform:rotate(-30deg);filter:blur(2px)}
+#b .knot{position:absolute;left:880px;top:450px;width:36px;height:28px;margin-left:-18px;background:#a8150e;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#b .mult{position:absolute;left:880px;top:240px;transform:translate(-50%,-50%) rotate(-4deg);font-family:"Bagel Fat One";font-size:124px;color:#fff;text-shadow:0 7px 0 #8a0f07;white-space:nowrap}
+#b .pin{position:absolute;left:1040px;top:118px;font-size:130px;transform:rotate(45deg);
+  filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(-6px 6px 0 rgba(0,0,0,.25))}
+svg{position:absolute;left:0;top:0}
+</style></head><body>
+
+<div class="t" id="a">
+  <div class="burst"></div><div class="vign"></div>
+  <div class="tape" style="left:640px;top:-10px;transform:rotate(14deg)"></div>
+  <div class="tape" style="left:760px;top:470px;transform:rotate(-12deg)"></div>
+  <div class="base"></div><div class="btn"></div>
+  <div class="finger">👆</div>
+  <div class="sweat" style="left:690px;top:110px">💦</div>
+  <div class="sweat" style="left:1080px;top:90px;transform:scaleX(-1)">💦</div>
+  <div class="e" style="left:560px;top:380px;font-size:64px;transform:rotate(-14deg)">💥</div>
+  <div class="e" style="left:600px;top:40px;font-size:54px;transform:rotate(12deg)">⚠️</div>
+  <div class="title"><span>누르지</span><br><span style="margin-left:40px">마시오</span></div>
+  <div class="tag" style="left:96px;top:410px;transform:rotate(-3deg)">절대 누르지 마세요</div>
+</div>
+
+<div class="t" id="b">
+  <div class="burst"></div><div class="vign"></div>
+  <div class="bal"></div>
+  <svg width="1200" height="520" viewBox="0 0 1200 520">
+    <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1010 120 L978 152 L994 172 L958 206 L972 222 L944 246"/><path d="M978 152 L1010 168"/>
+      <path d="M752 330 L780 314 L772 296 L804 282"/>
+    </g>
+    <g stroke="#1d1b22" stroke-width="7" stroke-linecap="round">
+      <path d="M640 160 L600 140"/><path d="M630 240 L585 240"/><path d="M642 320 L602 342"/>
+      <path d="M1118 280 L1160 290"/><path d="M1110 350 L1150 375"/>
+    </g>
+  </svg>
+  <div class="knot"></div>
+  <div class="mult">×9.8</div>
+  <div class="pin">📌</div>
+  <div class="sweat" style="left:690px;top:110px">💦</div>
+  <div class="e" style="left:560px;top:400px;font-size:60px;transform:rotate(-10deg)">💸</div>
+  <div class="e" style="left:1110px;top:420px;font-size:56px;transform:rotate(12deg)">😱</div>
+  <div class="title" style="font-size:112px"><span>풍선</span><br><span style="margin-left:30px">한 번 더</span></div>
+  <div class="tag" style="left:96px;top:410px;transform:rotate(-3deg)">한 번 더 불다 다 날림</div>
+</div>
+
+</body></html>
