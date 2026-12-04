@@ -298,7 +298,10 @@ const gapTo = (u, t) => Math.hypot(t.x - u.x, t.y - u.y) - u.r - t.r;
 // ---------------------------------------------------------------------
 //  스킬
 // ---------------------------------------------------------------------
+// 전투 중 떠오르는 글자(스킬 이름·회복량)는 쓰지 않음 (2026-12-04 사용자 요청)
+const SHOW_FLOAT_TEXT = false;
 function floatText(x, y, text, color) {
+  if (!SHOW_FLOAT_TEXT) return;
   state.effects.push({ kind: 'text', x, y, vx: 0, vy: -40, text, color, life: 0.9, max: 0.9 });
 }
 const headY = u => u.y + u.r * FEET - artHeight(u) - 10;
@@ -697,7 +700,7 @@ function checkWin() {
   if (f.size > 1) return;
   state.phase = 'over';
   state.projectiles = [];
-  setTimeout(() => { if (state.phase === 'over') showResult(f); }, 700);
+  // 결과 화면 없음: 한 팀이 전멸하면 조용히 멈춤 (2026-12-04 사용자 요청)
   updateUI();
 }
 
@@ -1297,7 +1300,7 @@ function showLayouts(save) {
   }
   showCard(`<h2>${save ? '배치 저장' : '배치 불러오기'}</h2>
     <div class="slots">${rows.join('')}</div>
-    <div class="row"><button data-act="${state.phase === 'over' ? 'back' : 'close'}">${state.phase === 'over' ? '결과로' : '닫기'}</button></div>`);
+    <div class="row"><button data-act="close">닫기</button></div>`);
 }
 
 function currentLayoutUnits() {
@@ -1313,7 +1316,7 @@ function saveSlot(i) {
   const d = new Date();
   list[i] = { name: `배치 ${i + 1} (${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')})`, mode: state.mode, units };
   toast(writeLayouts(list) ? `${i + 1}번 칸에 저장했어요` : '저장하지 못했어요 (브라우저 저장소 막힘)');
-  if (state.phase === 'over') showResult(aliveFactions()); else hideCard();
+  hideCard();
 }
 
 function loadSlot(i) {
@@ -1336,7 +1339,7 @@ card.addEventListener('click', e => {
   else if (act === 'save') showLayouts(true);
   else if (act === 'saveSlot') saveSlot(+b.dataset.i);
   else if (act === 'loadSlot') loadSlot(+b.dataset.i);
-  else if (act === 'back') showResult(aliveFactions());
+  else if (act === 'back') hideCard();
   else if (act === 'close') hideCard();
 });
 
