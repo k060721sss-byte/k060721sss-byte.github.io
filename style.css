@@ -65,6 +65,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   transition: transform .9s cubic-bezier(.5,0,.25,1) var(--d, 0s);
 }
 .ltr i { font-style: normal; display: inline-block; animation: boil .36s steps(1) infinite; }
+.glyph { display: block; height: 1em; fill: var(--ink); overflow: visible; }
 .prop {
   position: absolute; left: 50%; top: -.42em; margin-left: -.2em;
   font-size: .34em; font-style: normal; line-height: 1;
