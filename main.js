@@ -1,4 +1,4 @@
-// games.js의 GAMES로 실험(게임) 카드를 그린다.
+// games.js의 GAMES로 게임 카드를 그린다.
 (function () {
   const grid = document.getElementById("grid");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
@@ -11,7 +11,7 @@
         ${g.isNew ? '<span class="new">NEW</span>' : ""}
       </div>
       <div class="info">
-        <span class="no">실험 #${String(i + 1).padStart(2, "0")}${g.tag ? " · " + esc(g.tag) : ""}</span>
+        <span class="no">#${String(i + 1).padStart(2, "0")}${g.tag ? " · " + esc(g.tag) : ""}</span>
         <h3>${esc(g.title)}</h3>
         <p>${esc(g.desc)}</p>
       </div>

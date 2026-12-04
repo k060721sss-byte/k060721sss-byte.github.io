@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>딴짓연구소</title>
-<meta name="description" content="할 일은 내일의 내가 합니다. 쓸데없이 진지한 미니게임 모음, 딴짓연구소.">
+<title>5분만</title>
+<meta name="description" content="딱 5분만 하려고 했는데. 쓸데없이 빠져드는 미니게임 모음, 5분만.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="딴짓연구소">
-<meta property="og:description" content="할 일은 내일의 내가 합니다. 쓸데없이 진지한 미니게임 모음.">
+<meta property="og:title" content="5분만">
+<meta property="og:description" content="딱 5분만 하려고 했는데. 쓸데없이 빠져드는 미니게임 모음.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://k060721sss-byte.github.io/">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏰</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@400;700&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -26,38 +26,38 @@
 </svg>
 
 <header class="top">
-  <a class="mini-logo" href="./" aria-label="딴짓연구소 홈">딴짓<span>.</span>LAB</a>
+  <a class="mini-logo" href="./" aria-label="5분만 홈">5분만<span>…</span></a>
   <span class="timer" id="timer" title="이 페이지에서 미룬 시간">⏱ 미룬 시간 <b id="timerVal">00:00</b></span>
 </header>
 
 <main>
   <!-- 히어로 -->
-  <section class="hero" aria-label="딴짓연구소">
+  <section class="hero" aria-label="5분만">
     <div class="logo-wrap" id="logoWrap">
       <span class="bubble-talk" id="talk" role="status" aria-live="polite"></span>
-      <h1 class="logo" id="logo" aria-label="딴짓연구소">
-        <span class="ltr" aria-hidden="true"><i>딴</i><em class="prop">📱</em></span><span class="ltr" aria-hidden="true"><i>짓</i><em class="prop">☕</em></span><span class="ltr" aria-hidden="true"><i>연</i><em class="prop">💤</em></span><span class="ltr" aria-hidden="true"><i>구</i><em class="prop">🎧</em></span><span class="ltr" aria-hidden="true"><i>소</i><em class="prop">🍿</em></span>
+      <h1 class="logo" id="logo" aria-label="5분만">
+        <span class="ltr" aria-hidden="true"><i>5</i><em class="prop">📱</em></span><span class="ltr" aria-hidden="true"><i>분</i><em class="prop">💤</em></span><span class="ltr" aria-hidden="true"><i>만</i><em class="prop">🍿</em></span>
       </h1>
       <p class="hint" id="hint" aria-hidden="true">↑ 쉿, 딴짓 중. 마우스를 가까이 대보세요</p>
     </div>
-    <p class="tagline">할 일은 <s>오늘의 나</s> 내일의 내가 합니다.</p>
-    <p class="sub">쓸데없이 진지한 미니게임을 연구합니다. 생산성은 보장하지 않습니다.</p>
-    <a class="cta" href="#lab">실험 구경하기 <span aria-hidden="true">↓</span></a>
+    <p class="tagline">딱 5분만 하려고 했는데.</p>
+    <p class="sub">쓸데없이 빠져드는 미니게임 모음. 5분은 보통 지켜지지 않습니다.</p>
+    <a class="cta" href="#lab">딱 5분만 놀기 <span aria-hidden="true">↓</span></a>
   </section>
 
   <!-- 게임 목록 -->
   <section class="lab" id="lab">
-    <h2 class="sec-title">진행 중인 실험 <small id="count"></small></h2>
+    <h2 class="sec-title">오늘의 5분 <small id="count"></small></h2>
     <div class="grid" id="grid"></div>
     <button class="soon" id="soon" type="button">
-      <span class="soon-ico">🔬</span> 다음 실험 준비 중… <small>(아마도)</small>
+      <span class="soon-ico">🔬</span> 다음 게임 준비 중… <small>(아마도)</small>
     </button>
   </section>
 </main>
 
 <footer class="foot">
   <p>
-    <b>딴짓연구소</b> · 연구원 5명 (글자) · 딴짓 적발 <b id="caughtVal">0</b>회 ·
+    <b>5분만</b> · 직원 3명 (글자) · 딴짓 적발 <b id="caughtVal">0</b>회 ·
     <button class="prod" id="prod" type="button">생산성 <b id="prodVal">0</b>%</button>
   </p>
   <p class="fine">이 사이트를 보는 동안 할 일은 줄어들지 않았습니다.</p>
@@ -65,8 +65,8 @@
 
 <div class="fx" id="fx" aria-hidden="true"></div>
 
-<script src="games.js?v=4"></script>
-<script src="main.js?v=4"></script>
-<script src="eggs.js?v=4"></script>
+<script src="games.js?v=5"></script>
+<script src="main.js?v=5"></script>
+<script src="eggs.js?v=5"></script>
 </body>
 </html>

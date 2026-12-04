@@ -7,6 +7,7 @@
   --yellow: #ffe066;
   --mint: #7ee0b5;
   --radius: 20px;
+  --logo: "Bagel Fat One", "Jua", sans-serif;
   --fun: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --hand: "Gaegu", "Jua", cursive;
 }
@@ -32,7 +33,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   max-width: 1080px; margin: 0 auto; padding: 18px 20px;
 }
-.mini-logo { font-size: 22px; letter-spacing: .01em; }
+.mini-logo { font-family: var(--logo); font-size: 22px; letter-spacing: .01em; }
 .mini-logo span { color: var(--accent); }
 .timer {
   font-family: var(--hand); font-weight: 700; font-size: 17px; white-space: nowrap;
@@ -53,7 +54,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .logo-wrap { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 48px; }
 .logo {
   margin: 0; display: flex; align-items: flex-end; justify-content: center;
-  font-weight: 400; font-size: clamp(66px, 16vw, 172px); line-height: 1; letter-spacing: -0.02em;
+  font-family: var(--logo); font-weight: 400; font-size: clamp(96px, 24vw, 230px); line-height: 1; letter-spacing: -0.02em;
   user-select: none; -webkit-user-select: none; cursor: default;
 }
 /* 글자 하나하나가 직원. 평소엔 딴짓 자세(--r, --tx, --ty, --sy), 들키면 차렷 */
@@ -70,11 +71,15 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   transform: rotate(calc(var(--r, 0deg) * -1)); transform-origin: 50% 100%;
   transition: transform .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d, 0s) + .5s), opacity .3s calc(var(--d, 0s) + .5s);
 }
-.ltr:nth-child(3) .prop { animation: zz 2s ease-in-out infinite; }
+.ltr:nth-child(2) .prop { animation: zz 2s ease-in-out infinite; }
 @keyframes zz { 50% { transform: translateY(-.25em) scale(1.15); } }
 
+/* 딴짓 중엔 서로 거리를 둔다 (들키면 차렷하며 붙음) */
+.ltr { margin: 0 .07em; transition: transform .9s cubic-bezier(.5,0,.25,1) var(--d, 0s), margin .9s; }
+.logo.caught .ltr { margin: 0; }
+
 /* 들켰다! */
-.logo.caught .ltr { transform: none; transition: transform .16s cubic-bezier(.3,2,.5,1) calc(var(--i) * 30ms); }
+.logo.caught .ltr { transform: none; transition: transform .16s cubic-bezier(.3,2,.5,1) calc(var(--i) * 30ms), margin .16s; }
 .logo.caught .prop { transform: translate(var(--px, 0), -2.4em) rotate(var(--pr, 120deg)) scale(.4); opacity: 0; transition: transform .45s ease-out, opacity .45s; animation: none; }
 .ltr::after {
   content: "!"; position: absolute; left: 50%; top: -.5em; margin-left: -.1em;
@@ -94,7 +99,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .ltr.flip i { animation: flip .7s ease-in-out; }
 
 .hint {
-  margin: 22px 0 0; font-family: var(--hand); font-weight: 700; font-size: 18px; color: var(--accent);
+  margin: 34px 0 0; font-family: var(--hand); font-weight: 700; font-size: 18px; color: var(--accent);
   transform: rotate(-2deg); transition: opacity .5s;
   animation: hintb 1.6s ease-in-out infinite;
 }
@@ -241,7 +246,7 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
   .sub { font-size: 18px; }
   .bubble-talk { font-size: 17px; }
   .hint { font-size: 16px; }
-  .logo { font-size: 18.5vw; }
+  .logo { font-size: 30vw; }
   .logo-wrap { padding-top: 56px; }
   .sec-title { font-size: 26px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 16px; }

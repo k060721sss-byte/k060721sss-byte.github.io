@@ -174,7 +174,7 @@
   const hour = new Date().getHours();
   setTimeout(() => {
     if (caught) return;
-    if (hour < 5) say("이 시간에 딴짓? 진정한 연구원", 3200);
+    if (hour < 5) say("이 시간에 5분만? 내일 출근은요?", 3200);
     else if (visits >= 10) say(`${visits}번째 방문. 중독 의심`, 3000);
     else if (visits > 1) say(rand(["또 왔네요? 쉿", "오늘도 미루러 왔군요", "일은요? 아 몰라요"]), 2600);
   }, 1200);
@@ -185,8 +185,8 @@
   const MILESTONE = {
     60: () => say("벌써 1분 미뤘어요 👏", 2400),
     180: () => say("3분. 이제 돌이킬 수 없어요", 2600),
-    300: () => { $("timer").classList.add("long"); showToast("🏅 5분 미룸 달성. 장인의 경지에 들어섰습니다"); },
-    600: () => { showToast("🏆 10분 미룸. 연구소장 자리를 노려보세요"); rain(["🏆", "🧪", "⏰"], 24); },
+    300: () => { $("timer").classList.add("long"); showToast("⏰ 5분 됐어요. …5분만 더?"); say("딱 5분만 더요", 2400); },
+    600: () => { showToast("🏆 10분째. 5분만의 정석을 보여주셨습니다"); rain(["🏆", "⏰", "💤"], 24); },
   };
   setInterval(() => {
     if (document.hidden) return;
@@ -202,9 +202,9 @@
   document.addEventListener("visibilitychange", () => {
     clearTimeout(titleTimer);
     if (document.hidden) {
-      document.title = "🧪 어디 가요…?";
+      document.title = "⏰ 5분 안 됐는데요…?";
     } else {
-      document.title = "🧪 돌아왔다!";
+      document.title = "⏰ 돌아왔다!";
       say("일하러 간 줄 알았잖아요", 2200);
       titleTimer = setTimeout(() => (document.title = baseTitle), 2000);
     }
@@ -216,12 +216,12 @@
   $("prod").addEventListener("click", () => {
     prod -= Math.ceil(Math.random() * 3);
     prodVal.textContent = prod;
-    if (prod <= -30) { showToast("📉 생산성 측정 불가. 연구소가 자랑스러워합니다"); }
+    if (prod <= -30) { showToast("📉 생산성 측정 불가. 이 사이트가 자랑스러워합니다"); }
     else if (prod <= -10) { showToast("📉 마이너스 생산성 달성. 축하합니다"); }
   });
 
   /* ── 10. 다음 실험 준비 중 ── */
-  const SOON = ["아직이에요", "진짜 아직이에요", "재촉하면 더 늦어져요", "연구원이 딴짓 중이라…", "솔직히 언제 될지 몰라요", "기대는 하지 마세요", "…알겠어요 열심히 할게요"];
+  const SOON = ["아직이에요", "진짜 아직이에요", "재촉하면 더 늦어져요", "만드는 사람이 5분만 쉬는 중이라…", "솔직히 언제 될지 몰라요", "기대는 하지 마세요", "…알겠어요 열심히 할게요"];
   let soonIdx = 0;
   const soon = $("soon");
   soon.addEventListener("click", () => {
@@ -230,7 +230,7 @@
   });
 
   /* ── 11. 카드 위에 올리면 한마디 ── */
-  const CARD_TALK = ["오 그거 재밌어요", "그거 한 판만 해요", "거기 들어가면 못 나와요", "제 최애 실험"];
+  const CARD_TALK = ["오 그거 재밌어요", "그거 한 판만 해요", "거기 들어가면 못 나와요", "그거 5분 컷 불가"];
   document.querySelectorAll(".card").forEach((c) => {
     let said = false;
     c.addEventListener("mouseenter", () => { if (!said) { said = true; say(rand(CARD_TALK), 1800); } });
@@ -261,27 +261,27 @@
       document.body.classList.remove("alarm"); void document.body.offsetWidth;
       document.body.classList.add("alarm");
       setTimeout(() => document.body.classList.remove("alarm"), 2600);
-      showToast("🚨 연구소 비상사태! (사실 별일 없음)");
+      showToast("🚨 비상사태! (사실 별일 없음)");
       say("으아아 비상이다!!", 2400);
-      rain(["🧪", "🚨", "🫧"], 40);
+      rain(["⏰", "🚨", "💤"], 40);
     }
     if (e.key.length !== 1) return;
     typed = (typed + e.key.toLowerCase()).slice(-8);
     if (typed.endsWith("work")) {
       typed = "";
       document.body.classList.add("upside");
-      showToast("🙃 '일'이라는 단어는 이 연구소에서 금지입니다");
+      showToast("🙃 '일'이라는 단어는 이 사이트에서 금지입니다");
       setTimeout(() => document.body.classList.remove("upside"), 2600);
     } else if (typed.endsWith("fun")) {
       typed = "";
-      rain(["🎉", "🎈", "🔴", "🧪"], 34);
+      rain(["🎉", "🎈", "🔴", "⏰"], 34);
       say("그렇죠, 그게 정답이에요", 2200);
     }
   });
 
   /* ── 14. 개발자 도구를 연 사람에게 ── */
   console.log(
-    "%c🧪 딴짓연구소%c\n여기까지 들여다보는 당신, 연구원 자격 있음.\n힌트: ↑↑↓↓←→←→BA, 그리고 work를 쳐보세요.",
+    "%c⏰ 5분만%c\n여기까지 들여다보는 당신, 5분은 이미 넘었습니다.\n힌트: ↑↑↓↓←→←→BA, 그리고 work를 쳐보세요.",
     "font-size:22px;font-weight:bold", "font-size:13px"
   );
 })();
