@@ -3,7 +3,10 @@
 미니게임 모음 메인 사이트. 빌드 없는 순수 HTML/CSS/JS.
 
 ## 게임 추가
-`games.js`의 `GAMES` 배열에 객체 하나 추가 (title, desc, url, emoji, color, tag, isNew).
+`games.js`의 `GAMES` 배열에 객체 하나 추가 (title, desc, url, tag, isNew, hook, thumb, preview).
+- `thumb`: 게임에서 가장 웃기거나 극적인 순간 한 장 (4:3 jpg, `assets/`)
+- `preview`: 마우스 올리면 재생할 5~10초 영상 (4:3 무음 mp4, 480x360 정도)
+- `hook`: 썸네일 위 큰 한 줄. 12자 안팎 단언형 (질문형 금지)
 CSS·JS를 고치면 `index.html`의 `?v=` 숫자를 1 올릴 것 (GitHub Pages 캐시).
 
 ## 숨은 요소 (스포일러)
