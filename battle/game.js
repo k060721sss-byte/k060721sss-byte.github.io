@@ -71,7 +71,10 @@ const MORALE = {
 
 // 후반 가속: 오래 끌면(방패+힐러끼리 버티기 등) 피해가 점점 커지고 회복은 줄어듦
 const OVERTIME = { start: 40, per: 10 };   // 40초부터 10초마다 피해 +100%
-const overtimeMul = () => 1 + Math.max(0, state.time - OVERTIME.start) / OVERTIME.per;
+const overtimeMul = () => (endless() ? 1 : 1 + Math.max(0, state.time - OVERTIME.start) / OVERTIME.per);
+// 종족전(팀전 끔)은 끝이 없는 놀이터: 전투 중에도 계속 놓고 지울 수 있고, 승패·결과·후반 가속 없음
+const endless = () => state.mode === 'ffa';
+const canPlace = () => state.phase === 'setup' || (endless() && (state.phase === 'running' || state.phase === 'paused'));
 const HEALER_ON_HEALER = 0.4;  // 힐러가 힐러를 치유할 땐 효율 감소 (힐러끼리 무한 회복 방지)
 const TYPE_KEYS = Object.keys(UNIT_TYPES);
 
@@ -295,7 +298,10 @@ const gapTo = (u, t) => Math.hypot(t.x - u.x, t.y - u.y) - u.r - t.r;
 // ---------------------------------------------------------------------
 //  스킬
 // ---------------------------------------------------------------------
+// 전투 중 떠오르는 글자(스킬 이름·회복량)는 쓰지 않음 (2026-12-04 사용자 요청)
+const SHOW_FLOAT_TEXT = false;
 function floatText(x, y, text, color) {
+  if (!SHOW_FLOAT_TEXT) return;
   state.effects.push({ kind: 'text', x, y, vx: 0, vy: -40, text, color, life: 0.9, max: 0.9 });
 }
 const headY = u => u.y + u.r * FEET - artHeight(u) - 10;
@@ -652,7 +658,7 @@ function update(dt) {
 
   if (running) updateProjectiles(dt);
   updateEffects(dt);
-  if (running) checkWin();
+  if (running && !endless()) checkWin();
 }
 
 function updateProjectiles(dt) {
@@ -694,7 +700,7 @@ function checkWin() {
   if (f.size > 1) return;
   state.phase = 'over';
   state.projectiles = [];
-  setTimeout(() => { if (state.phase === 'over') showResult(f); }, 700);
+  // 결과 화면 없음: 한 팀이 전멸하면 조용히 멈춤 (2026-12-04 사용자 요청)
   updateUI();
 }
 
@@ -989,7 +995,7 @@ function drawEffect(ctx, e) {
 
 function drawCursor(ctx) {
   const m = state.mouse;
-  if (!m.inside || state.phase !== 'setup' || !overlay.hidden) return;
+  if (!m.inside || !canPlace() || !overlay.hidden) return;
   if (state.tool === 'eraser') {
     ctx.save();
     ctx.setLineDash([4, 4]);
@@ -1084,12 +1090,13 @@ function canvasPos(e) {
 const teamAt = x => (x < W / 2 ? 'red' : 'blue');
 
 function placeAt(x, y) {
-  if (state.phase !== 'setup' || state.tool === 'eraser') return;
+  if (!canPlace() || state.tool === 'eraser') return;
   state.units.push(createUnit(state.tool, teamAt(x), x, y));
+  if (state.phase !== 'setup') updateUI();
 }
 
 function eraseAt(x, y) {
-  if (state.phase !== 'setup') return;
+  if (!canPlace()) return;
   for (const u of state.units) {
     if (u.dead) continue;
     if ((u.x - x) ** 2 + (u.y - y) ** 2 <= (ERASE_R + u.r * 0.5) ** 2) { u.dead = true; u.deathT = 0; }
@@ -1171,8 +1178,8 @@ function toast(msg) {
 
 function toggleStart() {
   if (state.phase === 'setup') {
-    if (aliveFactions().size < 2) {
-      toast(state.mode === 'ffa' ? '서로 다른 종류의 유닛이 2개 이상 있어야 해요' : '빨강·파랑 팀 모두 유닛이 있어야 해요');
+    if (!endless() && aliveFactions().size < 2) {
+      toast('빨강·파랑 팀 모두 유닛이 있어야 해요');
       return;
     }
     state.snapshot = state.units.filter(u => !u.dead).map(u => ({ type: u.type, team: u.team, x: u.x, y: u.y }));
@@ -1225,7 +1232,7 @@ function updateUI() {
   startBtn.textContent = { setup: '▶ 전투 시작', running: '❚❚ 일시정지', paused: '▶ 계속', over: '↺ 다시' }[state.phase];
   startBtn.classList.toggle('pause', state.phase === 'running');
   $('restoreBtn').disabled = !state.snapshot || state.phase === 'running' || setup;
-  for (const b of document.querySelectorAll('#units .unit:not(.soon)')) b.disabled = !setup;
+  for (const b of document.querySelectorAll('#units .unit:not(.soon)')) b.disabled = !canPlace();
   $('teamToggle').disabled = !setup;
   $('teamToggle').parentElement.classList.toggle('disabled', !setup);
   $('mirrorBtn').disabled = !setup || state.mode !== 'team';
@@ -1233,7 +1240,9 @@ function updateUI() {
   $('saveBtn').disabled = !setup && state.phase !== 'over';
   $('loadBtn').disabled = !setup;
   $('resetBtn').disabled = state.phase === 'running';
-  $('hint').textContent = setup
+  $('hint').textContent = !setup && canPlace()
+    ? '전투 중에도 클릭: 배치 · 우클릭: 지우기 — 종족전은 끝없이 이어져요 · Space: 일시정지'
+    : setup
     ? (state.mode === 'team'
       ? '클릭: 배치 (왼쪽=빨강, 오른쪽=파랑) · 우클릭: 지우기 · Space: 시작/일시정지 · 1~6 / E: 도구'
       : '클릭: 배치 (같은 직업끼리 한 편) · 우클릭: 지우기 · Space: 시작/일시정지 · 1~6 / E: 도구')
@@ -1244,7 +1253,7 @@ function updateTimer() {
   const t = $('timer');
   const show = state.phase !== 'setup';
   t.hidden = !show;
-  const hot = show && state.time >= OVERTIME.start;
+  const hot = show && !endless() && state.time >= OVERTIME.start;
   t.classList.toggle('hot', hot);
   if (show) { const s = hot ? `🔥 후반 가속 ×${overtimeMul().toFixed(1)} · ${Math.floor(state.time)}초` : `⏱ ${Math.floor(state.time)}초`; if (t.textContent !== s) t.textContent = s; }
 }
@@ -1291,7 +1300,7 @@ function showLayouts(save) {
   }
   showCard(`<h2>${save ? '배치 저장' : '배치 불러오기'}</h2>
     <div class="slots">${rows.join('')}</div>
-    <div class="row"><button data-act="${state.phase === 'over' ? 'back' : 'close'}">${state.phase === 'over' ? '결과로' : '닫기'}</button></div>`);
+    <div class="row"><button data-act="close">닫기</button></div>`);
 }
 
 function currentLayoutUnits() {
@@ -1307,7 +1316,7 @@ function saveSlot(i) {
   const d = new Date();
   list[i] = { name: `배치 ${i + 1} (${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')})`, mode: state.mode, units };
   toast(writeLayouts(list) ? `${i + 1}번 칸에 저장했어요` : '저장하지 못했어요 (브라우저 저장소 막힘)');
-  if (state.phase === 'over') showResult(aliveFactions()); else hideCard();
+  hideCard();
 }
 
 function loadSlot(i) {
@@ -1330,7 +1339,7 @@ card.addEventListener('click', e => {
   else if (act === 'save') showLayouts(true);
   else if (act === 'saveSlot') saveSlot(+b.dataset.i);
   else if (act === 'loadSlot') loadSlot(+b.dataset.i);
-  else if (act === 'back') showResult(aliveFactions());
+  else if (act === 'back') hideCard();
   else if (act === 'close') hideCard();
 });
 

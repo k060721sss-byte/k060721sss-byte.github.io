@@ -24,7 +24,8 @@ const ART = {
   healer:  { height: 4.3, foot: 0.36 },
   archer:  { height: 4.3, foot: 0.42 },
   turtle:  { height: 2.3 },
-  gorilla: { height: 3.1 },
+  // arm: 몸통에서 잘라낸 팔(arm 파츠)을 어깨(pivot, 몸통 그림 너비·높이 비율)를 축으로 휘두름
+  gorilla: { height: 3.1, arm: { pivot: [0.775, 0.49] } },
 };
 // ART 에 없는 유닛에 파츠가 생기면 이 값으로 시작
 const ART_DEFAULT = { height: 3.0,
@@ -38,7 +39,7 @@ const TINT_ALPHA = 0.38;   // 불러온 그림: ARTS[type] = { ready, cfg, parts
 
 function artConfig(type) {
   const c = ART[type] || ART_DEFAULT;
-  return { height: c.height, foot: c.foot ?? 0.5, weapon: { ...ART_DEFAULT.weapon, ...c.weapon }, extras: c.extras || {} };
+  return { height: c.height, foot: c.foot ?? 0.5, arm: c.arm || null, weapon: { ...ART_DEFAULT.weapon, ...c.weapon }, extras: c.extras || {} };
 }
 
 // 그림 모양 그대로 한 가지 색으로 칠한 판 (피격 흰색 번쩍, 저체력 어둡게 용)
@@ -105,6 +106,15 @@ function weaponSwing(anim, p, idle) {
       return Math.sin(p * Math.PI) * 0.5;
   }
 }
+// 팔 회전각 (라디안, - = 앞으로 들어올림). 공격: 들어올렸다(p 0.4) 내려찍고(0.55) 제자리. 걸을 땐 살짝 흔듦
+function armSwing(p, idle) {
+  if (p <= 0) return idle * 1.5;
+  const lerp = (x, y, t) => x + (y - x) * t;
+  if (p < 0.4) return lerp(0, -0.7, p / 0.4);
+  if (p < 0.55) return lerp(-0.7, 0.18, (p - 0.4) / 0.15);
+  return lerp(0.18, 0, (p - 0.55) / 0.45);
+}
+
 // 찌르기용 앞뒤 이동 (몸 높이 단위)
 function weaponShift(anim, p) {
   if (anim !== 'thrust' || p <= 0) return 0;
@@ -158,13 +168,22 @@ function drawArt(ctx, type, o) {
     drawExtras(false, kind);
     if (behind) drawWeapon(kind);
     ctx.drawImage(pick(body, kind), -bodyW * cfg.foot, -1, bodyW, 1);
+    const arm = A.parts.arm;
+    if (arm && cfg.arm) {
+      const px = -bodyW * cfg.foot + cfg.arm.pivot[0] * bodyW, py = -1 + cfg.arm.pivot[1];
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(armSwing(o.p, o.idle || 0));
+      ctx.drawImage(pick(arm, kind), -cfg.arm.pivot[0] * bodyW, -cfg.arm.pivot[1], bodyW, 1);
+      ctx.restore();
+    }
     drawExtras(true, kind);
     if (!behind) drawWeapon(kind);
   };
 
   const base = ctx.globalAlpha;
   // 무기 따로 없는 한 장 그림: 공격할 때 발을 축으로 앞으로 살짝 숙임
-  if (!wpn && o.p > 0) ctx.rotate(Math.sin(o.p * Math.PI) * 0.16);
+  if (!wpn && o.p > 0) ctx.rotate(Math.sin(o.p * Math.PI) * (cfg.arm ? 0.08 : 0.16));
   drawAll('');
   if (o.team && P_TINT_OK(body, o.team)) { ctx.globalAlpha = base * TINT_ALPHA; drawAll('tint'); }
   if (o.dark > 0) { ctx.globalAlpha = base * o.dark; drawAll('black'); }
