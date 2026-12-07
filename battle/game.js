@@ -86,6 +86,14 @@ const TEAMS = {
 };
 
 const ATTACK_DUR = 0.26;   // 공격 모션 길이 (중간 지점에서 판정)
+const FILM_ATTACK_SPEED = 1.25;  // 영상 공격 동작 재생 배속
+// 공격 시작: 영상 애니가 있는 유닛은 그 동작 길이만큼, 때리는 순간(hit)에 판정
+function startAttack(u) {
+  const c = typeof animReady === 'function' && animReady(u.type) && ANIMS[u.type].clips.attack;
+  u.atkDur = c ? c.n / (c.fps || 12) / FILM_ATTACK_SPEED : ATTACK_DUR;
+  u.atkHit = c && c.hit != null ? c.hit : 0.5;
+  u.attackT = u.atkDur;
+}
 const FLASH_DUR  = 0.12;   // 피격 시 흰색 번쩍
 const DEATH_DUR  = 0.5;
 const HPBAR_SHOW = 1.0;    // 피격/회복 후 체력바가 보이는 시간
@@ -362,7 +370,7 @@ function trySkill(u) {
       if (!v.dead) { v.stunT = S.stun; v.attackT = 0; v.dashT = 0; }
     }
     u.skillCd = S.cd;
-    u.attackT = ATTACK_DUR; u.hitDone = true; u.cd = T.cd;
+    startAttack(u); u.hitDone = true; u.cd = T.cd;
     state.effects.push({ kind: 'slam', x: u.x, y: u.y + u.r * FEET, r: S.radius + u.r, life: 0.5, max: 0.5 });
     floatText(u.x, headY(u), S.name + '!', '#7a5a48');
     return true;
@@ -400,7 +408,7 @@ function updateUnit(u, dt, stats) {
     if (u.burstT <= 0) {
       u.burst--; u.burstT = SKILLS.volley.gap;
       const t = u.target && !u.target.dead ? u.target : nearestEnemy(u);
-      if (t) { fireProjectile(u, t); u.attackT = ATTACK_DUR; u.hitDone = true; }
+      if (t) { fireProjectile(u, t); startAttack(u); u.hitDone = true; }
     }
   }
 
@@ -414,7 +422,7 @@ function updateUnit(u, dt, stats) {
       if (gapTo(u, t) <= T.range + 4) {
         u.dashT = 0;
         damage(t, u.atk * SKILLS.dash.mult, u.x, u.y, { pierce: true, kb: 2, src: u });
-        u.attackT = ATTACK_DUR; u.hitDone = true; u.cd = T.cd;
+        startAttack(u); u.hitDone = true; u.cd = T.cd;
         state.effects.push({ kind: 'slash', x: t.x, y: t.y, ang: Math.atan2(dy, dx), life: 0.3, max: 0.3 });
       } else {
         moveDir(u, dx / d, dy / d, T.speed * SKILLS.dash.speedMul, dt);
@@ -427,7 +435,7 @@ function updateUnit(u, dt, stats) {
   // 공격 모션 중: 움직이지 않고, 중간 지점에서 판정
   if (u.attackT > 0) {
     u.attackT -= dt;
-    if (!u.hitDone && u.attackT <= ATTACK_DUR / 2) {
+    if (!u.hitDone && u.attackT <= (u.atkDur || ATTACK_DUR) * (1 - (u.atkHit || 0.5))) {
       u.hitDone = true;
       resolveAttack(u);
     }
@@ -470,7 +478,7 @@ function updateUnit(u, dt, stats) {
     a.moving = true;
     a.walk += dt * T.speed * 0.18;
   } else if (u.cd <= 0) {
-    u.attackT = ATTACK_DUR;
+    startAttack(u);
     u.hitDone = false;
     u.cd = T.cd * rand(0.9, 1.1);
   }
@@ -849,7 +857,7 @@ function drawSpriteUnit(ctx, u) {
 function unitPose(u) {
   const T = UNIT_TYPES[u.type];
   const a = u.anim;
-  const p = u.attackT > 0 ? Math.min(1, 1 - u.attackT / ATTACK_DUR) : 0;        // 공격 진행도 0→1
+  const p = u.attackT > 0 ? Math.min(1, 1 - u.attackT / (u.atkDur || ATTACK_DUR)) : 0;        // 공격 진행도 0→1
   const lunge = u.attackT > 0 ? Math.sin(p * Math.PI) * T.lunge : 0;
   const bob = a.moving ? Math.abs(Math.sin(a.walk)) * 3 : 0;
   // 저체력 상태: 체력 60% 아래부터 점점 어두워지고, 30% 아래부터 비틀거림
