@@ -343,3 +343,58 @@ function drawRig(ctx, A, o, kind, bodyW) {
   ctx.drawImage(pk(R.torso), x0, -1, bodyW, 1);
   for (const p of R.parts) if (p.z >= 0) part(p);
 }
+
+// =====================================================================
+//  프레임 애니메이션 — 영상에서 뽑은 연속 그림 (img/anim/<유닛>_<동작>.png 가로 띠)
+//  ANIM_FILES (img/anim/anim.js, tools/make_anim.py 가 만듦):
+//    { 유닛: { foot: 발 가운데 x 비율, height: 몸 높이 배수, clips: { walk|attack|idle: { n, w, h, fps, hit } } } }
+//  walk  : 걸음 위상(o.walk, 2π = 한 주기)에 맞춰 넘김
+//  attack: 공격 진행도 o.p(0→1)에 맞춰 넘김. hit = 때리는 순간의 진행도
+//  idle  : 시간에 맞춰 반복
+// =====================================================================
+const ANIMS = {};
+function loadAnims(base = '') {
+  if (typeof ANIM_FILES === 'undefined') return;
+  for (const [type, cfg] of Object.entries(ANIM_FILES)) {
+    const S = ANIMS[type] = { ready: false, cfg, clips: {} };
+    const jobs = Object.entries(cfg.clips).map(([name, c]) => new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        S.clips[name] = { ...c, img: im, white: silhouette(im, '#fff'), black: silhouette(im, '#140a0a'),
+          tint: Object.fromEntries(Object.entries(TEAM_TINT).map(([t, col]) => [t, silhouette(im, col)])) };
+        res(true);
+      };
+      im.onerror = () => { console.warn(`애니 그림 없음: ${im.src}`); res(false); };
+      im.src = `${base}img/anim/${type}_${name}.png`;
+    }));
+    Promise.all(jobs).then(ok => { S.ready = ok.every(Boolean) && !!S.clips.walk; });
+  }
+}
+const animReady = type => ANIMS[type] && ANIMS[type].ready;
+
+// 지금 그릴 동작과 프레임 번호
+function animFrame(S, o) {
+  const C = S.clips;
+  if (o.p > 0 && C.attack) return [C.attack, Math.min(C.attack.n - 1, Math.floor(o.p * C.attack.n))];
+  if (o.moving || !C.idle) {
+    const c = o.running && C.run ? C.run : C.walk, ph = ((o.walk || 0) / (Math.PI * 2)) % 1;
+    return [c, Math.floor((ph < 0 ? ph + 1 : ph) * c.n) % c.n];
+  }
+  const c = C.idle;
+  return [c, Math.floor((o.time || 0) * (c.fps || 12)) % c.n];
+}
+
+// ctx 는 drawArt 와 같은 상태 (발바닥 원점, 몸 높이 1, 오른쪽 보기)
+function drawAnim(ctx, type, o) {
+  const S = ANIMS[type];
+  const [c, f] = animFrame(S, o);
+  const w = c.w / c.h;
+  const x0 = -w * S.cfg.foot;
+  const one = img => ctx.drawImage(img, f * c.w, 0, c.w, c.h, x0, -1, w, 1);
+  const base = ctx.globalAlpha;
+  one(c.img);
+  if (o.team) { ctx.globalAlpha = base * TINT_ALPHA; one(c.tint[o.team]); }
+  if (o.dark > 0) { ctx.globalAlpha = base * o.dark; one(c.black); }
+  if (o.flash > 0) { ctx.globalAlpha = base * o.flash; one(c.white); }
+  ctx.globalAlpha = base;
+}
