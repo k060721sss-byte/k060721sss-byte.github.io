@@ -86,7 +86,9 @@ const TEAMS = {
 };
 
 const ATTACK_DUR = 0.26;   // 공격 모션 길이 (중간 지점에서 판정)
-const FILM_ATTACK_SPEED = 1.25;  // 영상 공격 동작 재생 배속
+const FILM_ATTACK_SPEED = 1.25;
+const RUN_RANGE = 130;   // 영상 애니 유닛: 적과 이 거리 안이면 달리기 (달리기 영상이 있을 때)
+const RUN_MUL = 2.1;     // 달리기 속도 배율  // 영상 공격 동작 재생 배속
 // 공격 시작: 영상 애니가 있는 유닛은 그 동작 길이만큼, 때리는 순간(hit)에 판정
 function startAttack(u) {
   const c = typeof animReady === 'function' && animReady(u.type) && ANIMS[u.type].clips.attack;
@@ -395,7 +397,7 @@ function updateUnit(u, dt, stats) {
   u.skillCd -= dt;
   u.tauntT = Math.max(0, u.tauntT - dt);
   u.vx = u.vy = 0;
-  a.moving = false;
+  a.moving = false; a.running = false;
 
   // 기절: 아무것도 못 함
   if (u.stunT > 0) { u.stunT -= dt; return; }
@@ -476,8 +478,15 @@ function updateUnit(u, dt, stats) {
     u.x += u.vx * dt;
     u.y += u.vy * dt;
     a.moving = true;
-    a.walk += dt * T.speed * 0.18;
+    const film = typeof animReady === 'function' && animReady(u.type) && ANIMS[u.type].clips;
+    a.running = !!(film && film.run && move > 0 && gap < RUN_RANGE);
+    if (film) {
+      // 영상 애니: 동작 한 바퀴 = 2π. 영상 속도 그대로 재생 (달릴 땐 달리기 영상 속도)
+      const c = a.running ? film.run : film.walk;
+      a.walk += dt * Math.PI * 2 * (c.fps || 12) / c.n;
+    } else a.walk += dt * T.speed * 0.18;
   } else if (u.cd <= 0) {
+    a.running = false;
     startAttack(u);
     u.hitDone = false;
     u.cd = T.cd * rand(0.9, 1.1);
@@ -487,6 +496,10 @@ function updateUnit(u, dt, stats) {
 // 걸음걸이에 따른 속도 배율
 function gaitMul(u, gap, move) {
   const a = u.anim;
+  if (typeof animReady === 'function' && animReady(u.type)) {
+    // 영상 애니: 걸음 리듬이 그림에 들어 있으니 속도는 고르게. 적이 가까우면 달리기 영상 + 빠르게
+    return a.running ? RUN_MUL : 1;
+  }
   if (u.type === 'gorilla') {
     // 네 발로 쿵쿵: 한 걸음마다 확 나갔다 멈칫, 적이 가까우면(120 안) 돌진
     const surge = 0.45 + 1.1 * Math.max(0, Math.sin(a.walk));
@@ -845,7 +858,7 @@ function drawSpriteUnit(ctx, u) {
     team: state.mode === 'team' && state.teamBody ? u.team : null,
     p,
     idle: a.moving ? Math.sin(a.walk) * 0.12 : Math.sin(a.time * 2) * 0.04,
-    walk: a.walk, moving: a.moving, time: a.time,
+    walk: a.walk, moving: a.moving, running: a.running, time: a.time,
     dark,
     flash: a.flash > 0 ? Math.min(1, a.flash / FLASH_DUR) : 0,
   };

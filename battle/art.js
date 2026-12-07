@@ -377,7 +377,7 @@ function animFrame(S, o) {
   const C = S.clips;
   if (o.p > 0 && C.attack) return [C.attack, Math.min(C.attack.n - 1, Math.floor(o.p * C.attack.n))];
   if (o.moving || !C.idle) {
-    const c = C.walk, ph = ((o.walk || 0) / (Math.PI * 2)) % 1;
+    const c = o.running && C.run ? C.run : C.walk, ph = ((o.walk || 0) / (Math.PI * 2)) % 1;
     return [c, Math.floor((ph < 0 ? ph + 1 : ph) * c.n) % c.n];
   }
   const c = C.idle;
