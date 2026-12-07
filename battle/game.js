@@ -10,23 +10,25 @@
 // =====================================================================
 const UNIT_TYPES = {
   knight: { name: '기사', color: '#2f6fe0', kind: 'melee',
-    hp: 170, atk: 16, range: 8,   speed: 40, cd: 1.3, radius: 14, armor: 0.3, lunge: 12, brave: 0.4, skill: 'dash' },
+    hp: 170, atk: 16, range: 8,   speed: 46, cd: 1.3, radius: 14, armor: 0.3, lunge: 12, brave: 0.4, skill: 'dash' },
   shield: { name: '방패병', color: '#ef8a3c', kind: 'melee',
-    hp: 240, atk: 7,  range: 6,   speed: 34, cd: 1.4, radius: 15, armor: 0.4, lunge: 8,  brave: 0.6, skill: 'taunt', block: 0.7 },
+    hp: 240, atk: 7,  range: 6,   speed: 28, cd: 1.4, radius: 15, armor: 0.4, lunge: 8,  brave: 0.6, skill: 'taunt', block: 0.7 },
   archer: { name: '궁수', color: '#8a5cd6', kind: 'ranged',
-    hp: 60,  atk: 10, range: 170, speed: 55, cd: 1.2, radius: 10, armor: 0,   lunge: -3, brave: -0.2, skill: 'volley',
-    projSpeed: 420, kite: 45, pierce: true },
+    hp: 60,  atk: 10, range: 170, speed: 58, cd: 1.2, radius: 10, armor: 0,   lunge: -3, brave: -0.2, skill: 'volley',
+    projSpeed: 420, kite: 70, pierce: true },
   healer: { name: '힐러', color: '#4fc9a0', kind: 'healer',
     hp: 80,  atk: 6,  range: 120, speed: 50, cd: 1.1, radius: 10, armor: 0,   lunge: -2, brave: -0.2, skill: 'circle',
     projSpeed: 340, kite: 50, heal: 12, healScan: 280 },
   // ----- 동물 -----
   //  거북이: 체력·방어 최상, 공격 최하 — 순수 탱커 (느림)
   turtle: { name: '거북이', color: '#6f7d4f', kind: 'melee',
-    hp: 420, atk: 4,  range: 6,   speed: 20, cd: 1.6, radius: 17, armor: 0.55, lunge: 4,  brave: 1.2, skill: 'shell', wide: 1.9 },
-  //  고릴라: 공격·체력·방어 모두 상급 브루저 — 대신 느리고 공격 간격이 김
+    hp: 1100, atk: 5, range: 6,   speed: 12, cd: 1.6, radius: 17, armor: 0.65, lunge: 4,  brave: 1.2, skill: 'shell', wide: 1.9 },
+  //  고릴라: 사람보다 훨씬 강함 — 기사 1명은 가볍게, 기사 2~3명까지 상대 (궁수 여럿에겐 짐)
   gorilla: { name: '고릴라', color: '#5b4a42', kind: 'melee',
-    hp: 300, atk: 22, range: 8,   speed: 30, cd: 1.7, radius: 18, armor: 0.25, lunge: 14, brave: 0.8, skill: 'slam', wide: 1.3 },
+    hp: 500, atk: 30, range: 8,   speed: 38, cd: 1.45, radius: 18, armor: 0.35, lunge: 14, brave: 0.8, skill: 'slam', wide: 1.3 },
 };
+//  움직임 개성 (gaitMul): 기사 곧장 전진 · 방패병 천천히 꾸준히 · 궁수 거리 유지(뒤로 빠짐)
+//  힐러 아군 뒤를 따라다님 · 거북이 엉금엉금 · 고릴라 네 발로 쿵쿵 뛰다가 가까우면 돌진
 //  상성 의도: 방패병 > 궁수 > 기사 > 방패병, 힐러는 혼자 약하고 방패병 뒤에서 강함
 
 // 좌상단 유닛 패널의 카테고리. soon = 그림·능력치 준비 중 (아이콘 자리만)
@@ -452,13 +454,17 @@ function updateUnit(u, dt, stats) {
   const nx = dx / dist, ny = dy / dist;
   turnToward(a, Math.atan2(dy, dx), dt);
 
+  // 힐러: 고칠 아군이 없으면 앞장선 아군 뒤에 붙어 다님
+  if (T.kind === 'healer' && u.action !== 'heal' && followFront(u, tg, dt)) return;
+
   let move = 0;
   if (gap > T.range) move = 1;                                         // 다가가기
-  else if (T.kite && u.action === 'attack' && gap < T.kite && u.cd > 0.2) move = -0.7; // 물러나기
+  else if (T.kite && u.action === 'attack' && gap < T.kite) move = u.cd > 0.2 ? -0.9 : -0.4; // 물러나기 (쏘고 빠지기)
 
   if (move !== 0) {
-    u.vx = nx * T.speed * move;
-    u.vy = ny * T.speed * move;
+    const sp = T.speed * gaitMul(u, gap, move);
+    u.vx = nx * sp * move;
+    u.vy = ny * sp * move;
     u.x += u.vx * dt;
     u.y += u.vy * dt;
     a.moving = true;
@@ -468,6 +474,46 @@ function updateUnit(u, dt, stats) {
     u.hitDone = false;
     u.cd = T.cd * rand(0.9, 1.1);
   }
+}
+
+// 걸음걸이에 따른 속도 배율
+function gaitMul(u, gap, move) {
+  const a = u.anim;
+  if (u.type === 'gorilla') {
+    // 네 발로 쿵쿵: 한 걸음마다 확 나갔다 멈칫, 적이 가까우면(120 안) 돌진
+    const surge = 0.45 + 1.1 * Math.max(0, Math.sin(a.walk));
+    return move > 0 && gap < 120 ? surge * 1.5 : surge;
+  }
+  if (u.type === 'turtle') return 0.75 + 0.5 * Math.max(0, Math.sin(a.walk)); // 엉금엉금
+  return 1;
+}
+
+// 힐러: 적에게서 먼 쪽, 가장 가까운 앞줄 아군(근접) 뒤 45px 지점으로. 움직였으면 true
+function followFront(u, enemy, dt) {
+  const f = factionOf(u);
+  let best = null, bd = Infinity;
+  for (const v of state.units) {
+    if (v === u || v.dead || factionOf(v) !== f || UNIT_TYPES[v.type].kind !== 'melee') continue;
+    const d = (v.x - u.x) ** 2 + (v.y - u.y) ** 2;
+    if (d < bd) { bd = d; best = v; }
+  }
+  if (!best) return false;
+  const ex = enemy.x - best.x, ey = enemy.y - best.y, ed = Math.hypot(ex, ey) || 1;
+  const gx = best.x - ex / ed * (best.r + u.r + 45), gy = best.y - ey / ed * (best.r + u.r + 45);
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
+  const T = UNIT_TYPES[u.type];
+  if (d < 12) {   // 자리 잡음: 사거리 안이면 평소처럼 공격, 아니면 그 자리에서 대기
+    const gap = Math.hypot(enemy.x - u.x, enemy.y - u.y) - u.r - enemy.r;
+    if (gap <= T.range) return false;
+    turnToward(u.anim, Math.atan2(enemy.y - u.y, enemy.x - u.x), dt);
+    return true;
+  }
+  turnToward(u.anim, Math.atan2(enemy.y - u.y, enemy.x - u.x), dt);
+  const sp = T.speed * Math.min(1, d / 30);
+  u.vx = dx / d * sp; u.vy = dy / d * sp;
+  u.x += u.vx * dt; u.y += u.vy * dt;
+  u.anim.moving = true; u.anim.walk += dt * T.speed * 0.18;
+  return true;
 }
 
 function fireProjectile(u, t) {
@@ -776,7 +822,8 @@ function drawSpriteUnit(ctx, u) {
   if (u.dead) ctx.globalAlpha *= Math.max(0, u.deathT / DEATH_DUR);
   ctx.translate(u.x + dx, u.y + r * FEET + dy);
   if (u.dead) { const s = 0.5 + 0.5 * (u.deathT / DEATH_DUR); ctx.scale(s, s); }
-  ctx.rotate((walkSway * 0.5 + wobble) * face);
+  // 리깅된 그림은 팔다리가 따로 움직이므로 몸 전체 흔들림은 작게
+  ctx.rotate((walkSway * (ARTS[artKey(u)].rig ? 0.15 : 0.5) + wobble) * face);
   // 걸을 때 살짝 눌렸다 늘어남
   const squash = a.moving ? 1 + Math.sin(a.walk * 2) * 0.03 : 1 + Math.sin(a.time * 3) * 0.012;
   ctx.scale(face * Hh / squash, Hh * squash);
@@ -784,6 +831,7 @@ function drawSpriteUnit(ctx, u) {
     team: state.mode === 'team' && state.teamBody ? u.team : null,
     p,
     idle: a.moving ? Math.sin(a.walk) * 0.12 : Math.sin(a.time * 2) * 0.04,
+    walk: a.walk, moving: a.moving, time: a.time,
     dark,
     flash: a.flash > 0 ? Math.min(1, a.flash / FLASH_DUR) : 0,
   };
