@@ -794,9 +794,11 @@ function showResult(f) {
 // =====================================================================
 const FEET = 0.75;  // 발바닥 위치 = 유닛 중심에서 r × 이 값만큼 아래 (그림자 위치)
 loadArt('');
+loadAnims('');
 const artKey = u => u.type;
 const artReady = type => ARTS[type] && ARTS[type].ready;
 function artHeight(u) {
+  if (animReady(u.type) && ANIMS[u.type].cfg.height) return ANIMS[u.type].cfg.height * u.r;
   if (artReady(artKey(u))) return ARTS[artKey(u)].cfg.height * u.r;
   return u.r * 2;
 }
@@ -813,19 +815,23 @@ function faceOf(a) {
 function drawSpriteUnit(ctx, u) {
   const a = u.anim;
   const r = u.r;
-  const { p, dark, walkSway, wobble, dx, dy } = unitPose(u);
+  const { p, dark, walkSway, wobble, dx, bob } = unitPose(u);
+  let { dy } = unitPose(u);
   const T = UNIT_TYPES[u.type];
   const Hh = artHeight(u);
   const face = faceOf(a);
+  const film = animReady(u.type);
+  if (film) dy += bob;   // 통통 튀는 높이 빼기
 
   ctx.save();
   if (u.dead) ctx.globalAlpha *= Math.max(0, u.deathT / DEATH_DUR);
   ctx.translate(u.x + dx, u.y + r * FEET + dy);
   if (u.dead) { const s = 0.5 + 0.5 * (u.deathT / DEATH_DUR); ctx.scale(s, s); }
+  // 영상 프레임 애니는 움직임이 그림에 들어 있으므로 흔들림·눌림 없음
   // 리깅된 그림은 팔다리가 따로 움직이므로 몸 전체 흔들림은 작게
-  ctx.rotate((walkSway * (ARTS[artKey(u)].rig ? 0.15 : 0.5) + wobble) * face);
+  ctx.rotate((film ? wobble : walkSway * (ARTS[artKey(u)].rig ? 0.15 : 0.5) + wobble) * face);
   // 걸을 때 살짝 눌렸다 늘어남
-  const squash = a.moving ? 1 + Math.sin(a.walk * 2) * 0.03 : 1 + Math.sin(a.time * 3) * 0.012;
+  const squash = film ? 1 : a.moving ? 1 + Math.sin(a.walk * 2) * 0.03 : 1 + Math.sin(a.time * 3) * 0.012;
   ctx.scale(face * Hh / squash, Hh * squash);
   const o = {
     team: state.mode === 'team' && state.teamBody ? u.team : null,
@@ -835,7 +841,7 @@ function drawSpriteUnit(ctx, u) {
     dark,
     flash: a.flash > 0 ? Math.min(1, a.flash / FLASH_DUR) : 0,
   };
-  drawArt(ctx, artKey(u), o);
+  if (film) drawAnim(ctx, u.type, o); else drawArt(ctx, artKey(u), o);
   ctx.restore();
 }
 
@@ -860,7 +866,7 @@ function unitPose(u) {
 }
 
 function drawUnit(ctx, u) {
-  if (artReady(artKey(u))) { drawSpriteUnit(ctx, u); return; }
+  if (artReady(artKey(u)) || animReady(u.type)) { drawSpriteUnit(ctx, u); return; }
 
   // 그림을 못 불러왔을 때는 도형으로
   const a = u.anim;
