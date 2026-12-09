@@ -25,4 +25,14 @@ const GAMES = [
     tag: "운빨",
     isNew: true,
   },
+  {
+    title: "직장에서 살아남기",
+    desc: "갑자기 말 거는 사람들. 18시까지 5분만 버티면 됩니다.",
+    url: "https://k060721sss-byte.github.io/office-survival/",
+    thumb: "assets/office-survival.jpg",
+    emoji: "🙅",
+    color: "#E8E6F5",
+    tag: "직장",
+    isNew: true,
+  },
 ];
