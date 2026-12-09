@@ -17,12 +17,12 @@ const GAMES = [
   },
   {
     title: "풍선 한 번 더",
-    desc: "한 번만 더 불면 괜찮겠지. 아마도.",
+    desc: "타이밍 맞춰 불어라. 한 번만 더 불면 괜찮겠지. 아마도.",
     url: "https://k060721sss-byte.github.io/balloon-push/",
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
     color: "#E0F0FF",
-    tag: "운빨",
+    tag: "타이밍",
     isNew: true,
   },
   {
