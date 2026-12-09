@@ -29,7 +29,7 @@ const GAMES = [
     title: "하겠습니다",
     desc: "거절하면 눈치, 수락하면 번아웃. 18시까지 5분만 버티세요.",
     url: "https://k060721sss-byte.github.io/office-survival/",
-    thumb: "assets/office-survival.jpg?v=2",
+    thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
     color: "#E8E6F5",
     tag: "직장",
