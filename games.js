@@ -35,4 +35,14 @@ const GAMES = [
     tag: "직장",
     isNew: true,
   },
+  {
+    title: "What If Wars",
+    desc: "창병·고릴라·코뿔소·바이킹을 올려놓고 구경하는 자동 전투.",
+    url: "https://k060721sss-byte.github.io/battledraw-2/",
+    thumb: "assets/what-if-wars.jpg?v=1",
+    emoji: "⚔️",
+    color: "#FFE9D6",
+    tag: "전투",
+    isNew: true,
+  },
 ];
