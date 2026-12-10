@@ -247,6 +247,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
 .fx .drop { position: absolute; top: -60px; font-size: 34px; animation: drop linear forwards; }
 @keyframes drop { to { transform: translateY(calc(100vh + 120px)) rotate(var(--r)); } }
+html { touch-action: manipulation; } /* 더블탭 확대 방지 */
 .fx .pop {
   position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
   border: 3px solid var(--ink); border-radius: 50%; background: rgba(126,224,181,.55);
@@ -304,4 +305,5 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
+  .fx .pop { display: none; }
 }
