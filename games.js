@@ -37,12 +37,12 @@ const GAMES = [
   },
   {
     title: "What If Wars",
-    desc: "고릴라 vs 바이킹, 누가 이길까. 올려놓고 구경만 하세요.",
+    desc: "만약에 싸운다면 누가 이길까?",
     url: "/battledraw-2/",
     thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
     color: "#FFE9D6",
-    tag: "전투",
+    tag: "What if wars",
     isNew: true,
   },
 ];
