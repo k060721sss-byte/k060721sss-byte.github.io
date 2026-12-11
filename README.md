@@ -1,6 +1,6 @@
 # 5분만
 
-미니게임 모음 메인 사이트. 빌드 없는 순수 HTML/CSS/JS.
+공식 딴짓 장소 "5분만" 메인 사이트. 빌드 없는 순수 HTML/CSS/JS.
 
 ## 게임 추가
 `games.js`의 `GAMES` 배열에 객체 하나 추가 (title, desc, url, tag, isNew, thumb).
