@@ -39,7 +39,7 @@ const GAMES = [
     title: "What If Wars",
     desc: "창병·고릴라·코뿔소·바이킹을 올려놓고 구경하는 자동 전투.",
     url: "/battledraw-2/",
-    thumb: "assets/what-if-wars.jpg?v=1",
+    thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
     color: "#FFE9D6",
     tag: "전투",
