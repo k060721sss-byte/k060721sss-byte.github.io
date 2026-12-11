@@ -7,17 +7,17 @@
 const GAMES = [
   {
     title: "누르지 마시오",
-    desc: "누르지 말라는 버튼. 누를 때마다 뭔가 터진다.",
+    desc: "누르지 말라고 써 있다. 그래서 누르게 된다.",
     url: "/dont-push/",
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
     color: "#FFE3E0",
-    tag: "버튼",
+    tag: "Don't push",
     isNew: false,
   },
   {
     title: "풍선 한 번 더",
-    desc: "타이밍 맞춰 불어라. 한 번만 더 불면 괜찮겠지. 아마도.",
+    desc: "딱 한 번만 더 불면 괜찮겠지. 아마도.",
     url: "/balloon-push/",
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
@@ -27,7 +27,7 @@ const GAMES = [
   },
   {
     title: "하겠습니다",
-    desc: "거절하면 눈치, 수락하면 번아웃. 18시까지 5분만 버티세요.",
+    desc: "거절하면 눈치, 수락하면 야근. 18시까지 버티세요.",
     url: "/office-survival/",
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
@@ -37,12 +37,12 @@ const GAMES = [
   },
   {
     title: "What If Wars",
-    desc: "창병·고릴라·코뿔소·바이킹을 올려놓고 구경하는 자동 전투.",
+    desc: "만약에 싸운다면 누가 이길까?",
     url: "/battledraw-2/",
     thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
     color: "#FFE9D6",
-    tag: "전투",
+    tag: "What if wars",
     isNew: true,
   },
 ];
