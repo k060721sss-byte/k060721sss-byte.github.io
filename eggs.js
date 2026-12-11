@@ -168,15 +168,14 @@
     }
   }));
 
-  /* ── 3. 첫인사 (방문 횟수, 새벽) ── */
+  /* ── 3. 첫인사 (방문 횟수) ── */
   const visits = store.get("visits", 0) + 1;
   store.set("visits", visits);
-  const hour = new Date().getHours();
   setTimeout(() => {
     if (caught) return;
-    if (hour < 5) say("이 시간에 5분만? 내일 출근은요?", 3200);
-    else if (visits >= 10) say(`${visits}번째 방문. 중독 의심`, 3000);
+    if (visits >= 10) say(`${visits}번째 방문. 중독 의심`, 3000);
     else if (visits > 1) say(rand(["또 왔네요? 쉿", "오늘도 미루러 왔군요", "일은요? 아 몰라요"]), 2600);
+    else say(rand(["딱 5분만이에요. 진짜로요", "할 일은 잠깐 넣어두세요", "어서 와요, 쉿"]), 2600);
   }, 1200);
 
   /* ── 7. 미룬 시간 타이머 ── */

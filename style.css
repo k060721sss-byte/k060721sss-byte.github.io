@@ -135,12 +135,11 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .sub { margin: 10px 0 0; font-family: var(--hand); font-weight: 700; font-size: 21px; color: var(--muted); }
 .cta {
   margin-top: 30px; display: inline-flex; align-items: center; gap: 8px;
-  font-size: 21px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 999px;
-  padding: 10px 24px; box-shadow: 5px 5px 0 var(--ink); transform: rotate(-2deg);
-  transition: transform .15s, box-shadow .15s;
+  font-size: 20px; background: var(--ink); color: #fff; border-radius: 999px;
+  padding: 13px 28px; transition: transform .15s, background .15s;
 }
-.cta:hover { transform: rotate(0) translate(-2px,-3px); box-shadow: 7px 8px 0 var(--ink); }
-.cta:active { transform: translate(4px,4px); box-shadow: 1px 1px 0 var(--ink); }
+.cta:hover { transform: translateY(-2px); background: #000; }
+.cta:active { transform: translateY(1px); }
 .cta span { display: inline-block; animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(4px); } }
 
