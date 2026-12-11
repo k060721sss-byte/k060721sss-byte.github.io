@@ -8,7 +8,7 @@ const GAMES = [
   {
     title: "누르지 마시오",
     desc: "누르지 말라는 버튼. 누를 때마다 뭔가 터진다.",
-    url: "https://k060721sss-byte.github.io/dont-push/",
+    url: "/dont-push/",
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
     color: "#FFE3E0",
@@ -18,7 +18,7 @@ const GAMES = [
   {
     title: "풍선 한 번 더",
     desc: "타이밍 맞춰 불어라. 한 번만 더 불면 괜찮겠지. 아마도.",
-    url: "https://k060721sss-byte.github.io/balloon-push/",
+    url: "/balloon-push/",
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
     color: "#E0F0FF",
@@ -28,7 +28,7 @@ const GAMES = [
   {
     title: "하겠습니다",
     desc: "거절하면 눈치, 수락하면 번아웃. 18시까지 5분만 버티세요.",
-    url: "https://k060721sss-byte.github.io/office-survival/",
+    url: "/office-survival/",
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
     color: "#E8E6F5",
@@ -38,7 +38,7 @@ const GAMES = [
   {
     title: "What If Wars",
     desc: "창병·고릴라·코뿔소·바이킹을 올려놓고 구경하는 자동 전투.",
-    url: "https://k060721sss-byte.github.io/battledraw-2/",
+    url: "/battledraw-2/",
     thumb: "assets/what-if-wars.jpg?v=1",
     emoji: "⚔️",
     color: "#FFE9D6",
