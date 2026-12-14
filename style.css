@@ -35,8 +35,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   max-width: 1080px; margin: 0 auto; padding: 18px 20px;
 }
-.mini-logo { font-family: var(--logo); font-size: 23px; letter-spacing: .01em; line-height: 1; }
-.mini-logo span { color: var(--muted); margin-left: 1px; }
+.mini-logo { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+.mini-logo .mg { display: inline-flex; align-items: flex-end; gap: 1px; font-size: 24px; }
+.mini-logo .mg .glyph { height: 1em; width: auto; }
+.mini-logo .mg svg:nth-child(1) { width: .633em; } .mini-logo .mg svg:nth-child(2), .mini-logo .mg svg:nth-child(3) { width: .907em; }
+.mbadge { font-style: normal; font-weight: 700; font-size: 11px; background: var(--ink); color: #fff; border-radius: 5px; padding: 2px 6px; font-variant-numeric: tabular-nums; transform: translateY(1px); }
 .timer {
   font-family: var(--fun); font-weight: 400; font-size: 15px; white-space: nowrap; color: var(--muted);
   background: #f3f2f5; border-radius: 999px; padding: 5px 14px;
@@ -268,7 +271,7 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
 @media (max-width: 560px) {
   .top { padding: 14px 16px; }
   main { padding: 0 16px; }
-  .mini-logo { font-size: 20px; }
+  .mini-logo .mg { font-size: 20px; } .mbadge { font-size: 10px; }
   .timer { font-size: 13px; padding: 4px 11px; }
   .hero { padding: 2vh 0 6vh; }
   .sub { font-size: 15px; }

@@ -66,7 +66,7 @@
     "누울 자리를 보고 다리를 뻗어라. 없으면 만들어라",
     "세 살 버릇 여든까지 간다. 미루는 버릇은 내일까지 간다",
   ];
-  hint.textContent = matchMedia("(hover: none)").matches ? "↑ 로고를 톡 눌러보세요" : "↑ 마우스를 가까이 대고, 눌러보세요";
+  hint.textContent = "";
   const hintBase = hint.textContent;
   const caughtVal = $("caughtVal");
   let caught = false;                       // (첫인사 말풍선 조건용: 항상 false)
