@@ -55,118 +55,65 @@
     }
   }
 
-  /* ── 1. 로고 글자들이 놀다가 들킨다 ── */
-  // 노는 자세 모음: 눕기, 기대기, 물구나무, 녹아내리기, 꾸벅
-  const POSES = [
-    { r: "-90deg", ty: ".1em" },                 // 왼쪽으로 드러눕기
-    { r: "90deg", ty: ".1em" },                  // 오른쪽으로 드러눕기
-    { r: "-22deg", ty: ".03em" },                // 옆 글자에 기대기
-    { r: "16deg", ty: ".02em" },                 // 삐딱
-    { r: "180deg" },                             // 물구나무
-    { r: "0deg", ty: ".2em", sy: ".5" },         // 녹아내리기
-    { r: "-6deg", ty: ".09em", sy: ".78" },      // 꾸벅꾸벅
-    { r: "30deg", tx: ".03em", ty: ".06em" },    // 꾸벅 졸기
+  /* ── 1. 로고: 마우스를 가까이 대면 글자가 반응하고, 누르면 한마디가 나온다 ── */
+  const SECRET = [
+    "딱 5분만이에요. 진짜로요",
+    "할 일은 도망 안 가요",
+    "여기까지 온 당신, 대단해요",
+    "방금 5분 지났어요. 아마도",
+    "이 글자를 누른 사람은 당신뿐입니다",
+    "쓸데없어서 좋은 곳",
+    "별거 없어요. 그래서 좋아요",
+    "5분만 더 있다 가세요",
   ];
-  const CAUGHT = ["일하는 중이었어요!", "안 놀았어요", "회의 중이었어요", "지, 집중하고 있었어요", "방금 일어났어요… 아니 일했어요", "보고서 쓰던 중이에요", "회사에 와졌어요"];
-  const NERVOUS = ["언제 가세요…?", "저희 진짜 일해요", "(눈치)", "계속 보실 거예요…?"];
-  const GIVEUP = ["에라 모르겠다", "안 갈 거면 그냥 쉴게요", "들킨 김에 더 쉼"];
+  hint.textContent = matchMedia("(hover: none)").matches ? "↑ 로고를 톡 눌러보세요" : "↑ 마우스를 가까이 대고, 눌러보세요";
+  const hintBase = hint.textContent;
+  const caughtVal = $("caughtVal");
+  let caught = false;                       // (첫인사 말풍선 조건용: 항상 false)
+  let clicks = store.get("logoClicks", 0), secretIdx = 0, hintTimer;
+  caughtVal.textContent = clicks;
 
   ltrs.forEach((l, i) => l.style.setProperty("--i", i));
 
-  function slump() {
-    // 매번 다른 자세로 하나씩 늘어진다 (같은 자세가 겹치지 않게)
-    const pool = POSES.slice().sort(() => Math.random() - .5);
+  // 마우스에 가까운 글자일수록 살짝 커지고 마우스 쪽으로 기운다
+  const cur = ltrs.map(() => ({ s: 1, x: 0, y: 0 }));
+  let mx = -9999, my = -9999, raf = 0;
+  function frame() {
+    let moving = false;
     ltrs.forEach((l, i) => {
-      const p = pool[i];
-      l.style.setProperty("--r", p.r);
-      l.style.setProperty("--tx", p.tx || "0");
-      l.style.setProperty("--ty", p.ty || "0");
-      l.style.setProperty("--sy", p.sy || 1);
-      l.style.setProperty("--d", (Math.random() * .9).toFixed(2) + "s");
-      l.style.setProperty("--px", (Math.random() * 3 - 1.5).toFixed(2) + "em");
-      l.style.setProperty("--pr", (Math.random() * 400 - 200 | 0) + "deg");
+      const r = l.getBoundingClientRect(), c = cur[i];
+      const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy), reach = Math.max(r.width, 120) * 1.3;
+      const k = Math.max(0, 1 - d / reach);
+      const ts = 1 + .14 * k, tx = (dx / (d || 1)) * 10 * k, ty = (dy / (d || 1)) * 10 * k - 6 * k;
+      c.s += (ts - c.s) * .18; c.x += (tx - c.x) * .18; c.y += (ty - c.y) * .18;
+      if (Math.abs(ts - c.s) > .001 || Math.abs(tx - c.x) > .05 || Math.abs(ty - c.y) > .05) moving = true;
+      l.style.setProperty("--s", c.s.toFixed(3));
+      l.style.setProperty("--tx", c.x.toFixed(2) + "px");
+      l.style.setProperty("--ty", c.y.toFixed(2) + "px");
     });
+    raf = moving ? requestAnimationFrame(frame) : 0;
   }
-
-  let giveUpUntil = 0;
-  let caught = false, catches = 0, leaveTimer, nervousTimer, giveTimer, lastCatch = 0;
-  const caughtVal = $("caughtVal");
-  const total = () => store.get("caught", 0);
-
-  function catchThem() {
-    clearTimeout(leaveTimer);
-    if (caught) return;
-    caught = true;
-    logo.classList.add("caught");
-    hint.classList.add("gone");
-    const now = Date.now();
-    if (now - lastCatch > 900) {            // 잦은 출입에 매번 떠들지 않게
-      catches++;
-      store.set("caught", total() + 1);
-      caughtVal.textContent = total();
-      say(catches === 1 ? "헉! 일하는 중이었어요!" : rand(CAUGHT), 1800);
-      if (catches === 10) setTimeout(() => showToast("🕵️ 적발 10회. 감시 능력이 탁월하시네요"), 600);
-    }
-    lastCatch = now;
-    // 너무 오래 지켜보면: 식은땀 → 포기
-    clearTimeout(nervousTimer); clearTimeout(giveTimer);
-    nervousTimer = setTimeout(() => { logo.classList.add("nervous"); say(rand(NERVOUS), 2600); }, 5000);
-    giveTimer = setTimeout(() => {
-      logo.classList.remove("nervous");
-      say(rand(GIVEUP), 2400);
-      release(true);
-    }, 11000);
-  }
-  function release(now) {
-    // 포기하고 누운 직후엔 잠깐 동안 다시 들키지 않는다
-    if (now) giveUpUntil = Date.now() + 2500;
-    clearTimeout(leaveTimer);
-    leaveTimer = setTimeout(() => {
-      clearTimeout(nervousTimer); clearTimeout(giveTimer);
-      if (!caught) return;
-      caught = false;
-      slump();
-      logo.classList.remove("caught", "nervous");
-    }, now ? 0 : 900);
-  }
-
-  // 마우스가 로고 근처(상사 접근)에 오면 들킨다
-  function near(x, y) {
-    const r = logo.getBoundingClientRect(), pad = Math.min(160, innerWidth * .12);
-    return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
-  }
+  const kick = () => { if (!raf && !reduced) raf = requestAnimationFrame(frame); };
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
-    if (near(e.clientX, e.clientY)) {
-      if (Date.now() > giveUpUntil && !caught) catchThem();
-    } else if (caught) release();
+    mx = e.clientX; my = e.clientY; kick();
   }, { passive: true });
+  document.addEventListener("pointerleave", () => { mx = my = -9999; kick(); });
 
-  // 터치: 로고를 톡 치면 들키고, 잠시 뒤 다시 놂
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse") return;
-    catchThem();
-    clearTimeout(leaveTimer);
-    leaveTimer = setTimeout(() => release(), 2200);
+  // 누르면: 글자가 차례로 통통 튀고, 숨은 한마디가 나온다
+  wrap.style.cursor = "pointer";
+  wrap.addEventListener("click", () => {
+    clicks++; store.set("logoClicks", clicks);
+    caughtVal.textContent = clicks;
+    ltrs.forEach((l, i) => setTimeout(() => replay(l, "boing", 600), i * 90));
+    const msg = SECRET[secretIdx++ % SECRET.length];
+    hint.classList.remove("gone");
+    hint.textContent = msg; hint.classList.add("secret");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { hint.classList.remove("secret"); hint.textContent = hintBase; }, 3200);
+    if (clicks === 20) showToast("🏅 로고를 20번 눌렀어요. 정성이 대단합니다");
   });
-
-  slump();
-  caughtVal.textContent = total();
-  if (matchMedia("(hover: none)").matches) hint.textContent = "↑ 쉿, 몰래 노는 중. 로고를 톡 눌러보세요";
-
-  /* ── 2. 들킨 상태에서 글자를 누르면 ── */
-  let letterHits = 0;
-  ltrs.forEach((el) => el.addEventListener("click", () => {
-    if (!caught) return;
-    replay(el, "boing", 600);
-    letterHits++;
-    if (letterHits % 12 === 0) {
-      ltrs.forEach((l, i) => setTimeout(() => replay(l, "flip", 700), i * 70));
-      say("단체 체조로 일하는 척", 2200);
-    } else if (Math.random() < .3) {
-      say(rand(["아야", "찌르지 마세요", "일하는 중이라니까요", "띠용"]), 1500);
-    }
-  }));
 
   /* ── 3. 첫인사 (방문 횟수) ── */
   const visits = store.get("visits", 0) + 1;
