@@ -35,15 +35,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   max-width: 1080px; margin: 0 auto; padding: 18px 20px;
 }
-.mini-logo { font-family: var(--logo); font-size: 22px; letter-spacing: .01em; }
-.mini-logo span { color: var(--muted); }
+.mini-logo { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+.mini-logo .mg { display: inline-flex; align-items: flex-end; gap: 1px; font-size: 24px; }
+.mini-logo .mg .glyph { height: 1em; width: auto; }
+.mini-logo .mg svg:nth-child(1) { width: .633em; } .mini-logo .mg svg:nth-child(2), .mini-logo .mg svg:nth-child(3) { width: .907em; }
+.mbadge { font-style: normal; font-weight: 700; font-size: 11px; background: var(--ink); color: #fff; border-radius: 5px; padding: 2px 6px; font-variant-numeric: tabular-nums; transform: translateY(1px); }
 .timer {
-  font-family: var(--hand); font-weight: 700; font-size: 17px; white-space: nowrap;
-  background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 2px 14px;
-  box-shadow: 3px 3px 0 var(--ink); transform: rotate(2deg);
+  font-family: var(--fun); font-weight: 400; font-size: 15px; white-space: nowrap; color: var(--muted);
+  background: #f3f2f5; border-radius: 999px; padding: 5px 14px;
 }
-.timer b { font-family: var(--fun); font-weight: 400; font-variant-numeric: tabular-nums; }
-.timer.long { background: var(--yellow); }
+.timer b { font-family: var(--fun); font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 2px; }
+.timer.long { background: var(--yellow); color: var(--ink); }
 
 main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
@@ -62,8 +64,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .ltr {
   position: relative; display: inline-block; padding: 0 .02em;
   transform-origin: 50% 55%;
-  transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--r, 0deg)) scaleY(var(--sy, 1));
-  transition: transform .9s cubic-bezier(.5,0,.25,1) var(--d, 0s);
+  transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--s, 1));
 }
 .ltr i { font-style: normal; display: inline-block; animation: boil .36s steps(1) infinite; }
 .glyph { display: block; height: 1em; fill: var(--ink); overflow: visible; }
@@ -77,7 +78,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 @keyframes zz { 50% { transform: translateY(-.25em) scale(1.15); } }
 
 /* 노는 중엔 서로 거리를 둔다 (들키면 차렷하며 붙음) */
-.ltr { margin: 0 .07em; transition: transform .9s cubic-bezier(.5,0,.25,1) var(--d, 0s), margin .9s; }
+.ltr { margin: 0 .02em; }
 .logo.caught .ltr { margin: 0; }
 
 /* 들켰다! */
@@ -270,8 +271,8 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
 @media (max-width: 560px) {
   .top { padding: 14px 16px; }
   main { padding: 0 16px; }
-  .mini-logo { font-size: 19px; }
-  .timer { font-size: 15px; padding: 2px 10px; }
+  .mini-logo .mg { font-size: 20px; } .mbadge { font-size: 10px; }
+  .timer { font-size: 13px; padding: 4px 11px; }
   .hero { padding: 2vh 0 6vh; }
   .sub { font-size: 15px; }
   .bubble-talk { font-size: 17px; }
@@ -299,3 +300,6 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
   html { scroll-behavior: auto; }
   .fx .pop { display: none; }
 }
+
+/* 로고 눌렀을 때 숨은 한마디 */
+.hint.secret { color: var(--ink); font-size: 22px; max-width: 92vw; line-height: 1.3; animation: none; transform: rotate(-1deg); }
