@@ -20,9 +20,8 @@
         <span class="dur" aria-hidden="true">5:00</span>
       </div>
       <div class="info">
-        <span class="no">${no}</span>
         <h3>${esc(g.title)}</h3>
-        <p>${esc(g.desc)}</p>
+        <div class="meta"><span class="no">${no}${g.tag ? " · " + esc(g.tag) : ""}</span><p>${esc(g.desc)}</p></div>
       </div>
     </a>`;
   }).join("");
