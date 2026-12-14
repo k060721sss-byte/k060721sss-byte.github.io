@@ -55,8 +55,8 @@
     }
   }
 
-  /* ── 1. 로고 글자들이 딴짓하다 들킨다 ── */
-  // 딴짓 자세 모음: 눕기, 기대기, 물구나무, 녹아내리기, 꾸벅
+  /* ── 1. 로고 글자들이 놀다가 들킨다 ── */
+  // 노는 자세 모음: 눕기, 기대기, 물구나무, 녹아내리기, 꾸벅
   const POSES = [
     { r: "-90deg", ty: ".1em" },                 // 왼쪽으로 드러눕기
     { r: "90deg", ty: ".1em" },                  // 오른쪽으로 드러눕기
@@ -67,7 +67,7 @@
     { r: "-6deg", ty: ".09em", sy: ".78" },      // 꾸벅꾸벅
     { r: "30deg", tx: ".03em", ty: ".06em" },    // 꾸벅 졸기
   ];
-  const CAUGHT = ["일하는 중이었어요!", "딴짓 안 했어요", "회의 중이었어요", "지, 집중하고 있었어요", "방금 일어났어요… 아니 일했어요", "보고서 쓰던 중이에요", "회사에 와졌어요"];
+  const CAUGHT = ["일하는 중이었어요!", "안 놀았어요", "회의 중이었어요", "지, 집중하고 있었어요", "방금 일어났어요… 아니 일했어요", "보고서 쓰던 중이에요", "회사에 와졌어요"];
   const NERVOUS = ["언제 가세요…?", "저희 진짜 일해요", "(눈치)", "계속 보실 거예요…?"];
   const GIVEUP = ["에라 모르겠다", "안 갈 거면 그냥 쉴게요", "들킨 김에 더 쉼"];
 
@@ -105,7 +105,7 @@
       store.set("caught", total() + 1);
       caughtVal.textContent = total();
       say(catches === 1 ? "헉! 일하는 중이었어요!" : rand(CAUGHT), 1800);
-      if (catches === 10) setTimeout(() => showToast("🕵️ 딴짓 적발 10회. 감시 능력이 탁월하시네요"), 600);
+      if (catches === 10) setTimeout(() => showToast("🕵️ 적발 10회. 감시 능력이 탁월하시네요"), 600);
     }
     lastCatch = now;
     // 너무 오래 지켜보면: 식은땀 → 포기
@@ -142,7 +142,7 @@
     } else if (caught) release();
   }, { passive: true });
 
-  // 터치: 로고를 톡 치면 들키고, 잠시 뒤 다시 딴짓
+  // 터치: 로고를 톡 치면 들키고, 잠시 뒤 다시 놂
   wrap.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     catchThem();
@@ -152,7 +152,7 @@
 
   slump();
   caughtVal.textContent = total();
-  if (matchMedia("(hover: none)").matches) hint.textContent = "↑ 쉿, 딴짓 중. 로고를 톡 눌러보세요";
+  if (matchMedia("(hover: none)").matches) hint.textContent = "↑ 쉿, 몰래 노는 중. 로고를 톡 눌러보세요";
 
   /* ── 2. 들킨 상태에서 글자를 누르면 ── */
   let letterHits = 0;
