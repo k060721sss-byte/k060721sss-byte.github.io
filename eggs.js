@@ -126,19 +126,16 @@
   }, 1200);
 
   /* ── 7. 머문 시간 타이머 ── */
-  const timerVal = $("timerVal");
   let secs = 0;
   const MILESTONE = {
-    60: () => say("벌써 1분 미뤘어요 👏", 2400),
+    60: () => say("벌써 1분 있었어요 👏", 2400),
     180: () => say("3분. 이제 돌이킬 수 없어요", 2600),
-    300: () => { $("timer").classList.add("long"); showToast("⏰ 5분 됐어요. …5분만 더?"); say("딱 5분만 더요", 2400); },
+    300: () => { showToast("⏰ 5분 됐어요. …5분만 더?"); say("딱 5분만 더요", 2400); },
     600: () => { showToast("🏆 10분째. 5분만의 정석을 보여주셨습니다"); rain(["🏆", "⏰", "💤"], 24); },
   };
   setInterval(() => {
     if (document.hidden) return;
     secs++;
-    const m = Math.floor(secs / 60), s = secs % 60;
-    timerVal.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     if (MILESTONE[secs]) MILESTONE[secs]();
   }, 1000);
 
