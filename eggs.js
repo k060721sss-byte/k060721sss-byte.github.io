@@ -178,7 +178,7 @@
     else say(rand(["딱 5분만이에요. 진짜로요", "할 일은 잠깐 넣어두세요", "어서 와요, 쉿"]), 2600);
   }, 1200);
 
-  /* ── 7. 미룬 시간 타이머 ── */
+  /* ── 7. 머문 시간 타이머 ── */
   const timerVal = $("timerVal");
   let secs = 0;
   const MILESTONE = {
