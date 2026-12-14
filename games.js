@@ -7,7 +7,7 @@
 const GAMES = [
   {
     title: "누르지 마시오",
-    desc: "누르면 큰일 난다는데?",
+    desc: "이 버튼을 안 누르는 사람은 없었다.",
     url: "/dont-push/",
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
