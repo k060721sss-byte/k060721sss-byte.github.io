@@ -7,7 +7,7 @@
 const GAMES = [
   {
     title: "누르지 마시오",
-    desc: "절대 누르지 마세요.\n이미 누르고 있잖아요.",
+    desc: "누르지 말랬는데 이미 누르고 있네요.",
     url: "/dont-push/",
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
@@ -17,7 +17,7 @@ const GAMES = [
   },
   {
     title: "풍선 한 번 더",
-    desc: "딱 한 번만 더 불었다.\n그게 마지막 숨이었다.",
+    desc: "딱 한 번만 더 불었을 뿐인데.",
     url: "/balloon-push/",
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
@@ -27,7 +27,7 @@ const GAMES = [
   },
   {
     title: "하겠습니다",
-    desc: "\"이것 좀 해줄래요?\"\n…하겠습니다.",
+    desc: "거절하고 싶은데 입에서는 \"하겠습니다\"가 나온다.",
     url: "/office-survival/",
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",

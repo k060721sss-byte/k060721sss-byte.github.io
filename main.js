@@ -21,7 +21,7 @@
       </div>
       <div class="info">
         <h3>${esc(g.title)}</h3>
-        <div class="meta"><span class="no">${no}${g.tag ? " · " + esc(g.tag) : ""}</span><p>${esc(g.desc)}</p></div>
+        <div class="meta"><span class="no">${no}</span><p>${esc(g.desc)}</p></div>
       </div>
     </a>`;
   }).join("");
