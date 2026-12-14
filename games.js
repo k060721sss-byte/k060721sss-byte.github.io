@@ -7,7 +7,7 @@
 const GAMES = [
   {
     title: "누르지 마시오",
-    desc: "누르지 말랬는데 이미 누르고 있네요.",
+    desc: "누르면 뭐가 터질까?",
     url: "/dont-push/",
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
@@ -27,7 +27,7 @@ const GAMES = [
   },
   {
     title: "하겠습니다",
-    desc: "거절하고 싶은데 입에서는 \"하겠습니다\"가 나온다.",
+    desc: "싫다고 말할 수 있을까?",
     url: "/office-survival/",
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
