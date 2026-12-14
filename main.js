@@ -9,6 +9,7 @@
       ? `<img class="shot" src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">
          ${g.preview ? `<video class="clip" muted loop playsinline preload="none" data-src="${esc(g.preview)}"></video>` : ""}`
       : `<span class="emoji" aria-hidden="true">${esc(g.emoji)}</span>`;
+    const no = "no." + String(i + 1).padStart(3, "0");
     return `
     <a class="card${g.thumb ? " has-shot" : ""}" href="${esc(g.url)}" style="--tile:${esc(g.color || "#F2F2F2")}">
       <div class="thumb">
@@ -16,12 +17,12 @@
         ${g.hook ? `<span class="hook${g.hookPos === "top" ? " top" : ""}">${esc(g.hook)}</span>` : ""}
         ${g.isNew ? '<span class="new">NEW</span>' : ""}
         ${g.preview ? '<span class="play" aria-hidden="true">▶ 미리보기</span>' : ""}
+        <span class="dur" aria-hidden="true">5:00</span>
       </div>
       <div class="info">
-        <span class="no">#${String(i + 1).padStart(2, "0")}${g.tag ? " · " + esc(g.tag) : ""}</span>
-        <h3${g.thumb ? ' class="sr"' : ""}>${esc(g.title)}</h3>
+        <h3>${esc(g.title)}</h3>
+        <span class="no">${no}${g.tag ? " · " + esc(g.tag) : ""}</span>
         <p>${esc(g.desc)}</p>
-        <span class="go" aria-hidden="true">하러 가기 →</span>
       </div>
     </a>`;
   }).join("");
