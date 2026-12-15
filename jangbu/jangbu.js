@@ -31,6 +31,78 @@ async function fetchStats(fresh) {
   return out;
 }
 
+// ── 지금 이 순간 (30초마다) ──
+let liveTimer = 0;
+async function loadLive() {
+  try {
+    const d = DEMO ? await demoLive() : await (async () => {
+      const res = await fetch(STATS_URL, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pass, mode: "live" }),
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || "실패");
+      return out;
+    })();
+    if (!d.screens) { $("nowHint").textContent = "Supabase 함수 코드를 새로 붙여넣어야 보여요"; return; }
+    renderLive(d);
+  } catch (e) {
+    $("nowHint").textContent = "실시간 못 불러옴: " + e.message;
+  }
+}
+function startLive() {
+  clearInterval(liveTimer);
+  loadLive();
+  liveTimer = setInterval(() => document.visibilityState === "visible" && loadLive(), 30 * 1000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !$("book").hidden) loadLive();
+});
+
+function renderLive(d) {
+  $("nowN").textContent = fmt(d.live);
+  $("liveN").textContent = fmt(d.live);
+  const t = new Date(d.at);
+  $("nowHint").textContent = `최근 30분 · ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")} 기준`;
+  // 1분 단위 (minutesAgo 29 → 0)
+  const m = new Map(d.minutes.map(([k, v]) => [k, v]));
+  const arr = [];
+  for (let i = 29; i >= 0; i--) arr.push([i, m.get(i) || 0]);
+  const max = Math.max(1, ...arr.map((a) => a[1]));
+  $("minutes").innerHTML = arr.map(([k, v]) =>
+    `<i class="${v ? "" : "z"}" style="height:${v ? Math.max(6, (v / max) * 100) : 3}%" data-tip="${k ? k + "분 전" : "방금"}|${v}"></i>`).join("");
+  $("minutes").querySelectorAll("i").forEach((el) => {
+    el.addEventListener("pointerenter", () => {
+      const [a, b] = el.dataset.tip.split("|"); const r = el.getBoundingClientRect();
+      tip(`${a}<br><b>${b}명</b>`, r.left + r.width / 2, r.top);
+    });
+    el.addEventListener("pointerleave", () => tip());
+  });
+  // 게임별
+  const sum = new Map();
+  for (const [name, v] of d.screens) {
+    const g = screenToGame(name);
+    sum.set(g, (sum.get(g) || 0) + v);
+  }
+  const list = [...sum.entries()].map(([name, value]) => ({ name, value }));
+  bars($("nowGames"), list, (r) => `${fmt(r.value)}명`);
+  if (!list.length) $("nowGames").innerHTML = `<div class="empty">지금은 다들 일하는 중</div>`;
+}
+// 페이지 제목 → 게임 이름 ("누르지 마시오 · 5분만" → 누르지 마시오)
+function screenToGame(title) {
+  if (/^5분만\s*·/.test(title)) return "메인";
+  const hit = PLACES.find((p) => p.name !== "메인" && title.includes(p.name));
+  return hit ? hit.name : title.replace(/\s*·\s*5분만$/, "") || "그 외";
+}
+function demoLive() {
+  const minutes = []; for (let i = 0; i < 30; i++) minutes.push([i, Math.round(Math.random() * 6 + (i < 5 ? 3 : 0))]);
+  return Promise.resolve({
+    at: new Date().toISOString(), live: 9,
+    screens: [["누르지 마시오 · 5분만", 4], ["5분만 · 쓸데없어서 좋은 곳", 2], ["풍선 한 번 더 · 5분만", 2], ["What If Wars", 1]],
+    minutes,
+  });
+}
+
 async function load(fresh) {
   $("book").classList.add("loading");
   $("refresh").classList.add("spin");
@@ -54,10 +126,12 @@ function showBook() {
   $("demoTag").hidden = !DEMO;
   clearInterval(timer);
   timer = setInterval(() => document.visibilityState === "visible" && load(), 3 * 60 * 1000);
+  if (!liveTimer) startLive();
 }
 
 function lockUp(msg) {
   clearInterval(timer);
+  clearInterval(liveTimer); liveTimer = 0;
   $("book").hidden = true;
   $("live").hidden = true;
   $("lock").hidden = false;
@@ -312,7 +386,7 @@ $("eye").addEventListener("click", () => {
   $("eye").setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
   $("pass").focus();
 });
-$("refresh").addEventListener("click", () => load(true));
+$("refresh").addEventListener("click", () => { load(true); loadLive(); });
 $("logout").addEventListener("click", () => { localStorage.removeItem(PASS_KEY); pass = ""; $("pass").value = ""; lockUp(); });
 let rz = 0;
 addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => !$("book").hidden && lastData && series(lastData), 150); });
