@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!-- 사장님 전용 장부. 방문자 집계 태그는 일부러 안 넣음 (내가 보는 건 안 셈) -->
+<!-- 딴짓 연구원 전용 장부. 방문자 집계 태그는 일부러 안 넣음 (내가 보는 건 안 셈) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
-<link rel="stylesheet" href="jangbu.css?v=1">
+<link rel="stylesheet" href="jangbu.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -22,11 +22,16 @@
 <!-- 잠금 화면 -->
 <main id="lock" class="lock">
   <div class="lock-card">
-    <div class="lock-emoji">🤫</div>
-    <h1>사장님 전용</h1>
-    <p>여기는 딴짓하는 사람을 세는 곳입니다.<br>딴짓하는 사람은 들어오면 안 됩니다.</p>
+    <div class="lock-emoji">🔬</div>
+    <h1>연구원 전용</h1>
+    <p>여기는 딴짓을 연구하는 공간입니다.<br>연구원만 들어올 수 있습니다.</p>
     <form id="lockForm">
-      <input id="pass" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+      <div class="pw">
+        <input id="pass" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+        <button type="button" id="eye" class="eye" aria-label="비밀번호 보기" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="4" y1="20" x2="20" y2="4"/></svg>
+        </button>
+      </div>
       <button class="pill" type="submit">장부 열기</button>
     </form>
     <p class="err" id="lockErr" role="alert"></p>
@@ -81,6 +86,6 @@
 <div class="tip" id="tip" hidden></div>
 
 <script src="/games.js?v=1"></script>
-<script src="jangbu.js?v=2"></script>
+<script src="jangbu.js?v=3"></script>
 </body>
 </html>

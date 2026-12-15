@@ -294,7 +294,7 @@ $("lockForm").addEventListener("submit", async (e) => {
     localStorage.setItem(PASS_KEY, pass);
     showBook(); render(data);
   } catch (err) {
-    $("lockErr").textContent = err.locked ? "땡. 사장님이 아니시군요." : "못 열었어요: " + err.message;
+    $("lockErr").textContent = err.locked ? "땡. 연구원이 아니시군요." : "못 열었어요: " + err.message;
     const c = document.querySelector(".lock-card");
     c.classList.remove("no"); void c.offsetWidth; c.classList.add("no");
   } finally { btn.disabled = false; }
@@ -305,6 +305,13 @@ document.querySelectorAll(".ranges [data-days]").forEach((b) => b.addEventListen
   days = b.dataset.days;
   load();
 }));
+$("eye").addEventListener("click", () => {
+  const show = $("pass").type === "password";
+  $("pass").type = show ? "text" : "password";
+  $("eye").setAttribute("aria-pressed", show);
+  $("eye").setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
+  $("pass").focus();
+});
 $("refresh").addEventListener("click", () => load(true));
 $("logout").addEventListener("click", () => { localStorage.removeItem(PASS_KEY); pass = ""; $("pass").value = ""; lockUp(); });
 let rz = 0;

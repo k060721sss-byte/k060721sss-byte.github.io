@@ -62,6 +62,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border: 2px solid var(--soft); border-radius: 14px; outline: none;
 }
 .lock input:focus { border-color: var(--ink); }
+.pw { position: relative; }
+.pw input { width: 100%; padding-left: 46px; padding-right: 46px; }
+.eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--muted);
+}
+.eye:hover { color: var(--ink); background: #f3f2f5; }
+.eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eye[aria-pressed="true"] .slash { display: none; }
 .pill {
   font-family: var(--fun); font-size: 18px; background: var(--ink); color: #fff;
   border-radius: 999px; padding: 12px 20px; transition: transform .12s;
