@@ -1,4 +1,4 @@
-// 5분만 장부(/jangbu/)용 방문자 통계 중계 서버 — Supabase Edge Function "bunman-stats"
+// 5분만 장부(/jangbu/)용 방문자 통계 중계 서버 — Supabase Edge Function (Supabase에서의 이름: "smart-worker")
 // 구글 비밀키는 사이트에 두지 않고 여기(Supabase 시크릿)에서만 쓴다.
 //
 // 필요한 시크릿 (Supabase → Edge Functions → Secrets)
