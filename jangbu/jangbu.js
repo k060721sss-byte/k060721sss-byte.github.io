@@ -1,6 +1,6 @@
-// 5분만 장부 — 방문자 통계 (GA4 → Supabase Edge Function "bunman-stats" → 여기)
+// 5분만 장부 — 방문자 통계 (GA4 → Supabase Edge Function "smart-worker" → 여기)
 // ?demo 를 붙이면 서버 없이 가짜 데이터로 화면만 본다.
-const STATS_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/bunman-stats";
+const STATS_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/smart-worker";
 const PASS_KEY = "jangbu-pass";
 const DEMO = new URLSearchParams(location.search).has("demo");
 
