@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
-<link rel="stylesheet" href="jangbu.css?v=2">
+<link rel="stylesheet" href="jangbu.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -54,6 +54,18 @@
     </div>
   </div>
 
+  <section class="card now">
+    <div class="card-h"><h2>지금 이 순간 <span class="dot"></span></h2><span class="hint" id="nowHint">최근 30분 · 30초마다 새로고침</span></div>
+    <div class="now-grid">
+      <div>
+        <div class="now-big"><b id="nowN">–</b>명 딴짓 중</div>
+        <div class="mini" id="minutes"></div>
+        <div class="mini-axis"><span>30분 전</span><span>지금</span></div>
+      </div>
+      <div class="bars" id="nowGames"></div>
+    </div>
+  </section>
+
   <section class="tiles" id="tiles"></section>
 
   <section class="card">
@@ -86,6 +98,6 @@
 <div class="tip" id="tip" hidden></div>
 
 <script src="/games.js?v=1"></script>
-<script src="jangbu.js?v=3"></script>
+<script src="jangbu.js?v=4"></script>
 </body>
 </html>

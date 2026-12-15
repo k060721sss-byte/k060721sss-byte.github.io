@@ -183,6 +183,29 @@ async function stats(days: string) {
   };
 }
 
+// 실시간 (최근 30분): 화면(페이지 제목)별 인원, 1분 단위 인원
+async function live() {
+  const [total, byScreen, byMinute] = await Promise.all([
+    ga("runRealtimeReport", { metrics: [{ name: "activeUsers" }] }),
+    ga("runRealtimeReport", {
+      dimensions: [{ name: "unifiedScreenName" }],
+      metrics: [{ name: "activeUsers" }],
+      limit: 50,
+    }),
+    ga("runRealtimeReport", {
+      dimensions: [{ name: "minutesAgo" }],
+      metrics: [{ name: "activeUsers" }],
+      limit: 60,
+    }),
+  ]);
+  return {
+    at: new Date().toISOString(),
+    live: rows(total)[0]?.v[0] ?? 0,
+    screens: rows(byScreen).map((x) => [x.d[0], x.v[0]]),
+    minutes: rows(byMinute).map((x) => [Number(x.d[0]), x.v[0]]),
+  };
+}
+
 // 같은 기간은 3분 동안 다시 묻지 않음 (GA 할당량 아끼기)
 const cache = new Map<string, { at: number; data: unknown }>();
 
@@ -196,6 +219,18 @@ Deno.serve(async (req) => {
   if (!pass || !(await samePass(String(body.pass ?? ""), pass))) {
     await new Promise((r) => setTimeout(r, 800)); // 마구 찍어보기 늦추기
     return json(req, { error: "비밀번호가 틀렸어요" }, 401);
+  }
+
+  if (body.mode === "live") {
+    const hit = cache.get("live");
+    if (hit && Date.now() - hit.at < 20 * 1000) return json(req, hit.data);
+    try {
+      const data = await live();
+      cache.set("live", { at: Date.now(), data });
+      return json(req, data);
+    } catch (e) {
+      return json(req, { error: String((e as Error).message ?? e) }, 502);
+    }
   }
 
   const days = String(body.days ?? "7");
