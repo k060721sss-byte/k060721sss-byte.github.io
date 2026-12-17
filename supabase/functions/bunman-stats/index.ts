@@ -209,6 +209,13 @@ async function live() {
 // 같은 기간은 3분 동안 다시 묻지 않음 (GA 할당량 아끼기)
 const cache = new Map<string, { at: number; data: unknown }>();
 
+// 비밀번호 틀림 횟수 제한: 같은 IP가 10분 안에 5번 틀리면 10분 잠금 (인스턴스 메모리 기준)
+const fails = new Map<string, { n: number; until: number; first: number }>();
+const WINDOW = 10 * 60 * 1000, MAX_FAILS = 5;
+function clientIp(req: Request) {
+  return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "POST만 받아요" }, 405);
@@ -216,11 +223,23 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = await req.json(); } catch { /* 빈 몸 */ }
   const pass = Deno.env.get("DASH_PASS") ?? "";
+  const ip = clientIp(req);
+  const f = fails.get(ip);
+  if (f && f.until > Date.now()) {
+    return json(req, { error: "시도가 너무 많아요. 잠시 후 다시 해주세요" }, 429);
+  }
   if (!pass || !(await samePass(String(body.pass ?? ""), pass))) {
     await new Promise((r) => setTimeout(r, 800)); // 마구 찍어보기 늦추기
+    const now = Date.now();
+    const cur = f && now - f.first < WINDOW ? f : { n: 0, until: 0, first: now };
+    cur.n++;
+    if (cur.n >= MAX_FAILS) cur.until = now + WINDOW;
+    fails.set(ip, cur);
+    if (fails.size > 1000) fails.clear();
     return json(req, { error: "비밀번호가 틀렸어요" }, 401);
   }
 
+  fails.delete(ip);
   if (body.mode === "live") {
     const hit = cache.get("live");
     if (hit && Date.now() - hit.at < 20 * 1000) return json(req, hit.data);

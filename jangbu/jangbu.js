@@ -2,6 +2,7 @@
 // ?demo 를 붙이면 서버 없이 가짜 데이터로 화면만 본다.
 const STATS_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/smart-worker";
 const PASS_KEY = "jangbu-pass";
+localStorage.removeItem(PASS_KEY); // 예전 방식(평문 장기 저장) 흔적 정리
 const DEMO = new URLSearchParams(location.search).has("demo");
 
 // 게임 주소 → 이름 (메인 games.js의 GAMES + 목록에 없는 곳)
@@ -14,7 +15,7 @@ const PLACES = [
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 let days = "7";
-let pass = DEMO ? "demo" : localStorage.getItem(PASS_KEY) || "";
+let pass = DEMO ? "demo" : sessionStorage.getItem(PASS_KEY) || "";
 let timer = 0;
 
 // ── 불러오기 ──
@@ -365,7 +366,7 @@ $("lockForm").addEventListener("submit", async (e) => {
   pass = $("pass").value;
   try {
     const data = await fetchStats();
-    localStorage.setItem(PASS_KEY, pass);
+    sessionStorage.setItem(PASS_KEY, pass);
     showBook(); render(data);
   } catch (err) {
     $("lockErr").textContent = err.locked ? "땡. 연구원이 아니시군요." : "못 열었어요: " + err.message;
@@ -387,7 +388,7 @@ $("eye").addEventListener("click", () => {
   $("pass").focus();
 });
 $("refresh").addEventListener("click", () => { load(true); loadLive(); });
-$("logout").addEventListener("click", () => { localStorage.removeItem(PASS_KEY); pass = ""; $("pass").value = ""; lockUp(); });
+$("logout").addEventListener("click", () => { sessionStorage.removeItem(PASS_KEY); pass = ""; $("pass").value = ""; lockUp(); });
 let rz = 0;
 addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => !$("book").hidden && lastData && series(lastData), 150); });
 
