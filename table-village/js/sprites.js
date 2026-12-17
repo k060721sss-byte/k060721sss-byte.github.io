@@ -43,7 +43,7 @@ function drawPerson(p) {
   ctx.strokeStyle = p.skin; ctx.lineWidth = 1.2; ctx.beginPath();
   const fleeing = p.task && p.task.type === 'flee';
   const working = p.task && ((p.task.type === 'chop' && p.task.ph === 1) || (p.task.type === 'build' && !p.moving && !p.carry && p.task.t && p.task.t.woodIn >= p.task.t.woodNeed));
-  if (p.held || fleeing || p.praying || p.kneel > 0 || p.carry || p.cheer > 0) { const s = p.held ? Math.sin(T * 25) * 1.5 : 0; ctx.moveTo(-2.6, -8.5 + by); ctx.lineTo(-4.2, -12.5 + by + s); ctx.moveTo(2.6, -8.5 + by); ctx.lineTo(4.2, -12.5 + by - s); }
+  if (p.held || fleeing || p.praying || p.kneel > 0 || p.carry || p.cheer > 0 || p.drawing) { const s = p.held ? Math.sin(T * 25) * 1.5 : 0; ctx.moveTo(-2.6, -8.5 + by); ctx.lineTo(-4.2, -12.5 + by + s); ctx.moveTo(2.6, -8.5 + by); ctx.lineTo(4.2, -12.5 + by - s); }
   else if (working) { const s = Math.sin(T * 14); ctx.moveTo(2.6 * p.face, -8.5); ctx.lineTo(5 * p.face, -9 + s * 3); ctx.moveTo(-2.6 * p.face, -8.5); ctx.lineTo(-3.4 * p.face, -5.5); }
   else { ctx.moveTo(-2.7, -8.6 + by); ctx.lineTo(-3.4 - walk * .3, -5.3 + by); ctx.moveTo(2.7, -8.6 + by); ctx.lineTo(3.4 + walk * .3, -5.3 + by); }
   ctx.stroke();

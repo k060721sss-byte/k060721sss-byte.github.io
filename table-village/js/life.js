@@ -185,6 +185,9 @@ function chooseTask(p) {
   if (foodNeed && R() < .75) { const f = findFood(p); if (f) return setTask(p, f[0], f[1]); }
   if (woodNeed || R() < .3) { const t = nearest(W.trees, p, o => o.growth > .7 && !o.burning && !o.charred && freeRes(o, p)); if (t && hyp(t.x - p.x, t.y - p.y) < 420) return setTask(p, 'chop', t); }
   if (R() < .3) { const f = findFood(p); if (f) return setTask(p, f[0], f[1]); }
+  if (V.well && V.well.built && !V.well.gone && R() < .12) {
+    const a = rand(0, TAU); return setTask(p, 'water', V.well, { ox: Math.cos(a) * rand(9, 13), oy: Math.sin(a) * rand(6, 9) + 5, wait: rand(2, 4) });
+  }
   if (V.shrine && V.shrine.built && R() < .2 + p.fear * .6 + p.love * .4) {
     const a = rand(0, TAU); return setTask(p, 'pray', V.shrine, { ox: Math.cos(a) * rand(14, 22), oy: Math.sin(a) * rand(9, 14) + 6, wait: rand(4, 7) });
   }
@@ -193,8 +196,10 @@ function chooseTask(p) {
 }
 function runTask(p, dt) {
   const k = p.task; if (!k) return;
-  const ret = () => { // 모닥불로 돌아가 내려놓기
-    if (moveTo(p, V.cx + 8 * p.face, V.cy + 6, 24, dt)) {
+  const ret = () => { // 모닥불(식량은 창고가 있으면 창고)로 돌아가 내려놓기
+    const st = p.carry === 'food' && V.storage && V.storage.built && !V.storage.gone ? V.storage : null;
+    if (st ? moveTo(p, st.x + 4 * p.face, st.y + 12, 24, dt) : moveTo(p, V.cx + 8 * p.face, V.cy + 6, 24, dt)) {
+      if (st) part('dust', st.x, st.y + 10, { z: 6, vz: 15, vx: rand(-8, 8), max: .6, s: 2, c: 'rgba(230,210,170,.8)' });
       if (p.carry === 'wood') V.wood += k.amt || 2;
       if (p.carry === 'food') V.food += k.amt || 2;
       p.carry = null; releaseTask(p);
@@ -266,6 +271,17 @@ function runTask(p, dt) {
       }
       break;
     }
+    case 'water': {
+      const s = k.t;
+      if (!s.built || s.gone) return releaseTask(p);
+      if (k.ph === 0) { if (moveTo(p, s.x + k.ox, s.y + k.oy, 20, dt)) k.ph = 1; }
+      else {
+        p.moving = false; p.face = p.x < s.x ? 1 : -1; k.wait -= dt;
+        if (R() < dt * 3) part('drop', s.x + rand(-2, 2), s.y, { z: 8, vz: rand(20, 40), vx: rand(-6, 6), g: 160, max: .7, c: '#7fc4ee', s: 1.4 });
+        if (k.wait <= 0) { p.love = Math.min(1, p.love + .01); p.hunger = Math.max(0, p.hunger - .03); releaseTask(p); }
+      }
+      break;
+    }
     case 'pray': {
       const s = k.t;
       if (!s.built || s.gone) return releaseTask(p);
@@ -284,6 +300,7 @@ function updatePerson(p, dt) {
   if (p.char > 0) p.char -= dt;
   if (p.cheer > 0) p.cheer -= dt;
   p.praying = p.task && p.task.type === 'pray' && p.task.ph === 1;
+  p.drawing = !!(p.task && p.task.type === 'water' && p.task.ph === 1);
   if (p.held) { p.walk += dt * 25; p.moving = true; return; }
   if (p.falling) return updFalling(p, dt);
   if (p.air) { airPhysics(p, dt); return; }
@@ -465,23 +482,27 @@ function askPermit(s) {
 const pendingAsks = () => V.sites.filter(s => s.ask && !s.gone);
 function updPermit() {
   const q = pendingAsks(), el = $('#permit');
-  if (!q.length || !started || ended) { el.classList.add('hide'); return; }
+  if (!q.length || !started || ended) { el.classList.add('hide'); document.body.classList.remove('permitOn'); return; }
   const s = q[0], k = KIND[s.kind];
-  $('#pq').innerHTML = `${k[0]} <b>영주님, ${k[2]}</b>${q.length > 1 ? `<small>대기 중 ${q.length}건</small>` : ''}`;
-  el.classList.remove('hide');
+  $('#pq').innerHTML = `${k[0]} <b>영주님, ${k[2]}</b><small>${q.length > 1 ? `대기 중 ${q.length}건 · ` : ''}눌러서 위치 보기 📍</small>`;
+  el.classList.remove('hide'); document.body.classList.add('permitOn');
+}
+function focusAsk() {
+  const s = pendingAsks()[0]; if (!s) return;
+  camTween = { t: 0, from: { ...C3 }, to: { tx: s.x, ty: s.y + 6, dist: Math.min(C3.dist, C3.fitD * .42), pitch: C3.pitch, yaw: C3.yaw }, dur: .7 };
 }
 function approve(s) {
-  s.ask = false;
+  s.ask = false; W.lastAct = W.clock; W.idleWarned = false; W.st.permits = (W.st.permits || 0) + 1;
   log(`영주님이 ${KIND[s.kind][1]} 짓는 걸 허락하셨다.`, 'good');
   W.faith = Math.min(maxFaith(), W.faith + 4);
   celebrate(s, L.thanks); SFX.chime(); updPermit();
 }
 function deny(s) {
-  s.gone = true; V.sites = V.sites.filter(o => o !== s);
+  s.gone = true; V.sites = V.sites.filter(o => o !== s); W.lastAct = W.clock; W.idleWarned = false; W.st.denies = (W.st.denies || 0) + 1;
   if (s.kind === 'house') W.houses = W.houses.filter(o => o !== s);
   if (s.kind === 'field') W.fields = W.fields.filter(o => o !== s);
   if (['shrine', 'well', 'storage'].includes(s.kind) && V[s.kind] === s) V[s.kind] = null;
-  V.cool[s.kind] = W.time + 40;
+  V.cool[s.kind] = W.time + 90;
   log(`영주님이 ${KIND[s.kind][1]} 짓는 걸 허락하지 않으셨다.`, '');
   for (const p of W.people) if (!p.gone && hyp(p.x - s.x, p.y - s.y) < 120 && R() < .5) say(p, pick(L.denied), 2.4);
   updPermit();

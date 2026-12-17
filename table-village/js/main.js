@@ -26,8 +26,9 @@ function startGame() {
 }
 function godTitle() {
   const s = W.st;
-  const kind = s.blesses * 3 + s.rain * .5 + s.seeds * .25 + s.sheep * .8 + s.humans * 2.5;
-  const wrath = s.bolts * 2 + s.meteors * 6 + s.wolves * 2.5 + s.kills * 1.5;
+  const permits = s.permits || 0, denies = s.denies || 0;
+  const kind = s.blesses * 3 + s.rain * .5 + s.seeds * .25 + s.sheep * .8 + s.humans * 2.5 + permits * 1.2;
+  const wrath = s.bolts * 2 + s.meteors * 6 + s.wolves * 2.5 + s.kills * 1.5 + denies * 1.5;
   const play = s.throws * 1.6 + s.offtable * 3 + s.coffee * 5;
   const pop = W.people.length;
   const total = kind + wrath + play;
@@ -37,10 +38,10 @@ function godTitle() {
   const m = Math.max(kind, wrath, play);
   if (m === play) return s.coffee ? ['커피를 좋아하는 영주', '컵 근처에는 아무도 가지 않는다.'] : s.offtable ? ['중력을 가르치는 영주', '사람들은 탁자 끝을 두려워한다.'] : ['장난꾸러기 영주', '사람들은 하늘을 볼 때 조금 긴장한다.'];
   if (m === wrath) {
-    const a = [[s.bolts * 2, ['번개 영주', '사람들은 맑은 날에도 하늘을 살핀다.']], [s.meteors * 6, ['하늘을 떨어뜨리는 영주', '불타는 돌은 전설이 되었다.']], [s.wolves * 2.5, ['늑대를 부리는 영주', '밤마다 문을 꼭 잠근다.']], [s.kills * 1.5, ['폭군', '사람들은 무릎부터 꿇는다.']]];
+    const a = [[s.bolts * 2, ['번개 영주', '사람들은 맑은 날에도 하늘을 살핀다.']], [s.meteors * 6, ['하늘을 떨어뜨리는 영주', '불타는 돌은 전설이 되었다.']], [s.wolves * 2.5, ['늑대를 부리는 영주', '밤마다 문을 꼭 잠근다.']], [s.kills * 1.5, ['폭군', '사람들은 무릎부터 꿇는다.']], [denies * 1.5, ['깐깐한 영주', '사람들은 집 하나 지을 때도 눈치를 본다.']]];
     return a.sort((x, y) => y[0] - x[0])[0][1];
   }
-  const a = [[s.rain * .5, ['단비 영주', '비가 오면 사람들은 하늘에 손을 흔든다.']], [s.blesses * 3, ['자비로운 영주', '사람들은 아침마다 깃발에 인사를 한다.']], [s.seeds * .25, ['숲의 영주', '마을은 나무 냄새가 난다.']], [s.sheep * .8, ['양치기 영주', '양이 사람보다 많아졌다.']], [s.humans * 2.5, ['흙을 빚는 영주', '사람들은 자기가 흙이었다는 걸 기억한다.']]];
+  const a = [[s.rain * .5, ['단비 영주', '비가 오면 사람들은 하늘에 손을 흔든다.']], [s.blesses * 3, ['자비로운 영주', '사람들은 아침마다 깃발에 인사를 한다.']], [s.seeds * .25, ['숲의 영주', '마을은 나무 냄새가 난다.']], [s.sheep * .8, ['양치기 영주', '양이 사람보다 많아졌다.']], [s.humans * 2.5, ['흙을 빚는 영주', '사람들은 자기가 흙이었다는 걸 기억한다.']], [permits * 1.2, ['허락의 영주', '사람들은 뭘 짓든 먼저 영주님께 여쭌다.']]];
   return a.sort((x, y) => y[0] - x[0])[0][1];
 }
 function interview() {
@@ -51,6 +52,8 @@ function interview() {
   if (s.throws >= 3) opts.push('하늘에서 손이 내려와서 저를 집어 던졌어요. 근데 솔직히 좀 재밌었어요.');
   if (s.bolts >= 3) opts.push('번개 칠 때마다 무릎부터 꿇어요. 이제 습관이 됐어요.');
   if (s.meteors) opts.push('하늘이 무너져도 솟아날 구멍은… 운석이 만들어 주더라고요.');
+  if ((s.permits || 0) >= 3) opts.push('집 하나 짓는 것도 영주님께 먼저 여쭤봐요. 허락해 주시면 정말 기뻐요.');
+  if ((s.denies || 0) >= 1) opts.push('지난번엔 안 된다고 하셨어요. …영주님 뜻이니까요. 다음엔 되겠죠?');
   if (s.blesses >= 2) opts.push('우리 영주님은 좋은 분이에요. 아마도요.');
   if (s.rain > 15) opts.push('비가 오면 곡식이 쑥쑥 자라요. 하늘이 우리 편이에요.');
   if (s.wolves) opts.push('늑대는 왜 자꾸 하늘에서 떨어지는 거죠?');
@@ -139,6 +142,7 @@ buildTools();
 init3D();
 newGame();
 layout();
+$('#pq').addEventListener('click', focusAsk);
 $('#pyes').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) approve(s); });
 $('#pno').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) deny(s); });
 $('#go').addEventListener('click', () => { auInit(); startGame(); });

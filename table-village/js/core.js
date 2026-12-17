@@ -88,7 +88,7 @@ const L = {
   poke: ['?', '누구세요?', '하늘에서 뭔가…', '!', '방금 뭐였지?'],
   hungry: ['배고파…', '꼬르륵', '먹을 것 좀…'],
 };
-const TASKNAME = { chop: '나무하는 중', forage: '열매 따는 중', harvest: '수확하는 중', hunt: '사냥하는 중', build: '짓는 중', pray: '경례하는 중',
+const TASKNAME = { chop: '나무하는 중', forage: '열매 따는 중', harvest: '수확하는 중', hunt: '사냥하는 중', build: '짓는 중', water: '물 긷는 중', pray: '경례하는 중',
   wander: '산책 중', play: '노는 중', flee: '도망치는 중', fight: '늑대와 싸우는 중', home: '집에 가는 중', sleep: '자는 중', back: '돌아가는 중' };
 
 /* ───────── 오디오 ───────── */
