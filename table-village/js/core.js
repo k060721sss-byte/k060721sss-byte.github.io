@@ -44,7 +44,7 @@ const TOOLS = [
   { id: 'seed', ico: '🌱', name: '씨앗', cost: 1, desc: '🌱 문지르면 나무가 심어져요. 마을엔 장작이 필요해요.' },
   { id: 'bless', ico: '✨', name: '축복', cost: 20, desc: '✨ 치유하고 곡식을 영글게 해요. 사람들의 충성심이 올라가요.' },
   { id: 'sheep', ico: '🐑', name: '양', cost: 8, desc: '🐑 양 두 마리를 내려보내요. 마을의 고기가 되어요.' },
-  { id: 'human', ico: '🧑', name: '사람', cost: 30, desc: '🧑 흙으로 사람을 빚어요.' },
+  { id: 'human', ico: '🧑', name: '소집', cost: 30, desc: '🧑 영주의 명이다! 백성 한 명을 불러 모아요.' },
   { id: 'bolt', ico: '⚡', name: '번개', cost: 12, sep: true, desc: '⚡ 본때를 보여줘요. 겁먹어도 충성은 충성이에요. 마른 땅엔 불이 붙어요.' },
   { id: 'wolf', ico: '🐺', name: '늑대', cost: 15, desc: '🐺 시련을 내려요. 사람들이 뭉치면 이겨낼지도.' },
   { id: 'meteor', ico: '☄️', name: '운석', cost: 60, desc: '☄️ …정말요?' },
