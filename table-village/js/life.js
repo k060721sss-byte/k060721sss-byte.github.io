@@ -156,7 +156,7 @@ function kill(p, cause, silent) {
     if (R() < .5) say(o, pick([`${p.name}!!`, '안 돼!', '세상에…']), 2);
   }
   const alive = W.people.filter(q => !q.gone).length;
-  if (alive === 0) { setTimeout(() => { if (W.people.filter(q => !q.gone).length === 0) { log('마을에 아무도 남지 않았다…', 'big'); tip('🧑 소집령을 내려서 다시 시작할 수 있어요', 6000); } }, 1500); }
+  if (alive === 0) { setTimeout(() => { if (W.people.filter(q => !q.gone).length === 0) { log('마을에 아무도 남지 않았다…', 'big'); tip('🧑 사람을 빚어서 다시 시작할 수 있어요', 6000); } }, 1500); }
 }
 
 /* ───────── 사람 AI ───────── */

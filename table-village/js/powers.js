@@ -47,8 +47,8 @@ function doPower(id, w) {
     setTimeout(() => {
       if (ended) return;
       const p = newPerson(x, y, false); p.love = .45; W.people.push(p);
-      say(p, pick(['부르셨습니까, 영주님?', '분부만 내리십시오!', '소집에 응했습니다!', '…제가 왜 여기에?']), 2.5, true);
-      log(`<b>${p.name}</b>${batchim(p.name) ? '이' : '가'} 영주님의 명으로 소집되었다.`, 'good');
+      say(p, pick(['…여기는?', '안녕하세요?', '제가 누구죠?', '흙 맛이 나']), 2.5, true);
+      log(`<b>${p.name}</b>${batchim(p.name) ? '이' : '가'} 흙에서 빚어졌다.`, 'good');
       burst(x, y, 10, 'mote', () => ({ z: rand(0, 12), vz: rand(10, 30), vx: rand(-15, 15), max: 1.2, c: '#ffe7a0', s: 1.8 }));
     }, 650);
   }
