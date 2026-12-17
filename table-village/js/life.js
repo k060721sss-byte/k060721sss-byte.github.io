@@ -443,7 +443,7 @@ function placeSite(kind) {
     if (kind === 'field') { s.growth = 0; W.fields.push(s); }
     if (single.includes(kind)) V[kind] = s;
     V.sites.push(s);
-    if (V.known[kind]) askPermit(s);   // 이미 아는 건물은 영주님 허락을 받고 짓는다 (처음 한 번은 스스로 발견)
+    if (V.known[kind] && kind !== 'field') askPermit(s);   // 이미 아는 건물은 영주님 허락을 받고 짓는다 (처음 한 번은 스스로 발견)
     return s;
   }
   return null;
