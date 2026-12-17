@@ -10,10 +10,15 @@ const TIPS = [
   () => `🔍 숨겨진 발견이 ${DISC.length}개 있어요. 탁자 위도 살펴보세요.`,
   () => VW < 700 ? '🤏 빈 땅을 끌면 이동, 두 손가락으로 확대해요.' : '🖱️ 빈 땅을 끌거나 WASD·방향키로 이동, 휠로 확대해요.',
 ];
-function startGame() {
+function startGame(resumed) {
   started = true; auInit();
   $('#start').classList.add('hide');
-  W.lastAct = 0;
+  W.lastAct = resumed ? W.clock : 0;
+  if (resumed) {
+    log(`<b>${V.name}</b>로 돌아왔다.`, '');
+    camTween = { t: 0, from: { ...C3 }, to: { tx: V.cx, ty: V.cy + 10, dist: C3.fitD * .5, pitch: .9, yaw: 0 }, dur: 1.2 };
+    return;
+  }
   const [a, b] = W.people;
   log('태초에 <b>탁자</b>가 있었다.', '');
   setTimeout(() => log(`<b>${J(a.name, '과/와')} ${b.name}</b>${batchim(b.name) ? '이' : '가'} 탁자 위에서 눈을 떴다.`, ''), 1200);
@@ -69,10 +74,9 @@ function endGame() {
   const s = W.st, iv = interview();
   const big = W.chron.filter(c => c.kind && c.text).slice(-6);
   const nFound = Object.keys(found).length;
-  const mins = Math.round(W.clock / 60);
   const card = $('#endCard');
   card.innerHTML = `
-    <p class="kicker">${W.extended ? `벌써 ${mins}분째…` : '5분이 지났습니다'}</p>
+    ${W.extended ? '' : '<p class="kicker">5분이 지났습니다</p>'}
     <p class="god-sub" style="margin:6px 0 0">${V.name}의 사람들은 당신을</p>
     <p class="god">「${title}」</p>
     <p class="god-sub">${batchim(title) ? '이' : ''}라 불렀다. ${sub}</p>
@@ -92,6 +96,7 @@ function endGame() {
     <div class="btns">
       <button class="btn" id="more">5분만 더</button>
       <button class="btn sub" id="again">새 세상</button>
+      <button class="btn sub sm" id="saveq">💾 저장하고 나가기</button>
       <button class="btn sub sm" id="share">결과 복사</button>
     </div>`;
   $('#end').classList.remove('hide');
@@ -105,6 +110,7 @@ function endGame() {
   gx.lineTo(gw - 8, 52); gx.lineTo(8, 52); gx.fillStyle = 'rgba(255,90,60,.12)'; gx.fill();
   gx.fillStyle = '#a0896c'; gx.font = '11px Jua, sans-serif'; gx.fillText(`최고 ${mx}명`, 10, 12);
   $('#more').onclick = () => { $('#end').classList.add('hide'); W.limit = W.clock + GAME_LEN; W.extended++; ended = false; log(W.extended > 1 ? '…진짜 5분만 더.' : '5분만 더 지켜보기로 했다.', ''); };
+  $('#saveq').onclick = () => { ended = false; started = true; saveAndExit(); };
   $('#again').onclick = () => { $('#end').classList.add('hide'); newGame(); startGame(); };
   $('#share').onclick = () => {
     const t = `🏝️ 탁자위의 마을\n${V.name}의 사람들은 나를 「${title}」${batchim(title) ? '이' : ''}라 불렀다.\n최대 인구 ${s.maxPop}명 · 아기 ${s.births}명 · 던진 횟수 ${s.throws}번 · 발견 ${nFound}/${DISC.length}\nhttps://5bunman.kr/table-village/`;
@@ -143,6 +149,10 @@ init3D();
 newGame();
 layout();
 $('#pq').addEventListener('click', focusAsk);
+$('#saveExit').addEventListener('click', saveAndExit);
+const sv = saveInfo();
+if (sv) { const r = $('#resume'); r.style.display = ''; r.innerHTML = `이어하기<small>${sv.name} · ${sv.day}일째 · 인구 ${sv.pop}명</small>`;
+  r.addEventListener('click', () => { auInit(); try { loadGame(); startGame(true); } catch (e) { console.error(e); toast('저장을 불러오지 못했어요 🥲', 2400); r.style.display = 'none'; newGame(); } }); }
 $('#pyes').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) approve(s); });
 $('#pno').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) deny(s); });
 $('#go').addEventListener('click', () => { auInit(); startGame(); });

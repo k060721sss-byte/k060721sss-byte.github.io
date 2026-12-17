@@ -39,6 +39,7 @@
   <div class="spacer"></div>
   <div class="pill timer" id="timerPill"><span>⏳</span><b id="tm">5:00</b></div>
   <div class="pill faith" id="faithPill" title="충성심: 명령을 내리는 데 필요해요"><span>👑</span><div class="bar"><i id="fBar"></i></div><b id="fVal">0</b></div>
+  <button class="pill icon" id="saveExit" title="저장하고 나가기">💾<span class="lbl"> 저장하고 나가기</span></button>
   <button class="pill icon" id="snd" aria-label="소리">🔊</button>
 </header>
 
@@ -55,6 +56,7 @@
     <h1>탁자위의<br><span>마을</span></h1>
     <p class="lead">탁자 위에 작은 마을이 생겼다.<br>당신은 그곳을 다스리는 <b>영주</b>다.</p>
     <ul class="how"><li>✋ 집어서 던지고</li><li>🌧️ 비를 내리고</li><li>⚡ 가끔은 본때도 보이고</li></ul>
+    <button class="btn" id="resume" style="display:none"></button>
     <button class="btn" id="go">세상 시작하기</button>
     <p class="fine">딱 5분만 지켜봅시다. 아마도.</p>
   </div>
@@ -66,7 +68,7 @@
 
 <script type="module">
 // three.js를 먼저 불러오고, 게임 스크립트를 순서대로 붙인다 (일반 스크립트끼리 전역을 공유)
-const FILES = ['core', 'world', 'camera', 'ui', 'life', 'powers', 'sprites', 'render3d', 'input', 'main'];
+const FILES = ['core', 'world', 'camera', 'ui', 'life', 'powers', 'sprites', 'render3d', 'input', 'save', 'main'];
 try {
   window.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
   for (const f of FILES) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = ok; s.onerror = () => no(new Error(f)); document.body.appendChild(s); });

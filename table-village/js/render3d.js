@@ -184,7 +184,7 @@ function makeHouse(h) {
   for (const [px, pz] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) { const p = mesh(new THREE.BoxGeometry(1.5, 1, 1.5).translate(0, .5, 0), dark, px, 1, pz); site.add(p); posts.push(p); }
   const wp = mesh(new THREE.BoxGeometry(18, 1, 13).translate(0, .5, 0), lam(0xecd6a8), 0, 1, 0); site.add(wp);
   g.add(built, site); world3.R.add(g);
-  return { g, built, site, posts, wp, wallM, roofM, winM, top, upper, up: V.twoFloor ? 1 : 0, roofC: new THREE.Color(h.roof) };
+  return { g, built, site, posts, wp, wallM, roofM, winM, top, upper, up: h.floors === 2 ? 1 : 0, roofC: new THREE.Color(h.roof) };
 }
 function makeShrine() {
   const g = new THREE.Group(), built = new THREE.Group(), site = new THREE.Group();
@@ -337,7 +337,7 @@ function render3D(dt) {
   }
   for (const gv of W.graves) { const gh = groundH(gv.x, gv.y), a = gv.t > 40 ? 1 - (gv.t - 40) / 10 : 1; setI(w3.box, nx++, gv.x, gh, gv.y, 4.6, 7 * a, 2.4, 0, 0x9a958e); setI(w3.box, nx++, gv.x, gh, gv.y + 3, 5, 1 * a, 4, 0, 0x7a5a3a); }
   for (const h of W.houses) if (!h.built) for (let k = 0; k < Math.min(h.woodIn, 6); k++) setI(w3.log, nl++, h.x - 17 + (k % 3) * .5, groundH(h.x, h.y) + 1.1 + Math.floor(k / 3) * 2.1, h.y + 9 - (k % 3) * 2.2, 4, 1, 1, 0, 0x9c6a3c);
-  for (const s of [V.shrine, V.well, V.storage]) if (s && !s.built) for (let k = 0; k < Math.min(s.woodIn, 10); k++) setI(w3.log, nl++, s.x - 18 + (k % 4) * .5, groundH(s.x, s.y) + 1.1 + Math.floor(k / 4) * 2.1, s.y + 10 - (k % 4) * 2.2, 4, 1, 1, 0, 0x9c6a3c);
+  for (const s of [V.shrine, V.well, V.storage, ...V.sites.filter(q => q.kind === 'upgrade')]) if (s && !s.built) for (let k = 0; k < Math.min(s.woodIn, 10); k++) setI(w3.log, nl++, s.x - 18 + (k % 4) * .5, groundH(s.x, s.y) + 1.1 + Math.floor(k / 4) * 2.1, s.y + 10 - (k % 4) * 2.2, 4, 1, 1, 0, 0x9c6a3c);
   // 모닥불
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; setI(w3.rock, nr++, V.cx + Math.cos(a) * 7, cgh + .8, V.cy + Math.sin(a) * 7, 2.1, 1.6, 2.1, a, k % 2 ? 0x8d8a86 : 0xa5a19a); }
   setI(w3.log, nl++, V.cx, cgh + 1.5, V.cy, 6, 1.3, 1.3, .6, 0x5a3a22); setI(w3.log, nl++, V.cx, cgh + 1.8, V.cy, 6, 1.3, 1.3, -.6, 0x5a3a22);
@@ -366,7 +366,7 @@ function render3D(dt) {
       o.roofM.color.copy(o.roofC).lerp(col2.set(0x2a1a12), h.burning ? .4 + b * .5 : 0);
       const lit = dk > .15 && W.people.some(p => p.home === h && p.inside);
       o.winM.emissiveIntensity = lit ? 1.4 : 0;
-      const tu = V.twoFloor ? 1 : 0; o.up += (tu - o.up) * Math.min(1, dt * 2.2); if (Math.abs(tu - o.up) < .005) o.up = tu;
+      const tu = h.floors === 2 ? 1 : (h.upg && !h.upg.ask ? h.upg.progress : 0); o.up += (tu - o.up) * Math.min(1, dt * 2.2); if (Math.abs(tu - o.up) < .005) o.up = tu;
       o.upper.visible = o.up > .02; o.upper.scale.y = Math.max(.01, o.up); o.top.position.y = 12 + 10 * o.up;
     }
   }

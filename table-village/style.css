@@ -27,10 +27,12 @@ button{font-family:inherit}
 .faith b{min-width:28px;font-variant-numeric:tabular-nums}
 .faith.flash{animation:shake .35s}
 .icon{cursor:pointer;border:0;font-size:16px;padding:7px 10px}
+#saveExit{font-size:14px;gap:0}
+#resume{margin-bottom:10px}#resume small{display:block;font-size:13px;opacity:.85;margin-top:2px}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 @media (max-width:640px){
   /* 모바일: 1줄 = 홈 · 마을 · 타이머 · 소리 / 2줄 = 현황 · 충성심 */
-  #hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"home vill timer snd" "stats stats faith faith";
+  #hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"home vill timer save snd" "stats stats stats faith faith";
     gap:5px;padding:calc(6px + env(safe-area-inset-top)) 8px 4px}
   #hud .spacer{display:none}
   .pill{font-size:13px;padding:0 10px;gap:6px;height:32px}
@@ -40,7 +42,7 @@ button{font-family:inherit}
   .vill span{font-size:11px;flex:none}
   .stats{grid-area:stats;justify-content:space-around;gap:4px}
   .timer{grid-area:timer;gap:3px}.timer b{font-size:15px;min-width:36px}
-  #snd{grid-area:snd;width:32px;padding:0;justify-content:center}
+  #snd,#saveExit{width:32px;padding:0;justify-content:center}#snd{grid-area:snd}#saveExit{grid-area:save}#saveExit .lbl{display:none}
   .faith{grid-area:faith;gap:5px}
   .faith .bar{flex:1;width:auto;min-width:30px}
   .faith b{min-width:24px;text-align:right}

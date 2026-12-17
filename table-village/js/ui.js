@@ -77,8 +77,8 @@ function darkness() {
 }
 const isNight = () => darkness() > .3;
 const maxFaith = () => (V.shrine && V.shrine.built) ? 300 : 200;
-const perHouse = () => V.twoFloor ? 5 : 3;
-const capacity = () => 2 + W.houses.filter(h => h.built).length * perHouse();
+const hcap = h => h.floors === 2 ? 5 : 3;
+const capacity = () => 2 + W.houses.filter(h => h.built).reduce((a, h) => a + hcap(h), 0);
 
 /* ───────── 파티클 ───────── */
 function part(t, x, y, o = {}) {
