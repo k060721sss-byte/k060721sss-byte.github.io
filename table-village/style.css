@@ -20,7 +20,7 @@ button{font-family:inherit}
 .stats span{display:inline-flex;gap:3px;align-items:center}
 .spacer{flex:1}
 .timer b{font-variant-numeric:tabular-nums;font-size:17px;min-width:40px;text-align:center}
-.timer{cursor:pointer;font:inherit}
+.timer.hurry{background:#ffe07a;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
 .faith .bar{width:74px;height:9px;background:#e9dfcc;border-radius:9px;overflow:hidden}
 .faith .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#ffae2e,#ffe27a);border-radius:9px;transition:width .25s}

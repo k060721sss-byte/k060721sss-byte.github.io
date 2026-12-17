@@ -456,15 +456,15 @@ function completeSite(s) {
     SFX.pop();
   } else if (s.kind === 'field') { log('밭을 일구었다.', '', 'field', 20); }
   else if (s.kind === 'shrine') {
-    log('사람들이 <b>영주님 깃발</b>을 세웠다! 모두가 기뻐한다.', 'gold'); discover('shrine'); SFX.chime();
+    log('사람들이 <b>영주님 깃발</b>을 세웠다!', 'gold'); discover('shrine'); SFX.chime();
     burst(s.x, s.y, 20, 'mote', () => ({ z: rand(0, 20), vz: rand(20, 50), vx: rand(-20, 20), max: 2, c: '#ffd34a', s: 2 }));
     celebrate(s);
   } else if (s.kind === 'well') {
-    log('마을에 <b>우물</b>이 생겼다! 밭이 더 잘 자란다.', 'gold'); discover('well'); SFX.chime();
+    log('마을에 <b>우물</b>이 생겼다!', 'gold'); discover('well'); SFX.chime();
     burst(s.x, s.y, 14, 'drop', () => ({ z: rand(2, 10), vz: rand(30, 60), vx: rand(-16, 16), g: 200, max: 1, c: '#7fc4ee', s: 1.6 }));
     celebrate(s);
   } else if (s.kind === 'storage') {
-    log('<b>창고</b>가 완성됐다! 수확이 늘고, 집들이 2층으로 올라간다.', 'gold'); discover('storage'); SFX.chime();
+    log('<b>창고</b>가 완성됐다!', 'gold'); discover('storage'); SFX.chime();
     celebrate(s);
     if (!V.twoFloor) { V.twoFloor = true; discover('floor2'); for (const h of W.houses) if (h.built) burst(h.x, h.y, 10, 'dust', () => ({ vx: rand(-30, 30), vy: rand(-12, 12), vz: rand(10, 40), max: .9, s: 2.5, c: 'rgba(230,210,170,.8)' })); }
   }
@@ -544,10 +544,10 @@ function planner() {
   if (builtH.length >= 1 && fields < Math.min(9, Math.ceil(builtH.length * .8) + 1) && pendF === 0) placeSite('field');
   // 마을 단계: 날짜 + 인구 + 집 수가 차면 올라간다 (한 번 오르면 유지)
   if (V.stage === 1 && W.dayNum >= 5 && pop >= 10 && builtH.length >= 3) {
-    V.stage = 2; log('🏘 <b>마을</b>이 되었다! 사람들이 깃발과 우물을 짓기 시작했다.', 'gold');
+    V.stage = 2;
   }
   if (V.stage === 2 && W.dayNum >= 10 && pop >= 20 && builtH.length >= 6) {
-    V.stage = 3; log('🏘 마을이 <b>번영</b>하고 있다! 사람들이 창고를 짓기 시작했다.', 'gold');
+    V.stage = 3;
   }
   if (V.stage >= 2 && !V.shrine && placeSite('shrine')) log('사람들이 긴 나무 기둥을 세우기 시작했다.', '', 'shrineStart', 999);
   if (V.stage >= 2 && !V.well) placeSite('well');

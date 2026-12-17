@@ -71,8 +71,6 @@ const DISC = [
 let found = {};
 try { found = JSON.parse(localStorage.getItem('tv_disc_v1') || '{}') || {}; } catch (e) { found = {}; }
 
-// 마을 단계 이름 (V.stage 1~3)
-const STAGES = ['정착', '마을', '번영'];
 const L = {
   cheer: ['만세!', '영주님 만세!', '와아아!', '드디어!', '우리가 해냈어!', '야호!', '잘 지었다!'],
   held: ['으아아!', '내려주세요!', '높아요!!', '영주님?!', '나 날고 있어!', '엄마아!', '살려줘!'],

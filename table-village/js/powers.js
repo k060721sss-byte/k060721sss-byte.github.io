@@ -262,4 +262,5 @@ function update(dt) {
   if (birdT <= 0) { birdT = rand(2, 6); if (isNight()) { if (R() < .7) SFX.cricket(); } else if (R() < .6) SFX.bird(); }
   W.redrawT -= dt;
   if (W.dirty && W.redrawT <= 0) { renderTerrain(); W.redrawT = .2; }
+  if (W.clock >= W.limit && !ended) endGame();
 }

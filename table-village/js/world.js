@@ -11,7 +11,7 @@ function genWorld() {
     burnt: new Float32Array(n), crater: new Float32Array(n), cw: new Float32Array(n), hgt: new Float32Array(n), vr: new Float32Array(n),
     trees: [], bushes: [], houses: [], fields: [], people: [], animals: [], rocks: [], parts: [], bolts: [], meteors: [], graves: [], tufts: [],
     cloud: { x: 0, y: 0, tx: 0, ty: 0, on: false, a: 0 }, shadows: [],
-    time: DAY * .07, clock: 0, fireCount: 0, dirty: true, redrawT: 0, flash: 0, shake: 0,
+    time: DAY * .07, clock: 0, limit: GAME_LEN, extended: 0, fireCount: 0, dirty: true, redrawT: 0, flash: 0, shake: 0,
     chron: [], popHist: [], faith: 80, lastAct: 0, idleWarned: false, dayNum: 1, lakeTiles: 0,
     st: { births: 0, deaths: 0, maxPop: 2, houses: 0, throws: 0, bolts: 0, meteors: 0, blesses: 0, rain: 0, seeds: 0, sheep: 0, wolves: 0, humans: 0, ext: 0, kills: 0, offtable: 0, coffee: 0, cause: {} },
     logCd: {},

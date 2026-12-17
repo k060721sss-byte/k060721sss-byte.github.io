@@ -66,9 +66,10 @@ function endGame() {
   const s = W.st, iv = interview();
   const big = W.chron.filter(c => c.kind && c.text).slice(-6);
   const nFound = Object.keys(found).length;
+  const mins = Math.round(W.clock / 60);
   const card = $('#endCard');
   card.innerHTML = `
-    <p class="kicker">${V.name} · ${W.dayNum}일째 · ${STAGES[V.stage - 1]} 단계</p>
+    <p class="kicker">${W.extended ? `벌써 ${mins}분째…` : '5분이 지났습니다'}</p>
     <p class="god-sub" style="margin:6px 0 0">${V.name}의 사람들은 당신을</p>
     <p class="god">「${title}」</p>
     <p class="god-sub">${batchim(title) ? '이' : ''}라 불렀다. ${sub}</p>
@@ -86,7 +87,7 @@ function endGame() {
     <p class="sec">발견 ${nFound}/${DISC.length}</p>
     <div class="disc">${DISC.map(d => found[d[0]] ? `<span class="got" title="${d[2]}">${d[1]}</span>` : '<span>???</span>').join('')}</div>
     <div class="btns">
-      <button class="btn" id="more">계속하기</button>
+      <button class="btn" id="more">5분만 더</button>
       <button class="btn sub" id="again">새 세상</button>
       <button class="btn sub sm" id="share">결과 복사</button>
     </div>`;
@@ -100,7 +101,7 @@ function endGame() {
   gx.strokeStyle = '#ff5a3c'; gx.lineWidth = 2.5; gx.lineJoin = 'round'; gx.stroke();
   gx.lineTo(gw - 8, 52); gx.lineTo(8, 52); gx.fillStyle = 'rgba(255,90,60,.12)'; gx.fill();
   gx.fillStyle = '#a0896c'; gx.font = '11px Jua, sans-serif'; gx.fillText(`최고 ${mx}명`, 10, 12);
-  $('#more').onclick = () => { $('#end').classList.add('hide'); ended = false; };
+  $('#more').onclick = () => { $('#end').classList.add('hide'); W.limit = W.clock + GAME_LEN; W.extended++; ended = false; log(W.extended > 1 ? '…진짜 5분만 더.' : '5분만 더 지켜보기로 했다.', ''); };
   $('#again').onclick = () => { $('#end').classList.add('hide'); newGame(); startGame(); };
   $('#share').onclick = () => {
     const t = `🏝️ 탁자위의 마을\n${V.name}의 사람들은 나를 「${title}」${batchim(title) ? '이' : ''}라 불렀다.\n최대 인구 ${s.maxPop}명 · 아기 ${s.births}명 · 던진 횟수 ${s.throws}번 · 발견 ${nFound}/${DISC.length}\nhttps://5bunman.kr/table-village/`;
@@ -138,7 +139,6 @@ buildTools();
 init3D();
 newGame();
 layout();
-$('#timerPill').addEventListener('click', () => { if (started && !ended) endGame(); });
 $('#go').addEventListener('click', () => { auInit(); startGame(); });
 requestAnimationFrame(frame);
 window.__tv = { toScreen, toWorld, C3, camClamp, camApply, get world3() { return world3; }, THREE, pause: v => { paused = v; }, get W() { return W; }, get V() { return V; }, update, startGame, endGame, doPower, lightning, bless, selectTool, spend: c => spend(c) };
