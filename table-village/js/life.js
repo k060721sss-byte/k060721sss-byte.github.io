@@ -232,7 +232,7 @@ function runTask(p, dt) {
     case 'harvest': {
       const f = k.t;
       if (k.ph === 0) { if (!W.fields.includes(f) || f.growth < 1) return releaseTask(p); if (moveTo(p, f.x + rand(-2, 2), f.y + 2, 24, dt)) k.ph = 1; }
-      else if (k.ph === 1) { p.moving = false; k.w += dt; if (k.w > 2) { f.growth = 0; p.carry = 'food'; k.amt = 6; k.ph = 2; SFX.pop(); } }
+      else if (k.ph === 1) { p.moving = false; k.w += dt; if (k.w > 2) { f.growth = 0; p.carry = 'food'; k.amt = V.storage && V.storage.built ? 8 : 6; k.ph = 2; SFX.pop(); } }
       else ret();
       break;
     }
@@ -282,6 +282,7 @@ function runTask(p, dt) {
 function updatePerson(p, dt) {
   if (p.bubble) { p.bubble.t -= dt; if (p.bubble.t <= 0) p.bubble = null; }
   if (p.char > 0) p.char -= dt;
+  if (p.cheer > 0) p.cheer -= dt;
   p.praying = p.task && p.task.type === 'pray' && p.task.ph === 1;
   if (p.held) { p.walk += dt * 25; p.moving = true; return; }
   if (p.falling) return updFalling(p, dt);
@@ -423,22 +424,23 @@ function okArea(x, y, r) {
   return true;
 }
 function placeSite(kind) {
-  const need = { house: 5, field: 2, shrine: 10 }[kind];
+  const need = { house: 5, field: 2, shrine: 10, well: 6, storage: 8 }[kind];
+  const big = kind === 'storage' ? 14 : 11, single = ['shrine', 'well', 'storage'];
   for (let k = 0; k < 90; k++) {
-    const r = (kind === 'shrine' ? 34 : 40) + k * 2 + rand(0, 22), a = rand(0, TAU);
+    const r = (kind === 'shrine' || kind === 'well' ? 34 : 40) + k * 2 + rand(0, 22), a = rand(0, TAU);
     const x = V.cx + Math.cos(a) * r, y = V.cy + Math.sin(a) * r * .85;
     if (x < 22 || y < 30 || x > W.BW - 22 || y > W.BH - 14) continue;
-    if (!okArea(x, y, kind === 'field' ? 15 : 11)) continue;
+    if (!okArea(x, y, kind === 'field' ? 15 : big)) continue;
     if (hyp(x - V.cx, y - V.cy) < 30) continue;
     const near = (arr, d) => arr.some(o => !o.gone && hyp(o.x - x, o.y - y) < d);
-    if (near(W.houses, 27) || near(W.fields, kind === 'field' ? 36 : 30) || (V.shrine && near([V.shrine], 32))) continue;
+    if (near(W.houses, 27) || near(W.fields, kind === 'field' ? 36 : 30) || near(single.map(n => V[n]).filter(Boolean), 32)) continue;
     if (W.trees.some(t => t.growth > .5 && hyp(t.x - x, t.y - y) < (kind === 'field' ? 18 : 12))) continue;
     if (near(W.bushes, 13) || near(W.rocks, 12)) continue;
     W.trees = W.trees.filter(t => hyp(t.x - x, t.y - y) > (kind === 'field' ? 18 : 12));
-    const s = { kind, x, y, progress: 0, woodIn: 0, woodNeed: need, built: false, buildTime: { house: 9, field: 5, shrine: 16 }[kind], gone: false, res: null };
+    const s = { kind, x, y, progress: 0, woodIn: 0, woodNeed: need, built: false, buildTime: { house: 9, field: 5, shrine: 16, well: 10, storage: 13 }[kind], gone: false, res: null };
     if (kind === 'house') { s.roof = pick(ROOFS); s.hp = 1; s.burning = false; W.houses.push(s); }
     if (kind === 'field') { s.growth = 0; W.fields.push(s); }
-    if (kind === 'shrine') V.shrine = s;
+    if (single.includes(kind)) V[kind] = s;
     V.sites.push(s);
     return s;
   }
@@ -454,9 +456,26 @@ function completeSite(s) {
     SFX.pop();
   } else if (s.kind === 'field') { log('밭을 일구었다.', '', 'field', 20); }
   else if (s.kind === 'shrine') {
-    log('사람들이 <b>영주님 깃발</b>을 세웠다!', 'gold'); discover('shrine'); SFX.chime();
+    log('사람들이 <b>영주님 깃발</b>을 세웠다! 모두가 기뻐한다.', 'gold'); discover('shrine'); SFX.chime();
     burst(s.x, s.y, 20, 'mote', () => ({ z: rand(0, 20), vz: rand(20, 50), vx: rand(-20, 20), max: 2, c: '#ffd34a', s: 2 }));
+    celebrate(s);
+  } else if (s.kind === 'well') {
+    log('마을에 <b>우물</b>이 생겼다! 밭이 더 잘 자란다.', 'gold'); discover('well'); SFX.chime();
+    burst(s.x, s.y, 14, 'drop', () => ({ z: rand(2, 10), vz: rand(30, 60), vx: rand(-16, 16), g: 200, max: 1, c: '#7fc4ee', s: 1.6 }));
+    celebrate(s);
+  } else if (s.kind === 'storage') {
+    log('<b>창고</b>가 완성됐다! 수확이 늘고, 집들이 2층으로 올라간다.', 'gold'); discover('storage'); SFX.chime();
+    celebrate(s);
+    if (!V.twoFloor) { V.twoFloor = true; discover('floor2'); for (const h of W.houses) if (h.built) burst(h.x, h.y, 10, 'dust', () => ({ vx: rand(-30, 30), vy: rand(-12, 12), vz: rand(10, 40), max: .9, s: 2.5, c: 'rgba(230,210,170,.8)' })); }
   }
+}
+// 건물이 완성되면 사람들이 기뻐함 (팔 번쩍 + 만세)
+function celebrate(s) {
+  for (const p of W.people) if (!p.gone && !p.falling && !p.held) {
+    p.cheer = rand(3, 5); p.love = Math.min(1, p.love + .1);
+    if (R() < .45) say(p, pick(L.cheer), 2.4);
+  }
+  burst(s.x, s.y, 14, 'heart', () => ({ z: rand(10, 30), vz: rand(15, 35), vx: rand(-14, 14), max: 1.6, s: 2.2, c: '#ff6b8a' }));
 }
 function destroyHouse(h, cause) {
   h.gone = true; W.houses = W.houses.filter(o => o !== h); V.sites = V.sites.filter(o => o !== h);
@@ -493,7 +512,7 @@ function updWorldObjs(dt) {
   for (const f of W.fields) {
     const i = tileAt(f.x, f.y);
     if (i >= 0 && W.fire[i] > .3) { f.growth = 0; if (!f.built) f.progress *= .5; }
-    if (f.built && f.growth < 1) f.growth = Math.min(1, f.growth + dt * (.012 + (i >= 0 ? W.moist[i] : .3) * .04));
+    if (f.built && f.growth < 1) f.growth = Math.min(1, f.growth + dt * (.012 + (i >= 0 ? W.moist[i] : .3) * .04) * (V.well && V.well.built ? 1.6 : 1));
   }
   for (const h of W.houses.slice()) {
     const i = tileAt(h.x, h.y);
@@ -523,11 +542,20 @@ function planner() {
   if (pop >= 1 && pop >= cap + pendH * 3 - 1 && pendH < (pop > 10 ? 2 : 1)) placeSite('house');
   const fields = W.fields.length, pendF = V.sites.filter(s => s.kind === 'field').length;
   if (builtH.length >= 1 && fields < Math.min(9, Math.ceil(builtH.length * .8) + 1) && pendF === 0) placeSite('field');
-  if (!V.shrine && pop >= 6 && builtH.length >= 2) { if (placeSite('shrine')) log('사람들이 긴 나무 기둥을 세우기 시작했다.', '', 'shrineStart', 999); }
+  // 마을 단계: 날짜 + 인구 + 집 수가 차면 올라간다 (한 번 오르면 유지)
+  if (V.stage === 1 && W.dayNum >= 5 && pop >= 10 && builtH.length >= 3) {
+    V.stage = 2; log('🏘 <b>마을</b>이 되었다! 사람들이 깃발과 우물을 짓기 시작했다.', 'gold');
+  }
+  if (V.stage === 2 && W.dayNum >= 10 && pop >= 20 && builtH.length >= 6) {
+    V.stage = 3; log('🏘 마을이 <b>번영</b>하고 있다! 사람들이 창고를 짓기 시작했다.', 'gold');
+  }
+  if (V.stage >= 2 && !V.shrine && placeSite('shrine')) log('사람들이 긴 나무 기둥을 세우기 시작했다.', '', 'shrineStart', 999);
+  if (V.stage >= 2 && !V.well) placeSite('well');
+  if (V.stage >= 3 && !V.storage) placeSite('storage');
   // 집 배정
   const cnt = new Map(); for (const h of builtH) cnt.set(h, 0);
   for (const p of alive) if (p.home && cnt.has(p.home)) cnt.set(p.home, cnt.get(p.home) + 1); else p.home = null;
-  for (const p of alive) if (!p.home) { for (const h of builtH) if (cnt.get(h) < 3) { p.home = h; cnt.set(h, cnt.get(h) + 1); break; } }
+  for (const p of alive) if (!p.home) { for (const h of builtH) if (cnt.get(h) < perHouse()) { p.home = h; cnt.set(h, cnt.get(h) + 1); break; } }
 }
 function births() {
   const alive = W.people.filter(p => !p.gone && !p.falling);

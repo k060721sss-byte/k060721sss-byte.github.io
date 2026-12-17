@@ -58,9 +58,7 @@ function updateHud() {
   $('#sPop').textContent = alive.length; $('#sCap').textContent = capacity();
   $('#sHouse').textContent = W.houses.filter(h => h.built).length;
   $('#sFood').textContent = Math.floor(V.food); $('#sWood').textContent = Math.floor(V.wood);
-  const left = Math.max(0, W.limit - W.clock), m = Math.floor(left / 60), s = Math.floor(left % 60);
-  $('#tm').textContent = `${m}:${String(s).padStart(2, '0')}`;
-  $('#timerPill').classList.toggle('hurry', left < 20 && started && !ended);
+  $('#tm').textContent = STAGES[V.stage - 1];
   $('#fBar').style.width = (W.faith / maxFaith() * 100) + '%'; $('#fVal').textContent = Math.floor(W.faith);
   TOOLS.forEach(t => t.el.classList.toggle('poor', W.faith < t.cost));
 }
@@ -76,7 +74,8 @@ function darkness() {
 }
 const isNight = () => darkness() > .3;
 const maxFaith = () => (V.shrine && V.shrine.built) ? 300 : 200;
-const capacity = () => 2 + W.houses.filter(h => h.built).length * 3;
+const perHouse = () => V.twoFloor ? 5 : 3;
+const capacity = () => 2 + W.houses.filter(h => h.built).length * perHouse();
 
 /* ───────── 파티클 ───────── */
 function part(t, x, y, o = {}) {

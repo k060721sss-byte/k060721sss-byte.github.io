@@ -12,10 +12,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2b211c">
 <title>[3D] 탁자위의 마을 · 5분만</title>
-<meta name="claude:search" content="탁자 위 작은 디오라마 세상을 다스리는 영주 시뮬레이션 게임. 마을 사람들이 스스로 나무를 베고 집과 밭을 짓고 아이를 낳는 동안, 플레이어는 비, 축복, 번개, 늑대, 운석 같은 명령을 내리거나 사람을 집어 던진다. 나무 탁자 위 커피잔과 메모가 놓인 귀여운 탑다운 2D 화면에 낮과 밤이 흐르고, 5분이 지나면 영주의 칭호와 연대기가 나온다. 샌드박스 장르.">
+<meta name="claude:search" content="탁자 위 작은 디오라마 세상을 다스리는 영주 시뮬레이션 게임. 마을 사람들이 스스로 나무를 베고 집과 밭을 짓고 아이를 낳는 동안, 플레이어는 비, 축복, 번개, 늑대, 운석 같은 명령을 내리거나 사람을 집어 던진다. 나무 탁자 위 커피잔과 메모가 놓인 귀여운 탑다운 2D 화면에 낮과 밤이 흐르고, 마을은 날이 지나고 사람이 늘수록 깃발, 우물, 창고, 2층집으로 커지고, 기록을 열면 영주의 칭호와 연대기가 나온다. 샌드박스 장르.">
 <meta name="description" content="탁자 위에 작은 세상이 생겼다. 당신은 그곳의 영주다. 비를 내리고, 번개를 치고, 가끔은 사람을 집어 던진다.">
 <meta property="og:title" content="탁자위의 마을 · 5분만">
-<meta property="og:description" content="탁자 위 작은 마을의 영주가 되어 5분만 지켜보세요. 아마도.">
+<meta property="og:description" content="탁자 위 작은 마을의 영주가 되어 지켜보세요. 아마도.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://5bunman.kr/table-village/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,7 +37,7 @@
     <span title="나무">🪵 <b id="sWood">0</b></span>
   </div>
   <div class="spacer"></div>
-  <div class="pill timer" id="timerPill"><span>⏳</span><b id="tm">5:00</b></div>
+  <button class="pill timer" id="timerPill" title="마을 단계 · 눌러서 기록 보기"><span>🏘</span><b id="tm">정착</b></button>
   <div class="pill faith" id="faithPill" title="충성심: 명령을 내리는 데 필요해요"><span>👑</span><div class="bar"><i id="fBar"></i></div><b id="fVal">0</b></div>
   <button class="pill icon" id="snd" aria-label="소리">🔊</button>
 </header>
@@ -55,7 +55,7 @@
     <p class="lead">탁자 위에 작은 마을이 생겼다.<br>당신은 그곳을 다스리는 <b>영주</b>다.</p>
     <ul class="how"><li>✋ 집어서 던지고</li><li>🌧️ 비를 내리고</li><li>⚡ 가끔은 본때도 보이고</li></ul>
     <button class="btn" id="go">세상 시작하기</button>
-    <p class="fine">딱 5분만 지켜봅시다. 아마도.</p>
+    <p class="fine">마을이 자라는 걸 지켜봅시다. 아마도.</p>
   </div>
 </div>
 <div class="ov hide" id="end"><div class="card" id="endCard"></div></div>

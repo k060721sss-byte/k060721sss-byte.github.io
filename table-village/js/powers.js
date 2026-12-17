@@ -137,6 +137,7 @@ function meteorImpact(m) {
   for (const h of W.houses.slice()) if (inR(h)) destroyHouse(h, 'meteor');
   W.fields = W.fields.filter(f => { if (inR(f)) { f.gone = true; return false; } return true; });
   V.sites = V.sites.filter(s => !s.gone);
+  for (const k of ['well', 'storage']) if (V[k] && inR(V[k])) { const nm = k === 'well' ? '우물' : '창고'; V[k].gone = true; if (V[k].built) log(`${nm}이 운석에 부서졌다.`, 'big'); V.sites = V.sites.filter(s => s !== V[k]); V[k] = null; }
   if (V.shrine && inR(V.shrine)) { V.shrine.gone = true; if (V.shrine.built) log('영주님 깃발이 쓰러졌다. 다들 못 본 척했다.', 'big'); V.sites = V.sites.filter(s => s !== V.shrine); V.shrine = null; }
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + rand(-.3, .3); W.rocks.push(newRock(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4) * .8)); }
   // 모닥불
@@ -261,5 +262,4 @@ function update(dt) {
   if (birdT <= 0) { birdT = rand(2, 6); if (isNight()) { if (R() < .7) SFX.cricket(); } else if (R() < .6) SFX.bird(); }
   W.redrawT -= dt;
   if (W.dirty && W.redrawT <= 0) { renderTerrain(); W.redrawT = .2; }
-  if (W.clock >= W.limit && !ended) endGame();
 }
