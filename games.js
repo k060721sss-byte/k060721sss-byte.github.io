@@ -3,6 +3,7 @@
 // thumb: 대표이미지 배너 (1500x650, 가로로 넓게). 게임 제목 로고 + 주인공 오브젝트를 크게, 한 줄 카피(12자 안팎 단언형)까지 그림에 넣는다
 // preview: (선택) 마우스 올리면 재생할 짧은 무음 mp4. 배너 비율로 잘리므로 화질 좋은 영상일 때만
 // hook: (선택) 그림에 카피가 없을 때만 위에 얹는 한 줄
+// hidden: true면 메인 화면에서 숨김 (다시 공개하려면 이 줄을 지우고 sitemap.xml에 주소 추가)
 // emoji·color: thumb가 없을 때 쓰는 대체 그림
 const GAMES = [
   {
@@ -16,6 +17,7 @@ const GAMES = [
     isNew: false,
   },
   {
+    hidden: true,
     title: "풍선 한 번 더",
     desc: "딱 한 번만 더 불었을 뿐인데.",
     url: "/balloon-push/",

@@ -1,10 +1,11 @@
 // games.js의 GAMES로 게임 카드를 그린다.
 (function () {
+  const SHOWN = GAMES.filter((g) => !g.hidden);
   const grid = document.getElementById("grid");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  grid.innerHTML = GAMES.map((g, i) => {
+  grid.innerHTML = SHOWN.map((g, i) => {
     const media = g.thumb
       ? `<img class="shot" src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">
          ${g.preview ? `<video class="clip" muted loop playsinline preload="none" data-src="${esc(g.preview)}"></video>` : ""}`
@@ -26,7 +27,7 @@
     </a>`;
   }).join("");
 
-  document.getElementById("count").textContent = `${GAMES.length}개`;
+  document.getElementById("count").textContent = `${SHOWN.length}개`;
 
   /* 미리보기 영상: 마우스를 올릴 때만 재생 (터치 기기는 썸네일만 보여준다) */
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
