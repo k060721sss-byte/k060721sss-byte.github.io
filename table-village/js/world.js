@@ -3,7 +3,7 @@
 
 /* ───────── 월드 생성 ───────── */
 function genWorld() {
-  const portrait = innerHeight > innerWidth * 1.05;
+  const portrait = false; // 화면 방향과 상관없이 탁자는 항상 가로
   const GW = portrait ? 24 : 52, GH = portrait ? 36 : 32, n = GW * GH;
   const w = W = {
     GW, GH, n, BW: GW * TS, BH: GH * TS, M: 64,

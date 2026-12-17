@@ -54,6 +54,7 @@ function camApply() {
   const s = W && W.shake ? W.shake * .45 : 0, jx = s ? rand(-s, s) : 0, jy = s ? rand(-s, s) : 0;
   camera.position.set(C3.tx + Math.sin(y) * Math.cos(p) * d + jx, Math.sin(p) * d + jy, C3.ty + Math.cos(y) * Math.cos(p) * d);
   camera.lookAt(C3.tx + jx, 0, C3.ty);
+  if (scene.fog) { scene.fog.near = Math.max(1600, d * 1.8); scene.fog.far = Math.max(3600, d * 4); }
   camera.updateMatrixWorld();
 }
 function toWorld(sx, sy, h = 0) {
