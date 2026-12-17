@@ -184,7 +184,7 @@ function makeHouse(h) {
   for (const [px, pz] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) { const p = mesh(new THREE.BoxGeometry(1.5, 1, 1.5).translate(0, .5, 0), dark, px, 1, pz); site.add(p); posts.push(p); }
   const wp = mesh(new THREE.BoxGeometry(18, 1, 13).translate(0, .5, 0), lam(0xecd6a8), 0, 1, 0); site.add(wp);
   g.add(built, site); world3.R.add(g);
-  return { g, built, site, posts, wp, wallM, roofM, winM, top, upper, up: 0, roofC: new THREE.Color(h.roof) };
+  return { g, built, site, posts, wp, wallM, roofM, winM, top, upper, up: V.twoFloor ? 1 : 0, roofC: new THREE.Color(h.roof) };
 }
 function makeShrine() {
   const g = new THREE.Group(), built = new THREE.Group(), site = new THREE.Group();
