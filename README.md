@@ -5,7 +5,7 @@
 ## 게임 추가
 `games.js`의 `GAMES` 배열에 객체 하나 추가 (title, desc, url, tag, isNew, thumb).
 - `thumb`: 대표이미지 배너 1500x650 jpg (`assets/`). 게임 제목 로고 + 주인공 오브젝트를 크게, 한 줄 카피(12자 안팎 단언형, 질문형 금지)까지 그림에 넣는다. 실제 화면 캡처는 작게 보면 뭉개지므로 쓰지 않는다.
-CSS·JS를 고치면 `index.html`의 `?v=` 숫자를 1 올릴 것 (GitHub Pages 캐시).
+`?v=`는 자동이다: main에 push되면 GitHub Action(`.github/workflows/stamp-versions.yml`)이 파일 내용 해시로 갱신한다. 로컬에서 바로 보려면 `python3 tools/stamp_versions.py`.
 
 ## 숨은 요소 (스포일러)
 - 로고 글자들은 평소 놀고 있음. 마우스가 다가오면(모바일은 탭) 들켜서 일어남. 오래 보면 식은땀 → 포기
