@@ -513,6 +513,14 @@ function drawUI() {
     ctx.fillStyle = '#2a2220'; ctx.fillText(b.text, s.x, y + 1);
     ctx.globalAlpha = 1;
   };
+  // 영주님 허락을 기다리는 터: 물음표 표시
+  for (const s of V.sites) if (s.ask && !s.gone) {
+    const q = toScreen(s.x, s.y, groundH(s.x, s.y) + 34); if (q.behind) continue;
+    const by = q.y + Math.sin(T * 4) * 2;
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(q.x + 1, by + 2, 13, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(q.x, by, 13, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a2220'; ctx.font = `bold ${fs + 6}px Jua, sans-serif`; ctx.fillText('?', q.x, by + 1); ctx.font = `${fs}px Jua, "Apple SD Gothic Neo", sans-serif`;
+  }
   for (const p of W.people) bub(p);
   for (const a of W.animals) bub(a);
   if (hoverE && !hoverE.gone && hoverE.kind === 'p' && !hoverE.inside && !hoverE.bubble) {

@@ -80,6 +80,12 @@ button{font-family:inherit}
 }
 @media (max-width:440px){#tools{padding-left:4px;padding-right:4px}#tools .row{gap:3px}.tool{width:38px;height:54px;border-radius:11px}.tool .ic{font-size:18px}.tool .nm{font-size:10px}.tool .co{font-size:8px;letter-spacing:-.3px}.tool.sep{margin-left:3px}}
 
+#permit{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:6;background:rgba(255,250,240,.97);border-radius:16px;
+  padding:10px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:center;max-width:min(92vw,420px);font-size:16px}
+#permit.hide{display:none}
+#permit p{margin:0 0 8px;line-height:1.35}#permit small{display:block;font-size:12px;color:#9a8466;margin-top:2px}
+#permit .pbtn{display:flex;gap:8px;justify-content:center}
+@media (max-width:640px){#permit{top:96px;font-size:14px}}
 #tip{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:4;pointer-events:none;
   background:rgba(255,250,240,.95);padding:8px 16px;border-radius:14px;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.25);
   max-width:min(92vw,520px);text-align:center;transition:opacity .4s;opacity:0}

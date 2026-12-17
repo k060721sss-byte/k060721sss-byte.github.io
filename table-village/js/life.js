@@ -177,7 +177,7 @@ function chooseTask(p) {
   if (p.age < 1) { const c = p.home && p.home.built ? p.home : { x: V.cx, y: V.cy }; const g = randGround(c.x, c.y, 50); setTask(p, 'play', null, { x: g.x, y: g.y, wait: rand(1, 3) }); return; }
   const pop = W.people.filter(q => !q.gone).length;
   const foodNeed = V.food < pop * 2 + 3;
-  const site = V.sites.filter(s => !s.gone && (s.woodIn >= s.woodNeed || V.wood > 0) && W.people.filter(q => q.task && q.task.t === s).length < 2)
+  const site = V.sites.filter(s => !s.gone && !s.ask && (s.woodIn >= s.woodNeed || V.wood > 0) && W.people.filter(q => q.task && q.task.t === s).length < 2)
     .sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y))[0];
   const woodNeed = V.wood < 4 || V.sites.some(s => s.woodIn + V.wood < s.woodNeed);
   const r = R();
@@ -250,7 +250,7 @@ function runTask(p, dt) {
     }
     case 'build': {
       const s = k.t;
-      if (s.gone || s.built) return releaseTask(p);
+      if (s.gone || s.built || s.ask) return releaseTask(p);
       if (s.woodIn < s.woodNeed && !p.carry) { // 나무 가지러
         if (V.wood <= 0) return releaseTask(p);
         if (moveTo(p, V.cx - 8, V.cy + 6, 24, dt)) { const take = Math.min(3, V.wood, s.woodNeed - s.woodIn); V.wood -= take; k.amt = take; p.carry = 'wood'; }
@@ -424,6 +424,7 @@ function okArea(x, y, r) {
   return true;
 }
 function placeSite(kind) {
+  if (V.cool[kind] && V.cool[kind] > W.time) return null;
   const need = { house: 5, field: 2, shrine: 10, well: 6, storage: 8 }[kind];
   const big = kind === 'storage' ? 14 : 11, single = ['shrine', 'well', 'storage'];
   for (let k = 0; k < 90; k++) {
@@ -442,12 +443,51 @@ function placeSite(kind) {
     if (kind === 'field') { s.growth = 0; W.fields.push(s); }
     if (single.includes(kind)) V[kind] = s;
     V.sites.push(s);
+    if (V.known[kind]) askPermit(s);   // 이미 아는 건물은 영주님 허락을 받고 짓는다 (처음 한 번은 스스로 발견)
     return s;
   }
   return null;
 }
+const KIND = {
+  house: ['🏠', '집', '여기에 집을 지어도 될까요?'],
+  field: ['🌾', '밭', '이 땅을 밭으로 일궈도 될까요?'],
+  shrine: ['🚩', '영주님 깃발', '여기에 영주님 깃발을 세워도 될까요?'],
+  well: ['🪣', '우물', '여기에 우물을 파도 될까요?'],
+  storage: ['📦', '창고', '여기에 창고를 지어도 될까요?'],
+};
+function askPermit(s) {
+  s.ask = true; s.askT = 0;
+  const p = nearest(W.people, s, o => !o.gone && !o.falling && !o.held && !o.inside && o.age >= 1);
+  if (p) say(p, '영주님, ' + KIND[s.kind][2], 4.5, true);
+  log(`사람들이 영주님께 ${KIND[s.kind][1]} 지을 허락을 구한다.`, '', 'ask' + s.kind, 6);
+  SFX.tick(); updPermit();
+}
+const pendingAsks = () => V.sites.filter(s => s.ask && !s.gone);
+function updPermit() {
+  const q = pendingAsks(), el = $('#permit');
+  if (!q.length || !started || ended) { el.classList.add('hide'); return; }
+  const s = q[0], k = KIND[s.kind];
+  $('#pq').innerHTML = `${k[0]} <b>영주님, ${k[2]}</b>${q.length > 1 ? `<small>대기 중 ${q.length}건</small>` : ''}`;
+  el.classList.remove('hide');
+}
+function approve(s) {
+  s.ask = false;
+  log(`영주님이 ${KIND[s.kind][1]} 짓는 걸 허락하셨다.`, 'good');
+  W.faith = Math.min(maxFaith(), W.faith + 4);
+  celebrate(s, L.thanks); SFX.chime(); updPermit();
+}
+function deny(s) {
+  s.gone = true; V.sites = V.sites.filter(o => o !== s);
+  if (s.kind === 'house') W.houses = W.houses.filter(o => o !== s);
+  if (s.kind === 'field') W.fields = W.fields.filter(o => o !== s);
+  if (['shrine', 'well', 'storage'].includes(s.kind) && V[s.kind] === s) V[s.kind] = null;
+  V.cool[s.kind] = W.time + 40;
+  log(`영주님이 ${KIND[s.kind][1]} 짓는 걸 허락하지 않으셨다.`, '');
+  for (const p of W.people) if (!p.gone && hyp(p.x - s.x, p.y - s.y) < 120 && R() < .5) say(p, pick(L.denied), 2.4);
+  updPermit();
+}
 function completeSite(s) {
-  s.built = true; s.progress = 1; V.sites = V.sites.filter(o => o !== s);
+  s.built = true; s.progress = 1; V.sites = V.sites.filter(o => o !== s); V.known[s.kind] = true;
   burst(s.x, s.y, 12, 'dust', () => ({ vx: rand(-40, 40), vy: rand(-15, 15), vz: rand(10, 40), max: .9, s: 2.5, c: 'rgba(230,210,170,.8)' }));
   for (const p of W.people) if (p.task && p.task.t === s) releaseTask(p);
   if (s.kind === 'house') {
@@ -470,10 +510,10 @@ function completeSite(s) {
   }
 }
 // 건물이 완성되면 사람들이 기뻐함 (팔 번쩍 + 만세)
-function celebrate(s) {
+function celebrate(s, lines = L.cheer) {
   for (const p of W.people) if (!p.gone && !p.falling && !p.held) {
     p.cheer = rand(3, 5); p.love = Math.min(1, p.love + .1);
-    if (R() < .45) say(p, pick(L.cheer), 2.4);
+    if (R() < .45) say(p, pick(lines), 2.4);
   }
   burst(s.x, s.y, 14, 'heart', () => ({ z: rand(10, 30), vz: rand(15, 35), vx: rand(-14, 14), max: 1.6, s: 2.2, c: '#ff6b8a' }));
 }
@@ -535,6 +575,7 @@ function updWorldObjs(dt) {
 /* ───────── 마을 계획 ───────── */
 let planT = 0, birthT = 0, breedT = 0, spreadT = 0, sampleT = 0;
 function planner() {
+  for (const s of pendingAsks()) { s.askT += 1.5; if (s.askT > 40) { s.askT = 0; const p = nearest(W.people, s, o => !o.gone && !o.falling && !o.held && !o.inside && o.age >= 1); if (p) say(p, pick(['영주님…? 허락해 주세요!', '영주님~ 저희 기다리고 있어요', '여기 지어도 되죠, 영주님?']), 3); } }
   const alive = W.people.filter(p => !p.gone && !p.falling);
   const pop = alive.length, cap = capacity();
   const builtH = W.houses.filter(h => h.built);

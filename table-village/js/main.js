@@ -139,6 +139,8 @@ buildTools();
 init3D();
 newGame();
 layout();
+$('#pyes').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) approve(s); });
+$('#pno').addEventListener('click', () => { const s = pendingAsks()[0]; if (s) deny(s); });
 $('#go').addEventListener('click', () => { auInit(); startGame(); });
 requestAnimationFrame(frame);
 window.__tv = { toScreen, toWorld, C3, camClamp, camApply, get world3() { return world3; }, THREE, pause: v => { paused = v; }, get W() { return W; }, get V() { return V; }, update, startGame, endGame, doPower, lightning, bless, selectTool, spend: c => spend(c) };

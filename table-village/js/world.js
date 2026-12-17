@@ -49,7 +49,7 @@ function genWorld() {
     if (s < bs) { bs = s; best = i; }
   }
   const cx = ((best % GW) + .5) * TS, cy = (((best / GW) | 0) + .5) * TS;
-  V = { name: pick(VNAMES), cx, cy, wood: 0, food: 8, sites: [], shrine: null, well: null, storage: null, stage: 1, twoFloor: false };
+  V = { name: pick(VNAMES), cx, cy, wood: 0, food: 8, sites: [], shrine: null, well: null, storage: null, stage: 1, twoFloor: false, known: {}, cool: {} };
 
   // 나무
   for (let i = 0; i < n; i++) {
