@@ -1,9 +1,9 @@
-# 파츠 그림 정리: img/파츠/<유닛>/*.png → img/parts/ (배경 제거·여백 자르기·크기 맞춤·팀색 버전)
+# 파츠 그림 정리: img/src_parts/<unit>/*.png → img/parts/ (배경 제거·여백 자르기·크기 맞춤·팀색 버전)
 #
 #  넣는 법
-#    img/파츠/기사/몸통.png   (필수) 팔 없는 몸, 오른쪽 보는 옆모습
-#    img/파츠/기사/무기.png   (필수) 무기 하나만
-#    img/파츠/기사/방패.png   (선택) 그 밖의 파츠는 이름 아무거나 — 조립 위치는 art.js에서 정함
+#    img/src_parts/knight/body.png   (필수) 팔 없는 몸, 오른쪽 보는 옆모습
+#    img/src_parts/knight/weapon.png   (필수) 무기 하나만
+#    img/src_parts/knight/shield.png   (선택) 그 밖의 파츠는 이름 아무거나 — 조립 위치는 art.js에서 정함
 #  흰 배경이든 투명 배경이든 됨. 다 넣었으면:  python tools/make_parts.py
 #
 #  결과
@@ -14,7 +14,7 @@ import cv2, numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'img', '파츠')
+SRC = os.path.join(ROOT, 'img', 'src_parts')
 OUT = os.path.join(ROOT, 'img', 'parts')
 MAX_SIDE = 220          # 정리된 그림의 긴 변 최대 픽셀 (몸통은 높이 기준)
 TEAM_HUE = {'red': 3, 'blue': 219}
@@ -124,11 +124,12 @@ def main():
         uid = UNIT_IDS.get(uname, uname)
         files = sorted(glob.glob(os.path.join(udir, '*.png')))
         names = {os.path.splitext(os.path.basename(f))[0]: f for f in files}
-        if '몸통' not in names:
-            print(f'[건너뜀] {uname}: 몸통.png 없음'); continue
+        names = {PART_IDS.get(k, k): f for k, f in names.items()}   # 옛 한글 파일명(몸통.png 등)도 받아줌
+        if 'body' not in names:
+            print(f'[건너뜀] {uname}: body.png 없음'); continue
         parts = {}
         for pname, f in names.items():
-            pid = PART_IDS.get(pname, pname)
+            pid = pname
             is_body = pid == 'body'
             a, m = load_part(f, clear_holes=not is_body or uid in HOLE_BODIES)
             box = bbox(m)
