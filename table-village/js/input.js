@@ -28,14 +28,14 @@ function beginAct(sx, sy) {
   const w = groundAt(sx, sy); if (w.miss) return;
   const mr = W.memoR;
   if (w.x > mr.x - 4 && w.x < mr.x + mr.w + 4 && w.y > mr.y - 4 && w.y < mr.y + mr.h + 4) { $('#memo').classList.remove('hide'); discover('memo'); SFX.tick(); return; }
-  if (!tool) return;
+  if (!tool) { act = { type: 'pan', sx, sy, lx: sx, ly: sy, moved: false }; return; }
   W.lastAct = W.clock; W.idleWarned = false;
   if (tool === 'hand') {
     const e = pickS(sx, sy);
     if (e) { grab(e); act = { type: 'hold', e, hist: [] }; moveAct(sx, sy); return; }
     const mw = toWorld(sx, sy, -BOARD_T + 44);
     if (hyp(mw.x - W.mug.x, mw.y - W.mug.y) < W.mug.r + 4 || hyp(w.x - W.mug.x, w.y - W.mug.y) < W.mug.r + 4) { toast(pick(['☕ 아직 따뜻하다', '☕ 거대한 커피잔이다', '☕ 마을 사람들은 이걸 "검은 호수"라 부른다'])); return; }
-    poke(w); return;
+    act = { type: 'pan', sx, sy, lx: sx, ly: sy, moved: false, poke: w }; return;
   }
   if (tool === 'rain') {
     if (!spend(1, 'rain')) return;
@@ -50,6 +50,11 @@ function beginAct(sx, sy) {
 }
 function moveAct(sx, sy) {
   if (!act) return;
+  if (act.type === 'pan') {
+    if (!act.moved && hyp(sx - act.sx, sy - act.sy) > 6) { act.moved = true; camTween = null; }
+    if (act.moved) panBy(act.lx, act.ly, sx, sy);
+    act.lx = sx; act.ly = sy; return;
+  }
   if (act.type === 'hold') {
     const e = act.e; if (e.gone) { act = null; return; }
     holdPos(e, sx, sy);
@@ -75,31 +80,38 @@ function endAct(cancel) {
     if (sp > 180) { W.st.throws++; SFX.throw(); if (e.kind === 'p') say(e, pick(['으아아아아!', '날아간다!!', '살려줘어!']), 1.6, true); }
   }
   if (act.type === 'rain') W.cloud.on = false;
+  if (act.type === 'pan' && !act.moved && act.poke && !cancel) poke(act.poke);
   act = null;
 }
 /* 카메라 조작 */
 function keepUnder(w0, sx, sy) { camApply(); const w1 = toWorld(sx, sy); if (w0.miss || w1.miss) return; C3.tx += w0.x - w1.x; C3.ty += w0.y - w1.y; camClamp(); }
 function zoomAt(sx, sy, f) { const w0 = toWorld(sx, sy); C3.dist *= f; camClamp(); keepUnder(w0, sx, sy); }
-function rotateBy(dy, dp) { C3.yaw += dy; C3.pitch += dp || 0; camClamp(); }
+function panBy(x0, y0, x1, y1) { camApply(); const w0 = toWorld(x0, y0), w1 = toWorld(x1, y1); if (!w0.miss && !w1.miss) { C3.tx += w0.x - w1.x; C3.ty += w0.y - w1.y; camClamp(); } }
+const keys = new Set();
+const KEYDIR = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+function camKeys(dt) {
+  if (!keys.size || !W) return;
+  let dx = 0, dy = 0; for (const k of keys) { dx += KEYDIR[k][0]; dy += KEYDIR[k][1]; }
+  if (!dx && !dy) return;
+  camTween = null; const sp = C3.dist * .9 * dt / hyp(dx, dy);
+  C3.tx += dx * sp; C3.ty += dy * sp; camClamp();
+}
 function beginGesture() {
   const ps = [...ptrs.values()]; if (ps.length < 2) return;
   const [a, b] = ps, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   camApply();
-  gest = { d0: hyp(a.x - b.x, a.y - b.y), dist0: C3.dist, a0: Math.atan2(b.y - a.y, b.x - a.x), yaw0: C3.yaw, my0: my, p0: C3.pitch, w: toWorld(mx, my) };
+  gest = { d0: hyp(a.x - b.x, a.y - b.y), dist0: C3.dist, w: toWorld(mx, my) };
 }
 function moveGesture() {
   const ps = [...ptrs.values()];
-  if (gest.pan || gest.rot) {
+  if (gest.pan) {
     const p = ps[0]; if (!p) return;
-    if (gest.rot) { rotateBy((p.x - gest.lx) * -.008, (p.y - gest.ly) * .005); }
-    else { camApply(); const w0 = toWorld(gest.lx, gest.ly), w1 = toWorld(p.x, p.y); if (!w0.miss && !w1.miss) { C3.tx += w0.x - w1.x; C3.ty += w0.y - w1.y; camClamp(); } }
+    panBy(gest.lx, gest.ly, p.x, p.y);
     gest.lx = p.x; gest.ly = p.y; return;
   }
   if (ps.length < 2) return;
   const [a, b] = ps, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = hyp(a.x - b.x, a.y - b.y);
   C3.dist = gest.dist0 * Math.max(20, gest.d0) / Math.max(20, d);
-  let da = Math.atan2(b.y - a.y, b.x - a.x) - gest.a0; da = Math.atan2(Math.sin(da), Math.cos(da));
-  C3.yaw = gest.yaw0 - da;
   camClamp(); keepUnder(gest.w, mx, my);
 }
 cv.addEventListener('pointerdown', e => {
@@ -109,7 +121,7 @@ cv.addEventListener('pointerdown', e => {
   ptr = { x: e.clientX, y: e.clientY, fine: e.pointerType === 'mouse' };
   if (!started || ended) return;
   if (ptrs.size >= 2) { camTween = null; endAct(true); beginGesture(); return; }
-  if (e.button === 1 || e.button === 2) { camTween = null; gest = { pan: e.button === 2 && !e.shiftKey, rot: e.button === 1 || e.shiftKey, lx: e.clientX, ly: e.clientY }; return; }
+  if (e.button === 1 || e.button === 2) { camTween = null; gest = { pan: true, lx: e.clientX, ly: e.clientY }; return; }
   beginAct(e.clientX, e.clientY);
 });
 cv.addEventListener('pointermove', e => {
@@ -124,7 +136,7 @@ cv.addEventListener('pointermove', e => {
 const up = e => {
   tsNow = e.timeStamp;
   ptrs.delete(e.pointerId);
-  if (gest) { if (gest.pan || gest.rot || ptrs.size < 2) gest = null; return; }
+  if (gest) { if (gest.pan || ptrs.size < 2) gest = null; return; }
   endAct(false);
   if (e.pointerType !== 'mouse') ptr = null;
 };
@@ -133,20 +145,18 @@ cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   e.preventDefault(); if (!W) return; camTween = null;
-  if (e.shiftKey || e.altKey) { rotateBy(e.deltaY * .003); return; }
   zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * .0013));
 }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || ended) return;
   const n = parseInt(e.key, 10); if (n >= 1 && n <= TOOLS.length) selectTool(TOOLS[n - 1].id);
   const k = e.key.toLowerCase();
-  if (k === 'q') { camTween = null; rotateBy(.18); }
-  if (k === 'e') { camTween = null; rotateBy(-.18); }
+  if (KEYDIR[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
 });
-function camHome() { camTween = { t: 0, from: { ...C3 }, to: { tx: W.BW / 2, ty: W.BH / 2 + 10, dist: C3.fitD, pitch: .98, yaw: Math.round(C3.yaw / TAU) * TAU }, dur: .9 }; }
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+function camHome() { camTween = { t: 0, from: { ...C3 }, to: { tx: W.BW / 2, ty: W.BH / 2 + 10, dist: C3.fitD, pitch: .98, yaw: 0 }, dur: .9 }; }
 $('#zoomReset').addEventListener('click', camHome);
-const turn = s => () => { const y = C3.yaw + s * Math.PI / 4; camTween = { t: 0, from: { ...C3 }, to: { ...C3, yaw: y }, dur: .5 }; };
-$('#rotL').addEventListener('click', turn(1)); $('#rotR').addEventListener('click', turn(-1));
 $('#memo').addEventListener('click', () => $('#memo').classList.add('hide'));
 $('#snd').addEventListener('click', () => { AU.on = !AU.on; localStorage.setItem('tv_snd', AU.on ? '1' : '0'); $('#snd').textContent = AU.on ? '🔊' : '🔇'; auInit(); if (AU.master) AU.master.gain.value = AU.on ? .55 : 0; });
 $('#snd').textContent = AU.on ? '🔊' : '🔇';

@@ -8,7 +8,7 @@ const TIPS = [
   '👑 충성심은 사람이 많을수록, 영주님을 따를수록 빨리 차요.',
   '⚡ 좋아서든 무서워서든, 충성은 충성이에요.',
   '🔍 숨겨진 발견이 12개 있어요. 탁자 위도 살펴보세요.',
-  () => VW < 700 ? '🤏 두 손가락으로 확대·이동·회전할 수 있어요.' : '🖱️ 휠로 확대, 오른쪽 드래그로 이동, Q·E로 회전해요.',
+  () => VW < 700 ? '🤏 빈 땅을 끌면 이동, 두 손가락으로 확대해요.' : '🖱️ 빈 땅을 끌거나 WASD·방향키로 이동, 휠로 확대해요.',
 ];
 function startGame() {
   started = true; auInit();
@@ -126,7 +126,7 @@ function stepCam(dt) {
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; T = now / 1000;
   if (!paused) {
-    stepCam(dt);
+    stepCam(dt); camKeys(dt);
     if (started && !ended) update(dt);
     else { updParts(dt); for (const s of W.shadows) s.x += s.v * dt * .5; if (W.dirty) renderTerrain(); }
     fxTick(dt);
