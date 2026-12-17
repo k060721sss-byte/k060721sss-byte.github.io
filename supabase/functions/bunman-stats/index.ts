@@ -219,6 +219,9 @@ function clientIp(req: Request) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "POST만 받아요" }, 405);
+  // 허용 목록 밖 사이트에서 온 브라우저 요청은 비밀번호 확인 전에 바로 거절
+  const origin = req.headers.get("origin");
+  if (origin && !ORIGINS.includes(origin)) return json(req, { error: "허용되지 않은 주소예요" }, 403);
 
   let body: any = {};
   try { body = await req.json(); } catch { /* 빈 몸 */ }
