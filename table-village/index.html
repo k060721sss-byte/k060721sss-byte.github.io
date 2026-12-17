@@ -560,6 +560,7 @@ function buildTools() {
   selectTool('hand', true);
 }
 function selectTool(id, quiet) {
+  if (!quiet && id === tool) { tool = null; TOOLS.forEach(t => t.el.classList.remove('on')); SFX.tick(); return; }
   tool = id; TOOLS.forEach(t => t.el.classList.toggle('on', t.id === id));
   if (!quiet) { tip(TOOL[id].desc, 3200); SFX.tick(); }
 }
@@ -1878,7 +1879,7 @@ function drawUI() {
     ctx.font = `${fs - 2}px Jua, sans-serif`; ctx.fillStyle = '#d9c7ad'; ctx.fillText(sub, s.x, s.y - 21);
   }
   // 커서
-  if (ptr && ptr.fine && started && !ended && !isGesture()) {
+  if (ptr && ptr.fine && tool && started && !ended && !isGesture()) {
     const w = toWorld(ptr.x, ptr.y);
     const rad = { rain: 48, bless: 62, meteor: 44 }[tool];
     if (rad) { ctx.strokeStyle = tool === 'meteor' ? 'rgba(255,80,60,.8)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(ptr.x, ptr.y, rad * CAM.s, rad * CAM.s * .8, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
@@ -1928,6 +1929,7 @@ function beginAct(sx, sy) {
   const w = toWorld(sx, sy);
   const mr = W.memoR;
   if (w.x > mr.x - 4 && w.x < mr.x + mr.w + 4 && w.y > mr.y - 4 && w.y < mr.y + mr.h + 4) { $('#memo').classList.remove('hide'); discover('memo'); SFX.tick(); return; }
+  if (!tool) return;
   W.lastAct = W.clock; W.idleWarned = false;
   if (tool === 'hand') {
     const e = pickAt(w);
