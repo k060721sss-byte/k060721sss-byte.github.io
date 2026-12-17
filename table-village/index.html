@@ -12,10 +12,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2b211c">
 <title>탁자위의 마을 · 5분만</title>
-<meta name="claude:search" content="탁자 위 작은 디오라마 세상을 내려다보는 신 시뮬레이션 게임. 마을 사람들이 스스로 나무를 베고 집과 밭을 짓고 아이를 낳는 동안, 플레이어는 비, 축복, 번개, 늑대, 운석 같은 권능을 쓰거나 사람을 집어 던진다. 나무 탁자 위 커피잔과 메모가 놓인 귀여운 탑다운 2D 화면에 낮과 밤이 흐르고, 5분이 지나면 신의 칭호와 연대기가 나온다. 갓 게임, 샌드박스 장르.">
-<meta name="description" content="탁자 위에 작은 세상이 생겼다. 당신은 그 위의 신이다. 비를 내리고, 번개를 치고, 가끔은 사람을 집어 던진다.">
+<meta name="claude:search" content="탁자 위 작은 디오라마 세상을 다스리는 영주 시뮬레이션 게임. 마을 사람들이 스스로 나무를 베고 집과 밭을 짓고 아이를 낳는 동안, 플레이어는 비, 축복, 번개, 늑대, 운석 같은 명령을 내리거나 사람을 집어 던진다. 나무 탁자 위 커피잔과 메모가 놓인 귀여운 탑다운 2D 화면에 낮과 밤이 흐르고, 5분이 지나면 영주의 칭호와 연대기가 나온다. 샌드박스 장르.">
+<meta name="description" content="탁자 위에 작은 세상이 생겼다. 당신은 그곳의 영주다. 비를 내리고, 번개를 치고, 가끔은 사람을 집어 던진다.">
 <meta property="og:title" content="탁자위의 마을 · 5분만">
-<meta property="og:description" content="탁자 위 작은 세상의 신이 되어 5분만 지켜보세요. 아마도.">
+<meta property="og:description" content="탁자 위 작은 마을의 영주가 되어 5분만 지켜보세요. 아마도.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://5bunman.kr/table-village/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@ button{font-family:inherit}
   </div>
   <div class="spacer"></div>
   <div class="pill timer" id="timerPill"><span>⏳</span><b id="tm">5:00</b></div>
-  <div class="pill faith" id="faithPill" title="신앙: 권능을 쓰는 데 필요해요"><span>🙏</span><div class="bar"><i id="fBar"></i></div><b id="fVal">0</b></div>
+  <div class="pill faith" id="faithPill" title="충성심: 명령을 내리는 데 필요해요"><span>👑</span><div class="bar"><i id="fBar"></i></div><b id="fVal">0</b></div>
   <button class="pill icon" id="snd" aria-label="소리">🔊</button>
 </header>
 
@@ -167,21 +167,21 @@ button{font-family:inherit}
 <div id="tip"></div>
 <div id="toast"></div>
 <button class="pill icon" id="zoomReset">⤢ 전체 보기</button>
-<nav id="tools" aria-label="권능"><div class="row" id="toolRow"></div></nav>
+<nav id="tools" aria-label="명령"><div class="row" id="toolRow"></div></nav>
 
 <div class="ov" id="start">
   <div class="card">
-    <p class="kicker">5분만 · 신 놀이</p>
+    <p class="kicker">5분만 · 영주 놀이</p>
     <h1>탁자위의<br><span>마을</span></h1>
-    <p class="lead">탁자 위에 작은 세상이 생겼다.<br>당신은 그것을 내려다보는 <b>신</b>이다.</p>
-    <ul class="how"><li>✋ 집어서 던지고</li><li>🌧️ 비를 내리고</li><li>⚡ 가끔은 화도 내고</li></ul>
+    <p class="lead">탁자 위에 작은 마을이 생겼다.<br>당신은 그곳을 다스리는 <b>영주</b>다.</p>
+    <ul class="how"><li>✋ 집어서 던지고</li><li>🌧️ 비를 내리고</li><li>⚡ 가끔은 본때도 보이고</li></ul>
     <button class="btn" id="go">세상 시작하기</button>
     <p class="fine">딱 5분만 지켜봅시다. 아마도.</p>
   </div>
 </div>
 <div class="ov hide" id="end"><div class="card" id="endCard"></div></div>
 <div class="ov hide" id="memo"><div class="card">
-  📝 할 일<br>1. <s>세상 만들기</s><br>2. 우유 사기<br>3. 5분만 쉬기<br>4. 커피 식기 전에 마시기
+  📝 할 일<br>1. <s>마을 만들기</s><br>2. 우유 사기<br>3. 5분만 쉬기<br>4. 커피 식기 전에 마시기
 </div></div>
 
 <script>
@@ -228,10 +228,10 @@ const TOOLS = [
   { id: 'hand', ico: '✋', name: '손', cost: 0, desc: '✋ 사람이나 동물을 집어 들어요. 휙 놓으면 던져져요.' },
   { id: 'rain', ico: '🌧️', name: '비', cost: 6, per: '/초', desc: '🌧️ 누르고 있는 동안 비가 내려요. 불을 끄고, 나무와 곡식을 키워요.' },
   { id: 'seed', ico: '🌱', name: '씨앗', cost: 1, desc: '🌱 문지르면 나무가 심어져요. 마을엔 장작이 필요해요.' },
-  { id: 'bless', ico: '✨', name: '축복', cost: 20, desc: '✨ 치유하고 곡식을 영글게 해요. 사람들이 당신을 사랑하게 돼요.' },
+  { id: 'bless', ico: '✨', name: '축복', cost: 20, desc: '✨ 치유하고 곡식을 영글게 해요. 사람들의 충성심이 올라가요.' },
   { id: 'sheep', ico: '🐑', name: '양', cost: 8, desc: '🐑 양 두 마리를 내려보내요. 마을의 고기가 되어요.' },
   { id: 'human', ico: '🧑', name: '사람', cost: 30, desc: '🧑 흙으로 사람을 빚어요.' },
-  { id: 'bolt', ico: '⚡', name: '번개', cost: 12, sep: true, desc: '⚡ 두려움도 믿음이에요. 마른 땅엔 불이 붙어요.' },
+  { id: 'bolt', ico: '⚡', name: '번개', cost: 12, sep: true, desc: '⚡ 본때를 보여줘요. 겁먹어도 충성은 충성이에요. 마른 땅엔 불이 붙어요.' },
   { id: 'wolf', ico: '🐺', name: '늑대', cost: 15, desc: '🐺 시련을 내려요. 사람들이 뭉치면 이겨낼지도.' },
   { id: 'meteor', ico: '☄️', name: '운석', cost: 60, desc: '☄️ …정말요?' },
 ];
@@ -239,7 +239,7 @@ const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 
 const DISC = [
   ['baby', '첫 울음', '첫 아기가 태어났다'],
-  ['shrine', '신전', '사람들이 당신의 신전을 지었다'],
+  ['shrine', '영주님 깃발', '사람들이 영주님 깃발을 세웠다'],
   ['pop20', '북적북적', '인구 20명을 넘겼다'],
   ['fireman', '소방관', '비로 산불을 잠재웠다'],
   ['wolfslain', '늑대 사냥꾼', '사람들이 힘을 합쳐 늑대를 물리쳤다'],
@@ -248,27 +248,27 @@ const DISC = [
   ['lake', '운석 호수', '운석 구덩이에 비를 채워 호수를 만들었다'],
   ['survivor', '피뢰침', '번개를 맞고도 살아남은 사람이 나왔다'],
   ['cannon', '인간 대포', '아주 세게 던졌는데 살아남았다'],
-  ['idle', '신은 어디에', '한참 동안 아무것도 하지 않았다'],
-  ['memo', '신의 메모', '탁자 위 메모를 읽었다'],
+  ['idle', '영주는 어디에', '한참 동안 아무것도 하지 않았다'],
+  ['memo', '영주의 메모', '탁자 위 메모를 읽었다'],
 ];
 let found = {};
 try { found = JSON.parse(localStorage.getItem('tv_disc_v1') || '{}') || {}; } catch (e) { found = {}; }
 
 const L = {
-  held: ['으아아!', '내려주세요!', '높아요!!', '신이시여?!', '나 날고 있어!', '엄마아!', '살려줘!'],
+  held: ['으아아!', '내려주세요!', '높아요!!', '영주님?!', '나 날고 있어!', '엄마아!', '살려줘!'],
   sheepHeld: ['메에에!', '메에?!', '음메에에'],
   landOk: ['휴…', '다시는 안 해', '재밌…었다?', '어지러워', '살았다'],
   landHard: ['아이고…', '허리야…', '별이 보여', '으윽'],
-  day: ['오늘 날씨 좋네', '장작이 모자라', '하늘에 누가 있는 것 같아', '저 커다란 컵은 뭘까', '탁자 끝엔 뭐가 있을까', '배부르다', '신님, 보고 계세요?', '오늘도 평화롭다', '저 나무 좋다', '흥얼흥얼~'],
-  fear: ['하늘을 화나게 하지 말자', '조용히 일하자…', '방금 하늘 봤어?', '무릎이 저절로 꿇어져', '착하게 살자…'],
-  love: ['신님 감사합니다', '오늘도 축복을!', '하늘이 우릴 지켜줘', '우리 신님 최고'],
-  kid: ['술래잡기 하자!', '까르르', '하늘은 왜 손 모양이야?', '나도 집 지을래', '헤헤'],
+  day: ['오늘 날씨 좋네', '장작이 모자라', '영주님이 보고 계실까', '저 커다란 컵은 뭘까', '탁자 끝엔 뭐가 있을까', '배부르다', '세금 낼 날이 다가온다', '오늘도 평화롭다', '저 나무 좋다', '흥얼흥얼~'],
+  fear: ['영주님 화나게 하지 말자', '조용히 일하자…', '방금 하늘 봤어?', '무릎이 저절로 꿇어져', '세금 꼬박꼬박 내자…'],
+  love: ['영주님 감사합니다', '영주님 만세!', '영주님이 지켜주셔', '우리 영주님 최고'],
+  kid: ['술래잡기 하자!', '까르르', '영주님 손은 왜 이렇게 커?', '나도 집 지을래', '헤헤'],
   rain: ['비다!', '농사 잘 되겠다', '시원하다~', '우산 없는데'],
   fire: ['불이야!!', '뜨거워!', '도망쳐!'],
   poke: ['?', '누구세요?', '하늘에서 뭔가…', '!', '방금 뭐였지?'],
   hungry: ['배고파…', '꼬르륵', '먹을 것 좀…'],
 };
-const TASKNAME = { chop: '나무하는 중', forage: '열매 따는 중', harvest: '수확하는 중', hunt: '사냥하는 중', build: '짓는 중', pray: '기도하는 중',
+const TASKNAME = { chop: '나무하는 중', forage: '열매 따는 중', harvest: '수확하는 중', hunt: '사냥하는 중', build: '짓는 중', pray: '경례하는 중',
   wander: '산책 중', play: '노는 중', flee: '도망치는 중', fight: '늑대와 싸우는 중', home: '집에 가는 중', sleep: '자는 중', back: '돌아가는 중' };
 
 /* ───────── 오디오 ───────── */
@@ -553,7 +553,7 @@ function buildTools() {
   const row = $('#toolRow');
   TOOLS.forEach((t, i) => {
     const b = document.createElement('button'); b.className = 'tool' + (t.sep ? ' sep' : ''); b.dataset.id = t.id;
-    b.innerHTML = `<span class="key">${i + 1}</span><span class="ic">${t.ico}</span><span class="nm">${t.name}</span><span class="co">${t.cost ? '🙏' + t.cost + (t.per || '') : '무료'}</span>`;
+    b.innerHTML = `<span class="key">${i + 1}</span><span class="ic">${t.ico}</span><span class="nm">${t.name}</span><span class="co">${t.cost ? '👑' + t.cost + (t.per || '') : '무료'}</span>`;
     b.addEventListener('click', () => selectTool(t.id));
     row.appendChild(b); t.el = b;
   });
@@ -566,7 +566,7 @@ function selectTool(id, quiet) {
 }
 function spend(c, toolId) {
   if (W.faith < c) {
-    toast('🙏 신앙이 부족해요<small>사람이 많을수록, 당신을 믿을수록 빨리 차요</small>');
+    toast('👑 충성심이 부족해요<small>사람이 많을수록, 영주님을 따를수록 빨리 차요</small>');
     $('#faithPill').classList.remove('flash'); void $('#faithPill').offsetWidth; $('#faithPill').classList.add('flash');
     const el = toolId && TOOL[toolId].el; if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
     return false;
@@ -1080,7 +1080,7 @@ function completeSite(s) {
     SFX.pop();
   } else if (s.kind === 'field') { log('밭을 일구었다.', '', 'field', 20); }
   else if (s.kind === 'shrine') {
-    log('사람들이 당신을 위한 <b>신전</b>을 지었다!', 'gold'); discover('shrine'); SFX.chime();
+    log('사람들이 <b>영주님 깃발</b>을 세웠다!', 'gold'); discover('shrine'); SFX.chime();
     burst(s.x, s.y, 20, 'mote', () => ({ z: rand(0, 20), vz: rand(20, 50), vx: rand(-20, 20), max: 2, c: '#ffd34a', s: 2 }));
   }
 }
@@ -1149,7 +1149,7 @@ function planner() {
   if (pop >= 1 && pop >= cap + pendH * 3 - 1 && pendH < (pop > 10 ? 2 : 1)) placeSite('house');
   const fields = W.fields.length, pendF = V.sites.filter(s => s.kind === 'field').length;
   if (builtH.length >= 1 && fields < Math.min(9, Math.ceil(builtH.length * .8) + 1) && pendF === 0) placeSite('field');
-  if (!V.shrine && pop >= 6 && builtH.length >= 2) { if (placeSite('shrine')) log('사람들이 하늘을 위한 무언가를 짓기 시작했다.', '', 'shrineStart', 999); }
+  if (!V.shrine && pop >= 6 && builtH.length >= 2) { if (placeSite('shrine')) log('사람들이 긴 나무 기둥을 세우기 시작했다.', '', 'shrineStart', 999); }
   // 집 배정
   const cnt = new Map(); for (const h of builtH) cnt.set(h, 0);
   for (const p of alive) if (p.home && cnt.has(p.home)) cnt.set(p.home, cnt.get(p.home) + 1); else p.home = null;
@@ -1170,7 +1170,7 @@ function births() {
   }
 }
 
-/* ───────── 권능 ───────── */
+/* ───────── 명령 ───────── */
 function pickAt(w) {
   const rr = Math.max(13, 24 / CAM.s); let best = null, bd = rr;
   const cand = (e, h) => { if (e.gone || e.inside || e.falling || e.held) return; const d = hyp(e.x - w.x, (e.y - e.z - h) - w.y); if (d < bd) { bd = d; best = e; } };
@@ -1195,7 +1195,7 @@ function poke(w) {
 function plantSeed(x, y) {
   if (!onBoard(x, y, 6) || !groundOk(x, y)) return;
   if (W.trees.some(t => hyp(t.x - x, t.y - y) < 10) || W.houses.some(h => hyp(h.x - x, h.y - y) < 16) || W.fields.some(f => Math.abs(f.x - x) < 18 && Math.abs(f.y - y) < 13) || hyp(x - V.cx, y - V.cy) < 24) return;
-  if (W.faith < 1) { toast('🙏 신앙이 부족해요'); return; }
+  if (W.faith < 1) { toast('👑 충성심이 부족해요'); return; }
   W.faith -= 1; W.st.seeds++;
   if (R() < .14 && !W.bushes.some(b => hyp(b.x - x, b.y - y) < 14)) W.bushes.push({ x, y, berries: 1, t: 0 });
   else W.trees.push(newTree(x, y, .08, R() < .3));
@@ -1237,7 +1237,7 @@ function bless(x, y) {
   let n = 0;
   for (const p of W.people) if (!p.gone && hyp(p.x - x, p.y - y) < r) {
     n++; p.hp = 1; p.hunger = Math.max(0, p.hunger - .5); p.love = Math.min(1, p.love + .45); p.fear = Math.max(0, p.fear - .15); p.daze = 0; p.char = 0;
-    if (R() < .7) say(p, pick(['따뜻하다…', '신이시여 감사합니다!', '몸이 가벼워!', '❤']), 2.2, R() < .4);
+    if (R() < .7) say(p, pick(['따뜻하다…', '영주님 감사합니다!', '몸이 가벼워!', '❤']), 2.2, R() < .4);
     part('heart', p.x, p.y, { z: 14, vz: 25, max: 1.4, s: 2.2, c: '#ff6b8a' });
   }
   for (const t of W.trees) if (hyp(t.x - x, t.y - y) < r) { t.growth = 1; if (t.burning) { t.burning = 0; } }
@@ -1284,7 +1284,7 @@ function lightning(x, y) {
   for (const a of W.animals) if (!a.gone && !a.held && hyp(a.x - gx, a.y - gy) < 10) { a.gone = true; part('ghost', a.x, a.y, { z: 6, vz: 14, max: 1.6, c: '#fff' }); if (a.kind === 'wolf') log('번개가 늑대를 쓰러뜨렸다.', 'good', 'wbolt', 5); }
   for (const p of W.people) if (!p.gone && !p.inside && hyp(p.x - gx, p.y - gy) < 150) {
     p.fear = Math.min(1, p.fear + .35);
-    if (R() < .6) { p.kneel = rand(1.2, 2.2); releaseTask(p); say(p, pick(['하늘이 노하셨다!', '잘못했어요!', '히익!', '무, 무서워…']), 2); }
+    if (R() < .6) { p.kneel = rand(1.2, 2.2); releaseTask(p); say(p, pick(['영주님이 노하셨다!', '잘못했어요!', '히익!', '무, 무서워…']), 2); }
   }
   if (!killed) log(night ? '어두운 밤하늘이 갈라졌다.' : '맑은 하늘에 번개가 쳤다.', '', 'bolt', 25);
 }
@@ -1312,7 +1312,7 @@ function meteorImpact(m) {
   for (const h of W.houses.slice()) if (inR(h)) destroyHouse(h, 'meteor');
   W.fields = W.fields.filter(f => { if (inR(f)) { f.gone = true; return false; } return true; });
   V.sites = V.sites.filter(s => !s.gone);
-  if (V.shrine && inR(V.shrine)) { V.shrine.gone = true; if (V.shrine.built) log('신전이 무너졌다. 사람들은 할 말을 잃었다.', 'big'); V.sites = V.sites.filter(s => s !== V.shrine); V.shrine = null; }
+  if (V.shrine && inR(V.shrine)) { V.shrine.gone = true; if (V.shrine.built) log('영주님 깃발이 쓰러졌다. 다들 못 본 척했다.', 'big'); V.sites = V.sites.filter(s => s !== V.shrine); V.shrine = null; }
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + rand(-.3, .3); W.rocks.push(newRock(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4) * .8)); }
   // 모닥불
   if (hyp(V.cx - x, V.cy - y) < r + 10) {
@@ -1353,7 +1353,7 @@ function updMeteors(dt) {
 function updCloud(dt) {
   const c = W.cloud;
   if (c.on) {
-    if (W.faith < 6 * dt) { c.on = false; toast('🙏 신앙이 부족해서 비가 그쳤어요'); }
+    if (W.faith < 6 * dt) { c.on = false; toast('👑 충성심이 부족해서 비가 그쳤어요'); }
     else { W.faith -= 6 * dt; W.st.rain += dt; W.lastAct = W.clock; W.idleWarned = false; }
   }
   c.a = clamp(c.a + (c.on ? 2.5 : -1.2) * dt, 0, 1);
@@ -1416,7 +1416,7 @@ function update(dt) {
     }
   }
   updMeteors(dt); updParts(dt);
-  // 신앙
+  // 충성심
   let gain = 1.1, pr = 0;
   for (const p of W.people) { gain += .1 + .22 * (p.love + p.fear); if (p.praying) pr++; }
   gain += pr * .7;
@@ -1428,8 +1428,8 @@ function update(dt) {
   // 방관
   if (!W.idleWarned && W.clock - W.lastAct > 45 && pop > 0 && !W.cloud.on) {
     W.idleWarned = true; discover('idle');
-    log('사람들이 신의 존재를 의심하기 시작했다.', '');
-    for (const p of W.people) { p.love *= .6; p.fear *= .6; if (R() < .4) say(p, pick(['신은 어디 계시지?', '하늘이 조용하네', '신 같은 건 없나 봐']), 2.4); }
+    log('사람들이 영주님이 계시긴 한지 의심하기 시작했다.', '');
+    for (const p of W.people) { p.love *= .6; p.fear *= .6; if (R() < .4) say(p, pick(['영주님은 어디 계시지?', '요즘 조용하네', '영주 같은 건 없나 봐']), 2.4); }
   }
   for (const s of W.shadows) { s.x += s.v * dt; if (s.x - s.r > W.BW + W.M) { s.x = -W.M - s.r; s.y = rand(0, W.BH); } }
   // 소리
@@ -1643,19 +1643,27 @@ function drawHouse(h) {
 function drawShrine(s) {
   const x = s.x, y = s.y;
   if (!s.built) {
-    ctx.fillStyle = 'rgba(150,145,135,.6)'; ctx.fillRect(x - 9, y - 4, 18, 4);
-    const h = 20 * s.progress; ctx.fillStyle = '#bdb6aa'; ctx.fillRect(x - 3, y - 4 - h, 6, h);
+    ctx.fillStyle = 'rgba(150,145,135,.6)'; ctx.fillRect(x - 6, y - 3, 12, 3);
+    const h = 30 * s.progress; ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 1, y - 3 - h, 2, h);
     for (let k = 0; k < Math.min(s.woodIn, 10); k++) { ctx.fillStyle = '#9c6a3c'; rr(x - 18 + (k % 4) * 2, y + 3 - Math.floor(k / 4) * 2.2, 7, 2, 1); ctx.fill(); }
     return;
   }
-  shadow(x + 2, y + 1, 13, 4, .28);
-  ctx.fillStyle = '#a39c90'; ctx.fillRect(x - 10, y - 4, 20, 4); ctx.fillStyle = '#b8b1a5'; ctx.fillRect(x - 7, y - 7, 14, 3);
-  ctx.fillStyle = '#d4cdc0'; ctx.beginPath(); ctx.moveTo(x - 4, y - 7); ctx.lineTo(x - 3, y - 25); ctx.lineTo(x, y - 29); ctx.lineTo(x + 3, y - 25); ctx.lineTo(x + 4, y - 7); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.moveTo(x, y - 29); ctx.lineTo(x + 3, y - 25); ctx.lineTo(x + 4, y - 7); ctx.lineTo(x + .5, y - 7); ctx.fill();
-  ctx.fillStyle = '#8a7f6e'; ctx.font = '6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✋', x, y - 13);
-  const pu = Math.sin(T * 3) * .5 + .5;
-  ctx.fillStyle = `rgba(255,210,80,${.25 + pu * .25})`; circ(x, y - 33, 5 + pu * 2);
-  ctx.fillStyle = '#ffe28a'; circ(x, y - 33, 2.6);
+  shadow(x + 2, y + 1, 9, 3, .28);
+  ctx.fillStyle = '#9a948a'; ctx.beginPath(); ctx.ellipse(x, y - 1.5, 6, 3, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#b3ada2'; ctx.beginPath(); ctx.ellipse(x, y - 2.5, 4.5, 2.2, 0, 0, TAU); ctx.fill();
+  const top = y - 36;
+  ctx.fillStyle = '#7a4e2a'; ctx.fillRect(x - 1.1, top, 2.2, 34);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + .2, top, .9, 34);
+  // 펄럭이는 천
+  const fw = 16, fh = 10, N = 8;
+  ctx.fillStyle = '#c8392b'; ctx.beginPath(); ctx.moveTo(x + 1, top + 1);
+  for (let i = 1; i <= N; i++) { const u = i / N; ctx.lineTo(x + 1 + u * fw, top + 1 + Math.sin(T * 5 - u * 4) * 1.6 * u); }
+  for (let i = N; i >= 0; i--) { const u = i / N; ctx.lineTo(x + 1 + u * fw, top + 1 + fh + Math.sin(T * 5 - u * 4) * 1.6 * u); }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(x + 1, top + 1, 2, fh);
+  const my = top + 1 + fh / 2 + Math.sin(T * 5 - 2) * .8;
+  ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(x + 5.5, my + 2); ctx.lineTo(x + 5.5, my - 1.5); ctx.lineTo(x + 7.5, my); ctx.lineTo(x + 9, my - 2.5); ctx.lineTo(x + 10.5, my); ctx.lineTo(x + 12.5, my - 1.5); ctx.lineTo(x + 12.5, my + 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd24a'; circ(x, top - 1, 1.6);
 }
 function drawGrave(g) {
   const a = g.t > 40 ? 1 - (g.t - 40) / 10 : 1;
@@ -1812,7 +1820,7 @@ function drawLight() {
     const fl = .9 + Math.sin(T * 11) * .05 + Math.sin(T * 17) * .05;
     add(V.cx, V.cy - 3, 85 * fl, 1, 1);
     for (const h of W.houses) if (h.built && W.people.some(p => p.home === h && p.inside)) add(h.x, h.y - 6, 34, .85, 1);
-    if (V.shrine && V.shrine.built) add(V.shrine.x, V.shrine.y - 30, 55, .9, 1);
+    if (V.shrine && V.shrine.built) add(V.shrine.x + 6, V.shrine.y - 30, 45, .9, 1);
     let fc = 0; for (let i = 0; i < W.n; i++) if (W.fire[i] > .2 && (fc++ % 2 === 0)) add(((i % W.GW) + .5) * TS, (((i / W.GW) | 0) + .5) * TS, 34 * W.fire[i] + 10, .8, 1);
     for (const t of W.trees) if (t.burning > 0) add(t.x, t.y - 10, 45, .9, 1);
     for (const h of W.houses) if (h.burning) add(h.x, h.y - 8, 55, .95, 1);
@@ -1872,7 +1880,7 @@ function drawUI() {
     const e = hoverE, s = toScreen(e.x, e.y - e.z - (e.age < 1 ? 13 : 18));
     const job = e.held ? '하늘을 나는 중' : e.daze > 0 ? '어질어질' : e.kneel > 0 ? '엎드린 중' : TASKNAME[e.task && e.task.type] || '멍때리는 중';
     const txt = `${e.name}${e.age < 1 ? ' (아기)' : ''} · ${job}`;
-    const sub = `배고픔 ${Math.round(e.hunger * 100)}% · ${e.love > e.fear ? '❤ 신을 사랑함' : e.fear > .4 ? '😨 신을 두려워함' : '🙂 그럭저럭'}`;
+    const sub = `배고픔 ${Math.round(e.hunger * 100)}% · ${e.love > e.fear ? '❤ 영주님을 따름' : e.fear > .4 ? '😨 영주님을 두려워함' : '🙂 그럭저럭'}`;
     ctx.font = `${fs}px Jua, sans-serif`; const w1 = Math.max(ctx.measureText(txt).width, ctx.measureText(sub).width * .9) + 18;
     ctx.fillStyle = 'rgba(32,24,20,.88)'; rr(s.x - w1 / 2, s.y - 48, w1, 38, 10); ctx.fill();
     ctx.fillStyle = '#ffe9b8'; ctx.fillText(txt, s.x, s.y - 37);
@@ -2037,8 +2045,8 @@ document.addEventListener('visibilitychange', () => { paused = document.hidden; 
 const TIPS = [
   '✋ 사람을 집어 들어 보세요. 휙 놓으면 던져져요.',
   '🌧️ 비를 내리면 나무와 곡식이 자라고, 불이 꺼져요.',
-  '🙏 신앙은 사람이 많을수록, 당신을 믿을수록 빨리 차요.',
-  '⚡ 사랑이든 두려움이든, 믿음은 믿음이에요.',
+  '👑 충성심은 사람이 많을수록, 영주님을 따를수록 빨리 차요.',
+  '⚡ 좋아서든 무서워서든, 충성은 충성이에요.',
   '🔍 숨겨진 발견이 12개 있어요. 탁자 위도 살펴보세요.',
   () => VW < 700 ? '🤏 두 손가락으로 확대할 수 있어요.' : '🖱️ 휠로 확대, 오른쪽 드래그로 이동해요. 사람에 마우스를 올려보세요.',
 ];
@@ -2063,16 +2071,16 @@ function godTitle() {
   const play = s.throws * 1.6 + s.offtable * 3 + s.coffee * 5;
   const pop = W.people.length;
   const total = kind + wrath + play;
-  if (total < 6) return ['낮잠 자는 신', '하늘은 대체로 조용했다. 사람들은 알아서 잘 살았다.'];
-  if (pop === 0) return wrath > kind ? ['멸망의 신', '탁자 위에는 아무도 남지 않았다.'] : ['운이 없던 신', '좋은 뜻이었다. 아마도.'];
-  if (kind > 0 && wrath > 0 && Math.min(kind, wrath) / Math.max(kind, wrath) > .7) return ['변덕스러운 신', '사람들은 하늘을 사랑했고, 동시에 무서워했다.'];
+  if (total < 6) return ['낮잠 자는 영주', '하늘은 대체로 조용했다. 사람들은 알아서 잘 살았다.'];
+  if (pop === 0) return wrath > kind ? ['폐허의 영주', '탁자 위에는 아무도 남지 않았다.'] : ['운이 없던 영주', '좋은 뜻이었다. 아마도.'];
+  if (kind > 0 && wrath > 0 && Math.min(kind, wrath) / Math.max(kind, wrath) > .7) return ['변덕쟁이 영주', '사람들은 영주님을 따랐고, 동시에 무서워했다.'];
   const m = Math.max(kind, wrath, play);
-  if (m === play) return s.coffee ? ['커피를 좋아하는 신', '컵 근처에는 아무도 가지 않는다.'] : s.offtable ? ['중력을 가르치는 신', '사람들은 탁자 끝을 두려워한다.'] : ['장난꾸러기 신', '사람들은 하늘을 볼 때 조금 긴장한다.'];
+  if (m === play) return s.coffee ? ['커피를 좋아하는 영주', '컵 근처에는 아무도 가지 않는다.'] : s.offtable ? ['중력을 가르치는 영주', '사람들은 탁자 끝을 두려워한다.'] : ['장난꾸러기 영주', '사람들은 하늘을 볼 때 조금 긴장한다.'];
   if (m === wrath) {
-    const a = [[s.bolts * 2, ['번개의 신', '사람들은 맑은 날에도 하늘을 살핀다.']], [s.meteors * 6, ['하늘을 떨어뜨리는 신', '불타는 돌은 전설이 되었다.']], [s.wolves * 2.5, ['늑대를 부리는 신', '밤마다 문을 꼭 잠근다.']], [s.kills * 1.5, ['무서운 신', '사람들은 무릎부터 꿇는다.']]];
+    const a = [[s.bolts * 2, ['번개 영주', '사람들은 맑은 날에도 하늘을 살핀다.']], [s.meteors * 6, ['하늘을 떨어뜨리는 영주', '불타는 돌은 전설이 되었다.']], [s.wolves * 2.5, ['늑대를 부리는 영주', '밤마다 문을 꼭 잠근다.']], [s.kills * 1.5, ['폭군', '사람들은 무릎부터 꿇는다.']]];
     return a.sort((x, y) => y[0] - x[0])[0][1];
   }
-  const a = [[s.rain * .5, ['단비의 신', '비가 오면 사람들은 하늘에 손을 흔든다.']], [s.blesses * 3, ['자비로운 신', '사람들은 아침마다 감사 인사를 한다.']], [s.seeds * .25, ['숲의 신', '마을은 나무 냄새가 난다.']], [s.sheep * .8, ['목자의 신', '양이 사람보다 많아졌다.']], [s.humans * 2.5, ['흙을 빚는 신', '사람들은 자기가 흙이었다는 걸 기억한다.']]];
+  const a = [[s.rain * .5, ['단비 영주', '비가 오면 사람들은 하늘에 손을 흔든다.']], [s.blesses * 3, ['자비로운 영주', '사람들은 아침마다 깃발에 인사를 한다.']], [s.seeds * .25, ['숲의 영주', '마을은 나무 냄새가 난다.']], [s.sheep * .8, ['양치기 영주', '양이 사람보다 많아졌다.']], [s.humans * 2.5, ['흙을 빚는 영주', '사람들은 자기가 흙이었다는 걸 기억한다.']]];
   return a.sort((x, y) => y[0] - x[0])[0][1];
 }
 function interview() {
@@ -2083,13 +2091,13 @@ function interview() {
   if (s.throws >= 3) opts.push('하늘에서 손이 내려와서 저를 집어 던졌어요. 근데 솔직히 좀 재밌었어요.');
   if (s.bolts >= 3) opts.push('번개 칠 때마다 무릎부터 꿇어요. 이제 습관이 됐어요.');
   if (s.meteors) opts.push('하늘이 무너져도 솟아날 구멍은… 운석이 만들어 주더라고요.');
-  if (s.blesses >= 2) opts.push('우리 신님은 좋은 분이에요. 아마도요.');
+  if (s.blesses >= 2) opts.push('우리 영주님은 좋은 분이에요. 아마도요.');
   if (s.rain > 15) opts.push('비가 오면 곡식이 쑥쑥 자라요. 하늘이 우리 편이에요.');
   if (s.wolves) opts.push('늑대는 왜 자꾸 하늘에서 떨어지는 거죠?');
   if (s.coffee) opts.push('검은 호수엔 절대 가까이 가지 마세요.');
   if (s.offtable) opts.push('탁자 끝에 가면 안 돼요. 거기서 돌아온 사람은 없어요.');
   if (s.seeds > 20) opts.push('자고 일어나면 나무가 생겨 있어요.');
-  if (!opts.length) opts.push('신이요? 그런 게 있긴 해요? 저흰 그냥 열심히 살았어요.');
+  if (!opts.length) opts.push('영주님이요? 그런 분이 있긴 해요? 저흰 그냥 열심히 살았어요.');
   return { name: p.name, age: p.age < 1 ? '아기' : '마을 사람', text: pick(opts) };
 }
 function endGame() {
@@ -2104,7 +2112,7 @@ function endGame() {
     <p class="kicker">${W.extended ? `벌써 ${mins}분째…` : '5분이 지났습니다'}</p>
     <p class="god-sub" style="margin:6px 0 0">${V.name}의 사람들은 당신을</p>
     <p class="god">「${title}」</p>
-    <p class="god-sub">이라 불렀다. ${sub}</p>
+    <p class="god-sub">${batchim(title) ? '이' : ''}라 불렀다. ${sub}</p>
     <div class="grid">
       <div><b>${W.people.length}</b><span>지금 인구</span></div>
       <div><b>${s.maxPop}</b><span>최대 인구</span></div>
@@ -2136,7 +2144,7 @@ function endGame() {
   $('#more').onclick = () => { $('#end').classList.add('hide'); W.limit = W.clock + GAME_LEN; W.extended++; ended = false; log(W.extended > 1 ? '…진짜 5분만 더.' : '5분만 더 지켜보기로 했다.', ''); };
   $('#again').onclick = () => { $('#end').classList.add('hide'); newGame(); startGame(); };
   $('#share').onclick = () => {
-    const t = `🏝️ 탁자위의 마을\n${V.name}의 사람들은 나를 「${title}」이라 불렀다.\n최대 인구 ${s.maxPop}명 · 아기 ${s.births}명 · 던진 횟수 ${s.throws}번 · 발견 ${nFound}/${DISC.length}\nhttps://5bunman.kr/table-village/`;
+    const t = `🏝️ 탁자위의 마을\n${V.name}의 사람들은 나를 「${title}」${batchim(title) ? '이' : ''}라 불렀다.\n최대 인구 ${s.maxPop}명 · 아기 ${s.births}명 · 던진 횟수 ${s.throws}번 · 발견 ${nFound}/${DISC.length}\nhttps://5bunman.kr/table-village/`;
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 복사했어요')).catch(() => toast('복사가 안 돼요 🥲'));
   };
 }
