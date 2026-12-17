@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소개 · 5분만</title>
+<meta name="description" content="5분만은 딱 5분 쉬어가기 좋은 쓸데없는 웹게임을 정성껏 만드는 곳입니다.">
+<link rel="canonical" href="https://5bunman.kr/about/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=0995cae7">
+<link rel="stylesheet" href="/doc.css?v=0d7faa6d">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/">← 5분만 홈으로</a></header>
+<main class="doc">
+  <h1>5분만 소개</h1>
+  <p class="doc-date">쓸데없어서 좋은 곳</p>
+  <div class="doc-card">
+    <h2>어떤 곳인가요</h2>
+    <p>5분만은 "딱 5분만 하려고 했는데"에서 시작한 작은 웹게임 놀이터입니다. 일하다가, 공부하다가, 버스를 기다리다가 잠깐 머리를 식히고 싶을 때 설치 없이 브라우저에서 바로 즐길 수 있는 짧은 게임을 만듭니다.</p>
+    <p>거창한 목표는 없습니다. 쓸모는 없지만 한 번쯤 웃게 되는 것, 누군가에게 공유하고 싶어지는 것을 정성껏 만드는 게 전부입니다. 모든 게임은 직접 기획하고 만들었습니다.</p>
+
+    <h2>지금 즐길 수 있는 게임</h2>
+    <ul class="game-list">
+      <li><a href="/dont-push/">누르지 마시오</a>: 이 버튼을 안 누르는 사람은 없었다. 누르지 말라는 버튼 앞에서 얼마나 참을 수 있는지 시험하는 게임입니다.</li>
+      <li><a href="/office-survival/">하겠습니다</a>: 퇴근 5분 전에 일이 들어왔다. 회사에서 한 번쯤 겪어본 상황을 버티는 직장 생존 게임입니다.</li>
+      <li><a href="/battledraw-2/">What If Wars</a>: 만약에 싸운다면 누가 이길까? 상상 속 대결을 직접 붙여 보는 게임입니다.</li>
+    </ul>
+    <p>새 게임은 계속 만들고 있습니다. 소식은 인스타그램과 유튜브에서 가장 먼저 전합니다.</p>
+
+    <h2>함께해요</h2>
+    <ul>
+      <li>인스타그램: <a href="https://www.instagram.com/5bunman.official/" target="_blank" rel="noopener">@5bunman.official</a></li>
+      <li>유튜브: <a href="https://www.youtube.com/@5%EB%B6%84%EB%A7%8C-hub" target="_blank" rel="noopener">5분만</a></li>
+      <li>메일: <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a> (문의, 제휴, 게임 아이디어 모두 환영해요)</li>
+    </ul>
+  </div>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

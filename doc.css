@@ -1,0 +1,26 @@
+/* 소개·개인정보처리방침 같은 글 페이지 공용 */
+.doc { max-width: 760px; padding-bottom: 40px; }
+.doc-top { max-width: 760px; margin: 0 auto; padding: 22px 20px 0; }
+.doc-home { font-weight: 700; color: var(--muted); }
+.doc-home:hover { color: var(--accent); }
+.doc h1 { font-size: 30px; margin: 28px 0 6px; }
+.doc .doc-date { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+.doc-card {
+  background: #fff; border: 2.5px solid var(--ink); border-radius: var(--radius);
+  box-shadow: 6px 6px 0 var(--ink); padding: 26px 28px;
+}
+.doc h2 { font-size: 19px; margin: 28px 0 8px; }
+.doc h2:first-child { margin-top: 0; }
+.doc p, .doc li { font-size: 16px; line-height: 1.75; }
+.doc p { margin: 0 0 10px; }
+.doc ul { margin: 0 0 10px; padding-left: 20px; }
+.doc a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.doc table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 15px; }
+.doc th, .doc td { border: 1.5px solid var(--ink); padding: 8px 10px; text-align: left; vertical-align: top; line-height: 1.6; }
+.doc th { background: #f4f2f7; white-space: nowrap; }
+.doc .game-list li { margin-bottom: 8px; }
+@media (max-width: 600px) {
+  .doc h1 { font-size: 26px; }
+  .doc-card { padding: 20px 18px; box-shadow: 4px 4px 0 var(--ink); border-width: 2px; }
+  .doc th, .doc td { font-size: 14px; padding: 7px 8px; }
+}
