@@ -225,6 +225,19 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 }
 .mail-btn:hover { transform: translateY(-2px) rotate(-1deg); background: var(--accent); }
 .mail-btn:active { transform: translateY(1px); }
+.sns { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+.sns-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-weight: 700; font-size: 15px; color: var(--ink); background: #fff;
+  border: 2px solid var(--ink); border-radius: 999px; padding: 8px 18px;
+  transition: transform .15s, background .15s, color .15s;
+}
+.sns-btn svg { width: 18px; height: 18px; flex: none; }
+.sns-btn:hover { transform: translateY(-2px) rotate(1deg); color: #fff; }
+.sns-ig:hover { background: #E1306C; border-color: #E1306C; }
+.sns-yt:hover { background: #FF0000; border-color: #FF0000; }
+.sns-yt:hover path { fill: #FF0000; }
+.sns-btn:active { transform: translateY(1px); }
 
 /* ── 바닥 ── */
 .foot { max-width: 1080px; margin: 72px auto 0; padding: 26px 20px 44px; border-top: 2.5px dashed var(--soft); }
