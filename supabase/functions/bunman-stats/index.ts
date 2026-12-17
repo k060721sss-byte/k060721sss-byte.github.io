@@ -131,7 +131,7 @@ async function stats(days: string) {
           dateRanges: [cur, prev],
           metrics: [
             { name: "activeUsers" }, { name: "newUsers" }, { name: "sessions" },
-            { name: "screenPageViews" }, { name: "averageSessionDuration" },
+            { name: "screenPageViews" }, { name: "userEngagementDuration" },
           ],
         },
         { // 날짜별 (오늘만 볼 땐 시간별)
@@ -147,11 +147,11 @@ async function stats(days: string) {
           metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }, { name: "userEngagementDuration" }],
           limit: 500,
         },
-        { // 어디서 왔나
+        { // 어디서 왔나 (다른 칸과 똑같이 '사람 수')
           dateRanges: [cur],
           dimensions: [{ name: "sessionSource" }],
-          metrics: [{ name: "sessions" }],
-          orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+          metrics: [{ name: "activeUsers" }],
+          orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
           limit: 8,
         },
         { // 기기
@@ -169,14 +169,38 @@ async function stats(days: string) {
   // 합계: dateRange 두 개면 행마다 dimension "dateRange"가 붙는다 (date_range_0 / date_range_1)
   const totRows = rows(tot);
   const pick = (name: string) => totRows.find((x) => x.d[0] === name)?.v ?? [0, 0, 0, 0, 0];
+  const series = rows(byDate);
+  let before = pick("date_range_1");
+
+  // 오늘: 구글 집계가 몇 시간 늦으므로, 반영된 마지막 시각까지만 어제와 비교 (어제 같은 시각까지)
+  let upto: number | null = null;
+  if (days === "1") {
+    const filled = series.filter((x) => x.v[0] > 0).map((x) => Number(x.d[0]));
+    upto = filled.length ? Math.max(...filled) : null;
+    if (upto === null) before = [0, 0, 0, 0, 0];
+    else {
+      const hours = Array.from({ length: upto + 1 }, (_, i) => String(i).padStart(2, "0"));
+      const y = await ga("runReport", {
+        dateRanges: [{ startDate: "yesterday", endDate: "yesterday" }],
+        dimensionFilter: { filter: { fieldName: "hour", inListFilter: { values: hours } } },
+        metrics: [
+          { name: "activeUsers" }, { name: "newUsers" }, { name: "sessions" },
+          { name: "screenPageViews" }, { name: "userEngagementDuration" },
+        ],
+      });
+      before = rows(y)[0]?.v ?? [0, 0, 0, 0, 0];
+    }
+  }
 
   return {
     days,
     at: new Date().toISOString(),
     live: rows(live)[0]?.v[0] ?? 0,
     now: pick("date_range_0"),
-    before: pick("date_range_1"),
-    series: rows(byDate).map((x) => [x.d[0], x.v[0], x.v[1]]),
+    before,
+    upto,
+    v: 2,
+    series: series.map((x) => [x.d[0], x.v[0], x.v[1]]),
     pages: rows(byPage).map((x) => [x.d[0], x.v[0], x.v[1], x.v[2]]),
     sources: rows(bySource).map((x) => [x.d[0], x.v[0]]),
     devices: rows(byDevice).map((x) => [x.d[0], x.v[0]]),

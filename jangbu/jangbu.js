@@ -64,7 +64,7 @@ function renderLive(d) {
   $("nowN").textContent = fmt(d.live);
   $("liveN").textContent = fmt(d.live);
   const t = new Date(d.at);
-  $("nowHint").textContent = `최근 30분 · ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")} 기준`;
+  $("nowHint").textContent = `실시간 · ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")} 기준`;
   // 1분 단위 (minutesAgo 29 → 0)
   const m = new Map(d.minutes.map(([k, v]) => [k, v]));
   const arr = [];
@@ -87,10 +87,12 @@ function renderLive(d) {
   }
   const list = [...sum.entries()].map(([name, value]) => ({ name, value }));
   bars($("nowGames"), list, (r) => `${fmt(r.value)}명`);
+  if (list.length) $("nowGames").insertAdjacentHTML("beforeend", `<p class="note">여러 곳 본 사람은 곳마다 세서 합이 더 클 수 있어요</p>`);
   if (!list.length) $("nowGames").innerHTML = `<div class="empty">지금은 다들 일하는 중</div>`;
 }
 // 페이지 제목 → 게임 이름 ("누르지 마시오 · 5분만" → 누르지 마시오)
 function screenToGame(title) {
+  if (!title || title === "(other)" || title === "(not set)") return "그 외";
   if (/^5분만\s*·/.test(title)) return "메인";
   const hit = PLACES.find((p) => p.name !== "메인" && title.includes(p.name));
   return hit ? hit.name : title.replace(/\s*·\s*5분만$/, "") || "그 외";
@@ -142,21 +144,24 @@ function lockUp(msg) {
 
 // ── 그리기 ──
 const LABEL = { "1": "오늘", "7": "최근 7일", "28": "최근 28일", "90": "최근 90일" };
-const PREV = { "1": "어제", "7": "그 전 7일", "28": "그 전 28일", "90": "그 전 90일" };
+const PREV = { "1": "어제 같은 시각", "7": "그 전 7일", "28": "그 전 28일", "90": "그 전 90일" };
 
 let lastData = null;
 function render(d) {
   lastData = d;
-  $("liveN").textContent = fmt(d.live);
   const [users, newUsers, sessions, views] = d.now;
   $("sub").textContent = users
     ? `${LABEL[d.days]} 동안 ${fmt(users)}명이 일 안 하고 여기 있었습니다.`
     : `${LABEL[d.days]} 동안 아무도 안 왔습니다. 다들 일하나 봐요.`;
+  // 기준 안내: 아래 칸들은 구글 정리본(몇 시간 늦음), 위 '지금 이 순간'만 실시간
+  $("basis").textContent = d.days === "1"
+    ? (d.upto != null ? `오늘 ${d.upto + 1}시까지 반영됨 · 구글이 2~4시간 늦게 정리해요` : "오늘 것은 아직 구글이 정리 중이에요 (2~4시간 늦음)")
+    : "오늘 것은 2~4시간 늦게 채워져요";
 
   tiles(d);
   series(d);
   bars($("games"), games(d.pages), (r) => `${fmt(r.users)}명<i>${dur(r.users ? r.time / r.users : 0)}</i>`, "games");
-  bars($("sources"), d.sources.map(([k, v]) => ({ name: sourceName(k), value: v })), (r) => `${fmt(r.value)}회`);
+  bars($("sources"), d.sources.map(([k, v]) => ({ name: sourceName(k), value: v })), (r) => `${fmt(r.value)}명`);
   bars($("devices"), d.devices.map(([k, v]) => ({ name: DEVICE[k] || k, value: v })), (r) => `${fmt(r.value)}명`);
 
   const t = new Date(d.at);
@@ -175,10 +180,12 @@ function tiles(d) {
     { k: "방문자", i: 0 },
     { k: "새로 온 사람", i: 1 },
     { k: "페이지 본 횟수", i: 3 },
-    { k: "한 번 올 때 머문 시간", i: 4, time: true },
+    { k: "1인당 머문 시간", i: 4, time: true },
   ];
   $("tiles").innerHTML = T.map(({ k, i, time }) => {
-    const now = d.now[i], before = d.before[i];
+    // 머문 시간 = 실제로 화면을 보고 있던 시간 합 ÷ 사람 수 (게임별 칸과 같은 계산)
+    const per = (a) => (time ? (a[0] ? a[4] / a[0] : 0) : a[i]);
+    const now = per(d.now), before = per(d.before);
     let delta = "";
     if (before > 0) {
       const p = Math.round(((now - before) / before) * 100);
@@ -296,6 +303,7 @@ function games(pages) {
     sum.set(name, s);
   }
   return [...sum.values()]
+    .filter((s) => s.users > 0)
     .map((s) => ({ ...s, value: s.users }))
     .sort((a, b) => (a.name === "그 외") - (b.name === "그 외") || b.value - a.value);
 }
@@ -303,7 +311,7 @@ function games(pages) {
 const DEVICE = { mobile: "📱 폰", desktop: "💻 컴퓨터", tablet: "📟 태블릿", "smart tv": "📺 TV" };
 const SOURCE = {
   "(direct)": "주소 직접 입력", google: "구글", naver: "네이버", "m.search.naver.com": "네이버", "search.naver.com": "네이버",
-  "l.instagram.com": "인스타그램", instagram: "인스타그램", "instagram.com": "인스타그램",
+  "l.instagram.com": "인스타그램", ig: "인스타그램", instagram: "인스타그램", "instagram.com": "인스타그램",
   youtube: "유튜브", "youtube.com": "유튜브", "m.youtube.com": "유튜브", daum: "다음", bing: "빙",
   "t.co": "X(트위터)", "kakaotalk": "카카오톡", "5bunman.kr": "5분만 안에서",
 };
@@ -347,8 +355,8 @@ function demoData(ds) {
   const users = series.reduce((a, s) => a + s[1], 0) * (ds === "1" ? 1 : 0.8);
   return new Promise((ok) => setTimeout(() => ok({
     days: ds, at: new Date().toISOString(), live: 3 + Math.round(rnd() * 9),
-    now: [users, users * 0.7, users * 1.3, users * 3.1, 154],
-    before: [users * 0.82, users * 0.6, users * 1.1, users * 3.4, 171],
+    now: [users, users * 0.7, users * 1.3, users * 3.1, users * 154],
+    before: [users * 0.82, users * 0.6, users * 1.1, users * 3.4, users * 0.82 * 171], upto: ds === "1" ? n - 1 : null,
     series,
     pages: [["/", users * 0.6, users, users * 40], ["/dont-push/", users * 0.45, users * 1.2, users * 95],
       ["/balloon-push/", users * 0.3, users * 0.5, users * 70], ["/office-survival/", users * 0.2, users * 0.3, users * 30],

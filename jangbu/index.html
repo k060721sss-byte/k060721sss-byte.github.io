@@ -55,10 +55,10 @@
   </div>
 
   <section class="card now">
-    <div class="card-h"><h2>지금 이 순간 <span class="dot"></span></h2><span class="hint" id="nowHint">최근 30분 · 30초마다 새로고침</span></div>
+    <div class="card-h"><h2>지금 이 순간 <span class="dot"></span></h2><span class="hint" id="nowHint">실시간</span></div>
     <div class="now-grid">
       <div>
-        <div class="now-big"><b id="nowN">–</b>명 딴짓 중</div>
+        <div class="now-big"><b id="nowN">–</b>명 딴짓 중 <small>최근 30분</small></div>
         <div class="mini" id="minutes"></div>
         <div class="mini-axis"><span>30분 전</span><span>지금</span></div>
       </div>
@@ -66,25 +66,27 @@
     </div>
   </section>
 
+  <p class="basis"><b>여기부터 구글 정리본</b> <span id="basis"></span></p>
   <section class="tiles" id="tiles"></section>
 
   <section class="card">
-    <div class="card-h"><h2 id="seriesTitle">날마다 몇 명?</h2><span class="hint">막대에 손 올리면 숫자</span></div>
+    <div class="card-h"><h2 id="seriesTitle">날마다 몇 명?</h2><span class="hint">들어온 사람</span></div>
     <div class="chart" id="chart"></div>
   </section>
 
   <section class="card">
-    <div class="card-h"><h2>어느 게임에서 놀았나</h2><span class="hint">방문자 · 1인당 머문 시간</span></div>
+    <div class="card-h"><h2>어느 게임에서 놀았나</h2><span class="hint">사람 · 1인당 머문 시간</span></div>
     <div class="bars" id="games"></div>
+    <p class="note">여러 곳 간 사람은 곳마다 세서 합이 방문자보다 클 수 있어요</p>
   </section>
 
   <div class="two">
     <section class="card">
-      <div class="card-h"><h2>어디서 왔나</h2><span class="hint">방문 수</span></div>
+      <div class="card-h"><h2>어디서 왔나</h2><span class="hint">사람</span></div>
       <div class="bars" id="sources"></div>
     </section>
     <section class="card">
-      <div class="card-h"><h2>뭘로 들어왔나</h2><span class="hint">방문자</span></div>
+      <div class="card-h"><h2>뭘로 들어왔나</h2><span class="hint">사람</span></div>
       <div class="bars" id="devices"></div>
     </section>
   </div>
