@@ -44,7 +44,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lang-sw { display: inline-flex; background: #f3f2f5; border-radius: 999px; padding: 3px; gap: 2px; }
 .lang-sw button {
   font-family: var(--fun); font-size: 14px; line-height: 1; color: var(--muted);
-  padding: 7px 13px; border-radius: 999px; white-space: nowrap; transition: background .15s, color .15s;
+  padding: 7px 14px; border-radius: 999px; white-space: nowrap; letter-spacing: .04em; transition: background .15s, color .15s;
 }
 .lang-sw button:hover { color: var(--ink); }
 .lang-sw button[aria-pressed="true"] { background: var(--ink); color: #fff; cursor: default; }
