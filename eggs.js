@@ -18,7 +18,7 @@
   /* ── 말풍선 ── */
   let talkTimer;
   function say(text, ms = 2300) {
-    talk.textContent = text;
+    talk.textContent = tr(text);
     talk.classList.add("show");
     clearTimeout(talkTimer);
     talkTimer = setTimeout(() => talk.classList.remove("show"), ms);
@@ -34,7 +34,7 @@
   toast.className = "toast"; fx.appendChild(toast);
   let toastTimer;
   function showToast(text, ms = 2800) {
-    toast.textContent = text; toast.classList.add("show");
+    toast.textContent = tr(text); toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
   }
@@ -109,7 +109,7 @@
     ltrs.forEach((l, i) => setTimeout(() => replay(l, "boing", 600), i * 90));
     const msg = SECRET[secretIdx++ % SECRET.length];
     hint.classList.remove("gone");
-    hint.textContent = msg; hint.classList.add("secret");
+    hint.textContent = tr(msg); hint.classList.add("secret");
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { hint.classList.remove("secret"); hint.textContent = hintBase; }, 3200);
     if (clicks === 20) showToast("🏅 로고를 20번 눌렀어요. 정성이 대단합니다");
@@ -120,7 +120,7 @@
   store.set("visits", visits);
   setTimeout(() => {
     if (caught) return;
-    if (visits >= 10) say(`${visits}번째 방문. 중독 의심`, 3000);
+    if (visits >= 10) say(tr("{n}번째 방문. 중독 의심").replace("{n}", visits), 3000);
     else if (visits > 1) say(rand(["또 왔네요? 쉿", "오늘도 미루러 왔군요", "일은요? 아 몰라요"]), 2600);
     else say(rand(["딱 5분만이에요. 진짜로요", "할 일은 잠깐 넣어두세요", "어서 와요, 쉿"]), 2600);
   }, 1200);
@@ -140,16 +140,16 @@
   }, 1000);
 
   /* ── 8. 탭을 떠나면 ── */
-  const baseTitle = document.title;
+  const baseTitle = () => tr("5분만 · 쓸데없어서 좋은 곳");
   let titleTimer;
   document.addEventListener("visibilitychange", () => {
     clearTimeout(titleTimer);
     if (document.hidden) {
-      document.title = "⏰ 5분 안 됐는데요…?";
+      document.title = tr("⏰ 5분 안 됐는데요…?");
     } else {
-      document.title = "⏰ 돌아왔다!";
+      document.title = tr("⏰ 돌아왔다!");
       say("일하러 간 줄 알았잖아요", 2200);
-      titleTimer = setTimeout(() => (document.title = baseTitle), 2000);
+      titleTimer = setTimeout(() => (document.title = baseTitle()), 2000);
     }
   });
 
@@ -168,7 +168,7 @@
   let soonIdx = 0;
   const soon = $("soon");
   soon.addEventListener("click", () => {
-    showToast("🔬 " + SOON[Math.min(soonIdx++, SOON.length - 1)], 2000);
+    showToast("🔬 " + tr(SOON[Math.min(soonIdx++, SOON.length - 1)]), 2000);
     replay(soon, "peek", 1000);
   });
 

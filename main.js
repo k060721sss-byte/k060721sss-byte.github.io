@@ -21,13 +21,33 @@
         <span class="dur" aria-hidden="true">5:00</span>
       </div>
       <div class="info">
-        <h3>${esc(g.title)}</h3>
-        <div class="meta"><span class="no">${no}</span><p>${esc(g.desc)}</p></div>
+        <h3 data-g="title">${esc(g.title)}</h3>
+        <div class="meta"><span class="no">${no}</span><p data-g="desc">${esc(g.desc)}</p></div>
       </div>
     </a>`;
   }).join("");
 
-  document.getElementById("count").textContent = `${SHOWN.length}개`;
+  /* 언어 바꾸기: 화면의 글자만 갈아 끼운다 (카드 요소는 그대로 두어 다른 효과가 안 풀린다) */
+  const KO_TITLE = document.title;
+  const KO_DESC = document.querySelector('meta[name="description"]').content;
+  const texts = [...document.querySelectorAll("[data-t]")].map((el) => [el, el.textContent]);
+  const cardEls = [...grid.querySelectorAll(".card")];
+  function paint() {
+    const en = LANG === "en";
+    texts.forEach(([el, ko]) => { el.textContent = tr(ko); });
+    cardEls.forEach((c, i) => {
+      const g = SHOWN[i], t = (en && g.en) || g;
+      c.querySelector('[data-g="title"]').textContent = t.title;
+      c.querySelector('[data-g="desc"]').textContent = t.desc;
+    });
+    document.getElementById("count").textContent = tr("{n}개").replace("{n}", SHOWN.length);
+    document.title = tr(KO_TITLE);
+    document.querySelector('meta[name="description"]').content = tr(KO_DESC);
+    document.querySelectorAll(".lang-sw button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  }
+  document.querySelectorAll(".lang-sw button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+  document.addEventListener("langchange", paint);
+  paint();
 
   /* 미리보기 영상: 마우스를 올릴 때만 재생 (터치 기기는 썸네일만 보여준다) */
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
