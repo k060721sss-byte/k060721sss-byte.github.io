@@ -39,6 +39,8 @@
       const g = SHOWN[i], t = (en && g.en) || g;
       c.querySelector('[data-g="title"]').textContent = t.title;
       c.querySelector('[data-g="desc"]').textContent = t.desc;
+      const img = c.querySelector("img.shot");
+      if (img && g.thumb) img.src = t.thumb || g.thumb;
     });
     document.getElementById("count").textContent = tr("{n}개").replace("{n}", SHOWN.length);
     document.title = tr(KO_TITLE);
