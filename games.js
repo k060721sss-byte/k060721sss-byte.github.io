@@ -5,11 +5,13 @@
 // hook: (선택) 그림에 카피가 없을 때만 위에 얹는 한 줄
 // hidden: true면 메인 화면에서 숨김 (다시 공개하려면 이 줄을 지우고 sitemap.xml에 주소 추가)
 // emoji·color: thumb가 없을 때 쓰는 대체 그림
+// en: 영어 화면용 { title, desc, tag } (없으면 한국어가 그대로 나온다)
 const GAMES = [
   {
     title: "누르지 마시오",
     desc: "이 버튼을 안 누르는 사람은 없었다.",
     url: "/dont-push/",
+    en: { title: "Do Not Push", desc: "Nobody has ever managed not to press this button.", tag: "Don't push" },
     thumb: "assets/dont-push.jpg?v=3",
     emoji: "🔴",
     color: "#FFE3E0",
@@ -21,6 +23,7 @@ const GAMES = [
     title: "풍선 한 번 더",
     desc: "딱 한 번만 더 불었을 뿐인데.",
     url: "/balloon-push/",
+    en: { title: "One More Puff", desc: "I only blew it up one more time.", tag: "Timing" },
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
     color: "#E0F0FF",
@@ -31,6 +34,7 @@ const GAMES = [
     title: "하겠습니다",
     desc: "퇴근 5분 전에 일이 들어왔다.",
     url: "/office-survival/",
+    en: { title: "I'll Do It", desc: "Five minutes before clocking out, more work came in.", tag: "Office" },
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
     color: "#E8E6F5",
@@ -41,6 +45,7 @@ const GAMES = [
     title: "What If Wars",
     desc: "만약에 싸운다면 누가 이길까?",
     url: "/battledraw-2/",
+    en: { title: "What If Wars", desc: "What if they fought? Who would win?", tag: "What if wars" },
     thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
     color: "#FFE9D6",
