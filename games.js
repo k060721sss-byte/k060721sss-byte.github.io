@@ -34,7 +34,7 @@ const GAMES = [
     title: "하겠습니다",
     desc: "퇴근 5분 전에 일이 들어왔다.",
     url: "/office-survival/",
-    en: { title: "I'll Do It", desc: "Five minutes before clocking out, more work came in.", tag: "Office", thumb: "assets/office-survival.en.jpg?v=1" },
+    en: { title: "I'll Do It", desc: "Five minutes before clocking out, more work came in.", tag: "Office", thumb: "assets/office-survival.en.jpg?v=2" },
     thumb: "assets/office-survival.jpg?v=3",
     emoji: "🙅",
     color: "#E8E6F5",
