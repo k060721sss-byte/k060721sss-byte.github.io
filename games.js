@@ -51,15 +51,4 @@ const GAMES = [
     tag: "What if wars",
     isNew: true,
   },
-  {
-    title: "그린 대로 굴러감",
-    desc: "대충 그렸는데 진짜로 굴러간다.",
-    url: "/draw-roll/",
-    en: { title: "Rolls As Drawn", desc: "A sloppy doodle that actually drives.", tag: "Drawing", thumb: "assets/draw-roll.en.jpg?v=1" },
-    thumb: "assets/draw-roll.jpg?v=1",
-    emoji: "✏️",
-    color: "#DDF3FF",
-    tag: "그리기",
-    isNew: true,
-  },
 ];
