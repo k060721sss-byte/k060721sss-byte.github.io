@@ -5,7 +5,7 @@ window.Art = (function () {
   const LOOK = {
     start: ["#8fd6ff", "#74cc78"], home: ["#ffb48a", "#74cc78"],
     alley: ["#8fd6ff", "#74cc78"], bumps: ["#a5defa", "#8d8a99"], climb: ["#86d3f2", "#5dbb72"],
-    gravel: ["#ffe2a6", "#c9a36b"], stairs: ["#cfd4ff", "#a7a3bd"], ice: ["#dcf4ff", "#a9e4f7"],
+    tunnel: ["#ffe2a6", "#c9a36b"], stairs: ["#cfd4ff", "#a7a3bd"], ice: ["#dcf4ff", "#a9e4f7"],
     walls: ["#ffd3a8", "#e58f4e"], pits: ["#ffc9b8", "#a86b4c"], bridge: ["#a8ead0", "#4fa57a"], mountain: ["#c3b3ff", "#7a68c4"],
   };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -114,10 +114,25 @@ window.Art = (function () {
     }
     g.save(); g.translate(w / 2, h / 2); g.scale(z, -z); g.translate(-cam.x, -cam.y);
     for (let x = Math.ceil(L / 9) * 9; x < R + 2; x += 9) { if (x > -9 && x < 9) continue; // 그리는 칸 자리는 비운다
-      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
+      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls", "tunnel"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
     zs.forEach((q) => { const x = q.x + (q.x ? 3 : 9); if (q.key !== "start" && q.key !== "home" && x > L - 3 && x < R + 3) sign(g, x, Sim.heightAt(course, x), opt.zoneName(q.key)); });
     if (C.GOAL + 14 > L && C.GOAL < R) house(g, C.GOAL + 6, course.homeY);
     if (opt.best && opt.best < C.GOAL && opt.best > L - 4 && opt.best < R) flag(g, opt.best, Sim.heightAt(course, opt.best), opt.bestText);
+    const things = (roof) => { if (run) for (const t of run.things) {
+      if ((t.t === "roof") !== roof) continue;
+      const p = t.b.getPosition(); if (p.x < L - t.s || p.x > R + t.s) continue;
+      at(g, p.x, p.y, t.b.getAngle(), () => {
+        g.strokeStyle = INK; g.lineWidth = 0.09; g.beginPath();
+        if (t.t === "roof") { // 천장: 기둥은 뒤에, 아랫면엔 경고 줄무늬
+          g.fillStyle = "#a9845a"; for (const x of [-t.s + 0.5, t.s - 0.5]) { g.beginPath(); g.rect(x - 0.25, -5, 0.5, 5); g.fill(); g.stroke(); }
+          g.fillStyle = "#c9a36b"; g.beginPath(); g.rect(-t.s, -0.6, t.s * 2, 1.2); g.fill(); g.stroke();
+          for (let x = -t.s, i = 0; x < t.s - 0.01; x += 0.5, i++) { g.fillStyle = i % 2 ? INK : "#ffe066"; g.fillRect(x, -0.6, Math.min(0.5, t.s - x), 0.28); }
+          g.beginPath(); g.rect(-t.s, -0.6, t.s * 2, 1.2); g.stroke();
+        } else if (t.t === "box") { g.fillStyle = "#e8b06a"; g.rect(-t.s + 0.04, -t.s + 0.04, t.s * 2 - 0.08, t.s * 2 - 0.08); g.fill(); g.stroke(); g.fillStyle = "#fff1c9"; g.fillRect(-0.1, -t.s + 0.08, 0.2, t.s * 2 - 0.16); }
+        else { g.fillStyle = "#c98d4f"; g.rect(-t.s, -0.09, t.s * 2, 0.18); g.fill(); g.stroke(); }
+      });
+    } };
+    things(true);
     // 땅
     zs.forEach((q, k) => {
       const e = zs[k + 1] ? zs[k + 1].x : 1e4; if (e < L || q.x > R) return;
@@ -126,14 +141,7 @@ window.Art = (function () {
     const pts = course.pts; g.beginPath(); let on = false;
     for (let k = 0; k < pts.length; k++) { if ((pts[k + 1] || pts[k])[0] < L || (pts[k - 1] || pts[k])[0] > R) continue; g[on ? "lineTo" : "moveTo"](pts[k][0], pts[k][1]); on = true; }
     g.lineJoin = g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 0.16; g.stroke();
-    if (run) for (const t of run.things) {
-      const p = t.b.getPosition(); if (p.x < L || p.x > R) continue;
-      at(g, p.x, p.y, t.b.getAngle(), () => {
-        g.strokeStyle = INK; g.lineWidth = 0.09; g.beginPath();
-        if (t.t === "box") { g.fillStyle = "#e8b06a"; g.rect(-t.s + 0.04, -t.s + 0.04, t.s * 2 - 0.08, t.s * 2 - 0.08); g.fill(); g.stroke(); g.fillStyle = "#fff1c9"; g.fillRect(-0.1, -t.s + 0.08, 0.2, t.s * 2 - 0.16); }
-        else { g.fillStyle = "#c98d4f"; g.rect(-t.s, -0.09, t.s * 2, 0.18); g.fill(); g.stroke(); }
-      });
-    }
+    things(false);
     if (opt.world) opt.world(g);
     g.restore();
   }

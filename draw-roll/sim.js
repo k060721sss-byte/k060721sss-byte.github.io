@@ -34,51 +34,54 @@
     };
   }
   const smooth = (t) => t * t * (3 - 2 * t);
-  // 구간 하나 = (r, add, thing) => 끝 높이. add(x, y)는 구간 안 좌표 (x 0~50)
+  // 구간 하나 = (r, add, thing, d). add(x, y)는 구간 안 좌표 (x 0~50), d는 험한 정도 (집에 가까울수록 0.25 → 1)
+  // 구간마다 유리한 차가 다르다: 턱·계단·구덩이는 큰 바퀴, 굴다리는 낮은 차, 오르막은 가벼운 차
   const ZONES = {
     alley(r, add) { // 동네 골목: 살짝 내리막으로 시작
       for (let x = 1; x <= 50; x++) add(x, -x * 0.05 + (x > 6 ? Math.sin(x * 0.55) * 0.14 : 0));
     },
-    bumps(r, add) { // 과속방지턱
+    bumps(r, add, thing, d) { // 과속방지턱
       for (let x = 4; x < 47; ) {
-        const h = 0.22 + r() * 0.3, w = 1.5 + r() * 0.8;
+        const h = 0.25 + r() * 0.25 + d * 0.4, w = 1.6 + r() * 0.8;
         for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * Math.sin((Math.PI * i) / 6));
         x += w + 2.2 + r() * 2.2;
       }
       add(50, 0);
     },
-    climb(r, add) { // 오르막
-      const h = 9 + r() * 2;
+    climb(r, add, thing, d) { // 오르막
+      const h = 10 + r() * 2 + d * 5;
       for (let x = 1; x <= 50; x++) add(x, h * smooth(x / 50) + Math.sin(x * 1.1) * 0.08);
     },
-    stairs(r, add) { // 계단: 올라갔다 내려온다
-      const n = 9, h = 0.3 + r() * 0.06; let x = 5, y = 0;
+    stairs(r, add, thing, d) { // 계단: 올라갔다 내려온다
+      const n = 9, h = 0.3 + r() * 0.05 + d * 0.28; let x = 5, y = 0;
       add(x, 0);
       for (let i = 0; i < n; i++) { y += h; add(x, y); x += 1.7; add(x, y); }
       x += 3; add(x, y);
       for (let i = 0; i < n; i++) { y -= h; add(x, y); x += 1.3; add(x, y); }
       add(50, 0);
     },
-    ice(r, add) { // 빙판
-      for (let x = 1; x <= 50; x++) add(x, 1.5 * Math.sin((x / 50) * Math.PI * 2) * 0.9 - x * 0.01);
+    ice(r, add, thing, d) { // 빙판: 내려간 힘으로 올라와야 한다
+      const h = 1.6 + d * 1.6;
+      for (let x = 1; x <= 50; x++) add(x, -h * Math.sin((x / 50) * Math.PI) ** 2 - h * 0.35 * Math.sin((x / 50) * Math.PI * 4) - x * 0.01);
     },
-    gravel(r, add) { // 자갈밭
+    tunnel(r, add, thing, d) { // 굴다리: 바닥은 자갈, 천장은 낮다
       let x = 1.5;
-      while (x < 48) { add(x, r() * 0.34); x += 0.55 + r() * 0.75; }
+      while (x < 48) { add(x, r() * (0.3 + d * 0.25)); x += 0.6 + r() * 0.75; }
       add(50, 0);
+      thing({ t: "roof", x: 12, y: 3.05 - d * 0.25, w: 12 }); thing({ t: "roof", x: 32, y: 2.9 - d * 0.25, w: 10 });
     },
-    walls(r, add, thing) { // 누가 쌓아 둔 상자
+    walls(r, add, thing, d) { // 누가 쌓아 둔 상자
       add(50, 0);
       [12, 25, 38].forEach((x, k) => {
         for (let i = 0; i < 3 + k; i++) thing({ t: "box", x: x + (r() - 0.5) * 0.15, y: 0.42 + i * 0.82, s: 0.4 });
       });
     },
-    pits(r, add) { // 구덩이
+    pits(r, add, thing, d) { // 구덩이: 바퀴가 작으면 빠지고, 차가 짧으면 통째로 들어간다
       let x = 6;
-      while (x < 44) {
-        const w = 2 + r() * 1.5, d = 0.65 + r() * 0.4;
-        add(x, 0); add(x + w * 0.35, -d); add(x + w * 0.7, -d); add(x + w * 1.05, 0);
-        x += w + 4 + r() * 2.5;
+      while (x < 43) {
+        const w = 2 + r() * 1.2 + d * 1, h = 0.6 + r() * 0.3 + d * 0.45;
+        add(x, 0); add(x + w * 0.3, -h); add(x + w * 0.7, -h); add(x + w, 0);
+        x += w + 3.6 + r() * 2.5;
       }
       add(50, 0);
     },
@@ -86,13 +89,13 @@
       add(16, 0); add(16.2, -4.5); add(33.8, -4.5); add(34, 0); add(50, 0);
       thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
     },
-    mountain(r, add) { // 마지막 산
-      for (let x = 1; x <= 36; x++) add(x, 14 * smooth(x / 36) + Math.sin(x * 1.7) * 0.14);
-      for (let x = 37; x <= 50; x++) add(x, 14 - 1.6 * smooth((x - 36) / 14));
+    mountain(r, add, thing, d) { // 마지막 산
+      for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + Math.sin(x * 1.7) * 0.2);
+      for (let x = 37; x <= 50; x++) add(x, 18.5 - 1.6 * smooth((x - 36) / 14));
     },
   };
   const FRICTION = { ice: 0.16 };
-  const ORDER = ["alley", "bumps", "climb", "gravel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
+  const ORDER = ["alley", "bumps", "climb", "tunnel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
 
   // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 순서와 모양이 바뀐다)
   function makeCourse(day) {
@@ -113,7 +116,7 @@
         const p = [q(x0 + x), q(y0 + y)], l = list[list.length - 1];
         if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.02) list.push(p);
       };
-      ZONES[key](r, add, (t) => things.push({ ...t, x: q(x0 + t.x), y: q(y0 + t.y) }));
+      ZONES[key](r, add, (t) => things.push({ ...t, x: q(x0 + t.x), y: q(y0 + t.y) }), 0.25 + k / 12);
       zones.push({ key, x: x0, pts: list, fr: FRICTION[key] || 0.9 });
       y0 = list[list.length - 1][1];
       pts.push(...list.slice(1));
@@ -202,7 +205,7 @@
 
   // ── 저장 코드 (주소에 넣는 짧은 글자) ──
   function encode(car, day, kicks) {
-    const b = [1, (day >>> 24) & 255, (day >>> 16) & 255, (day >>> 8) & 255, day & 255, car.rider[0], car.rider[1], (kicks || []).length];
+    const b = [2, (day >>> 24) & 255, (day >>> 16) & 255, (day >>> 8) & 255, day & 255, car.rider[0], car.rider[1], (kicks || []).length];
     for (const k of kicks || []) b.push(k >> 8, k & 255);
     b.push(car.strokes.length);
     for (const s of car.strokes) { const n = s.p.length / 2; b.push((s.w ? 128 : 0) | (n >> 8), n & 255, ...s.p); }
@@ -213,7 +216,7 @@
       if (!/^[\w-]{8,6000}$/.test(code)) return null;
       const b = [...atob(code.replace(/-/g, "+").replace(/_/g, "/"))].map((c) => c.charCodeAt(0));
       let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
-      if (u8() !== 1) return null;
+      const ver = u8(); if (ver !== 1 && ver !== 2) return null; // 1 = 길이 쉬웠던 때의 코드. 그림은 그대로 읽는다
       const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
       if (day && (day < 20200101 || day > 20991231)) return null;
       const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
@@ -248,7 +251,10 @@
       });
       this.things = [];
       for (const t of course.things) {
-        if (t.t === "box") {
+        if (t.t === "roof") {
+          const b = w.createBody(V(t.x + t.w / 2, t.y + 0.6));
+          b.createFixture(new pl.Box(t.w / 2, 0.6), { friction: 0.2, filterCategoryBits: BIT.land }); this.things.push({ b, t: "roof", s: t.w / 2 });
+        } else if (t.t === "box") {
           const b = w.createDynamicBody(V(t.x, t.y));
           b.createFixture(new pl.Box(t.s, t.s), { density: 0.9, friction: 0.5, filterCategoryBits: BIT.thing });
           b.setAwake(false); this.things.push({ b, t: "box", s: t.s });
