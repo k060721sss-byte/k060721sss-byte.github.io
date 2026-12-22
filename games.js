@@ -61,5 +61,6 @@ const GAMES = [
     color: "#DDF3FF",
     tag: "그리기",
     isNew: true,
+    hidden: true, // 직접 해 보는 중. 공개할 때 이 줄을 지우고 sitemap.xml·about에 추가, draw-roll/index.html의 noindex도 지울 것
   },
 ];
