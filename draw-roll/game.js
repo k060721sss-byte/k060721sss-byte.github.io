@@ -4,10 +4,10 @@
   const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const f = (s, o) => t(s).replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
-  const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", gravel: "자갈밭", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산" };
+  const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산" };
   const FAIL = {
     alley: "동네를 못 벗어났습니다.", bumps: "과속도 안 했는데 방지턱에 졌습니다.", climb: "오르막은 그림보다 가팔랐습니다.",
-    gravel: "자갈 하나하나가 진심이었습니다.", stairs: "계단은 원래 걸어가는 곳입니다.", ice: "움직이긴 했는데 앞으로는 아니었습니다.",
+    tunnel: "높이 제한 표지판은 장식이 아니었습니다.", stairs: "계단은 원래 걸어가는 곳입니다.", ice: "움직이긴 했는데 앞으로는 아니었습니다.",
     walls: "택배 상자에 막혔습니다. 남의 것입니다.", pits: "구덩이가 마음에 드셨나 봅니다.", bridge: "다리는 멀쩡했습니다. 차가 문제였습니다.", mountain: "집이 보이는 곳에서 멈췄습니다.",
   };
   // 면허증: [이름, 조건, 판정(run, 정보)]
@@ -32,6 +32,7 @@
   const KEY = "5bunman.drawroll";
   let store = { best: {}, dex: [], mute: false, car: null };
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") store = Object.assign(store, v); } catch (e) {}
+  if (store.v !== 2) { store.v = 2; store.best = {}; } // 길이 험해지기 전 기록은 비교가 안 돼서 지운다
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
   const today = () => +new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
   const better = (a, b) => !b || (a.time && b.time ? a.time < b.time : a.time ? true : b.time ? false : a.m > b.m);
