@@ -51,4 +51,16 @@ const GAMES = [
     tag: "What if wars",
     isNew: true,
   },
+  {
+    title: "그린 대로 굴러감",
+    desc: "대충 그렸는데 진짜로 굴러간다.",
+    url: "/draw-roll/",
+    en: { title: "Rolls As Drawn", desc: "A sloppy doodle that actually drives.", tag: "Drawing", thumb: "assets/draw-roll.en.jpg?v=1" },
+    thumb: "assets/draw-roll.jpg?v=1",
+    emoji: "✏️",
+    color: "#DDF3FF",
+    tag: "그리기",
+    isNew: true,
+    hidden: true, // 직접 해 보는 중. 공개할 때 이 줄을 지우고 sitemap.xml·about에 추가, draw-roll/index.html의 noindex도 지울 것
+  },
 ];
