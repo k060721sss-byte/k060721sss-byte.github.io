@@ -19,11 +19,10 @@ const GAMES = [
     isNew: false,
   },
   {
-    hidden: true,
     title: "풍선 한 번 더",
     desc: "딱 한 번만 더 불었을 뿐인데.",
     url: "/balloon-push/",
-    en: { title: "One More Puff", desc: "I only blew it up one more time.", tag: "Timing" },
+    en: { title: "One More Puff", desc: "I only blew it up one more time.", tag: "Timing", thumb: "assets/balloon-push.en.jpg?v=1" },
     thumb: "assets/balloon-push.jpg?v=3",
     emoji: "🎈",
     color: "#E0F0FF",
