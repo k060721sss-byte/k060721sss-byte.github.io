@@ -9,6 +9,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const PLACES = [
   { path: "/", name: "메인", exact: true },
   ...(typeof GAMES !== "undefined" ? GAMES : []).map((g) => ({ path: g.url, name: g.title })),
+  { path: "/battledraw-2/", name: "What If Wars" }, // 예전 주소로 쌓인 기록
   { path: "/battle/", name: "그려서 싸우기" },
 ];
 

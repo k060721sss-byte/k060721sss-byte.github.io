@@ -54,7 +54,7 @@ const GAMES = [
   {
     title: "What If Wars",
     desc: "만약에 싸운다면 누가 이길까?",
-    url: "/battledraw-2/",
+    url: "https://what-ifwars.5bunman.kr/",
     en: { title: "What If Wars", desc: "What if they fought? Who would win?", tag: "What if wars" },
     thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
