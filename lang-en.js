@@ -2,7 +2,7 @@
 Object.assign(EN, {
   // 페이지
   "5분만 · 쓸데없어서 좋은 곳": "5분만 · Useless, and proud of it",
-  "딱 5분만 하려고 했는데. 쓸데없는 것을 정성껏 만들어뒀습니다.": "I was only going to take 5 minutes. We carefully made a pile of useless things.",
+  "딱 5분만 하려고 했는데. 설치 없이 바로 하는 쓸데없는 웹게임을 정성껏 만들어뒀습니다.": "I was only going to take 5 minutes. Useless web games, made very carefully. Nothing to install.",
   "딱 5분만 하려고 했는데.": "I was only going to take 5 minutes.",
   "쓸데없는 것을 정성껏 만들어뒀습니다 🙇": "We carefully made a pile of useless things 🙇",
   "게임 목록": "Games",
