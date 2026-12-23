@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>누르지 말라는 버튼을 1,000번 누르면 · 5분만</title>
+<meta name="description" content="누르지 마시오의 등급별 확률과 이벤트 86개, 몇 번 눌러야 전설을 볼 수 있는지 계산해 본 도감 안내서.">
+<meta property="og:title" content="누르지 말라는 버튼을 1,000번 누르면 · 5분만">
+<meta property="og:description" content="누르지 마시오의 등급별 확률과 이벤트 86개, 몇 번 눌러야 전설을 볼 수 있는지 계산해 본 도감 안내서.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://5bunman.kr/notes/dont-push/">
+<meta property="og:image" content="https://5bunman.kr/assets/dont-push.jpg">
+<link rel="canonical" href="https://5bunman.kr/notes/dont-push/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=771741b0">
+<link rel="stylesheet" href="/doc.css?v=ac507993">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/notes/">← 읽을거리 목록</a></header>
+<main class="doc">
+<h1>누르지 말라는 버튼을 1,000번 누르면</h1>
+  <p class="doc-date">누르지 마시오 · 2026년 12월 23일 기준</p>
+  <a class="doc-pic" href="/dont-push/"><img src="/assets/dont-push.jpg?v=3321047d" width="1500" height="650" alt="누르지 마시오 대표 그림"></a>
+  <article class="doc-card">
+    <p>'누르지 마시오'에는 버튼이 하나 있습니다. 누르면 안 됩니다. 누르면 86가지 일 가운데 하나가 일어납니다. 대부분은 별일이 아니고, 아주 가끔은 큰일입니다.</p>
+    <h2>등급과 확률</h2>
+    <p>버튼을 누르면 먼저 등급이 정해지고, 그 등급 안에서 이벤트 하나가 같은 확률로 뽑힙니다.</p>
+    <div class="tbl"><table>
+      <tr><th>등급</th><th>확률</th><th>이벤트 수</th><th>이런 일</th></tr>
+      <tr><td>일반</td><td>52%</td><td>22개</td><td>지진, 하품, 오늘의 운세, 아무 일도 없음</td></tr>
+      <tr><td>고급</td><td>26%</td><td>18개</td><td>버튼 염색, 정전, 알 낳기, 드러눕기</td></tr>
+      <tr><td>레어</td><td>14%</td><td>17개</td><td>도망치는 버튼, 복권 긁기, UFO 납치 미수</td></tr>
+      <tr><td>에픽</td><td>6%</td><td>13개</td><td>단독 콘서트, 버튼 생일, 시간 역행</td></tr>
+      <tr><td>유니크</td><td>1.89%</td><td>11개</td><td>보스전, 버튼 퀴즈, 중력 고장</td></tr>
+      <tr><td>전설</td><td>0.1%</td><td>2개</td><td>직접 보세요</td></tr>
+      <tr><td>신화</td><td>0.01%</td><td>3개</td><td>말해도 안 믿습니다</td></tr>
+    </table></div>
+    <p>레어부터는 결과가 나오기 전에 불빛이 돌아갑니다. 대체로 오래 돌수록 높은 등급입니다. 가끔은 불빛도 거짓말을 합니다.</p>
+    <h2>몇 번 눌러야 볼 수 있을까</h2>
+    <p>확률이 정해져 있으니 계산할 수 있습니다.</p>
+    <div class="tbl"><table>
+      <tr><th>누른 횟수</th><th>레어 이상을 한 번은 볼 확률</th><th>전설 이상을 한 번은 볼 확률</th></tr>
+      <tr><td>10번</td><td>약 92%</td><td>약 1%</td></tr>
+      <tr><td>100번</td><td>거의 100%</td><td>약 10%</td></tr>
+      <tr><td>1,000번</td><td>거의 100%</td><td>약 67%</td></tr>
+      <tr><td>3,000번</td><td>거의 100%</td><td>약 96%</td></tr>
+    </table></div>
+    <p>1,000번을 눌러도 세 명 중 한 명은 전설을 못 봅니다. 신화는 더합니다. 10,000번을 눌러도 만날 확률은 약 63%입니다. 앞에서 많이 눌렀다고 다음 확률이 올라가지는 않습니다. 버튼은 당신이 몇 번 눌렀는지 알지만 봐주지 않습니다.</p>
+    <h2>도감을 채우는 순서</h2>
+    <ul>
+    <li><b>일반과 고급</b>은 누르다 보면 저절로 채워집니다. 다만 마지막 한두 개가 오래 걸립니다. 일반 이벤트 하나가 나올 확률은 한 번에 2.4%쯤입니다.</li>
+    <li><b>도망치는 버튼</b>은 잡아야 합니다. 폰에서는 손가락이 닿으면 대부분 도망가지만 가끔은 잡힙니다.</li>
+    <li>도감 카드를 누르면 자세한 설명과 그 이벤트를 만날 확률이 나옵니다.</li>
+    <li>도감과 누른 횟수는 쓰던 브라우저에 저장됩니다. 다른 폰이나 컴퓨터에서 이어 하려면 랭킹 창의 '다른 기기에서 이어하기' 링크를 쓰세요. 그 링크를 남에게 주면 기록도 같이 넘어갑니다.</li>
+    </ul>
+    <h2>숨은 업적</h2>
+    <p>도감에는 업적 탭이 따로 있습니다. 많이 누른다고 다 열리지는 않습니다. 힌트만 옮겨 적습니다.</p>
+    <ul>
+    <li>"손가락이 뜨거워질 때까지"</li>
+    <li>"버튼은 거기 없어"</li>
+    <li>"모두가 잠든 시간"</li>
+    <li>"누르지 말라고 했잖아"</li>
+    </ul>
+    <p>마지막 것은 이 게임에서 가장 어려운 업적일지도 모릅니다. 이름이 '진짜로 안 누름'이고, 말 그대로 하면 됩니다. 얼마나 오래인지는 적지 않겠습니다.</p>
+    <h2>랭킹은 무엇으로 정해지나</h2>
+    <p>누른 횟수 순서입니다. 운이 아니라 성실함으로 겨룹니다. 누르지 말라는 버튼을 성실하게 누른 사람이 1등입니다.</p>
+    <p class="doc-play"><a href="/dont-push/">누르지 마시오 하러 가기 →</a></p>
+  </article>
+  <nav class="doc-more" aria-label="다른 글">
+    <h2>다른 글</h2>
+    <ul>
+      <li><a href="/notes/draw-roll/">네모 바퀴로도 집에 갈 수 있을까</a> <small>그린 대로 굴러감</small></li>
+      <li><a href="/notes/balloon-push/">한 번 더 불어도 되는지 계산해 봤다</a> <small>풍선 한 번 더</small></li>
+      <li><a href="/notes/office-survival/">거절해도 되는 부탁과 안 되는 부탁</a> <small>하겠습니다</small></li>
+      <li><a href="/notes/what-if-wars/">코스트 100으로 무엇을 살까</a> <small>What If Wars</small></li>
+      <li><a href="/notes/table-village/">탁자 위 영주가 처음 며칠 동안 할 일</a> <small>탁자위의 마을</small></li>
+    </ul>
+  </nav>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

@@ -19,6 +19,7 @@ Object.assign(EN, {
   "생산성": "Productivity",
   "이 사이트를 보는 동안 할 일은 줄어들지 않았습니다.": "Your to-do list did not get any shorter while you were on this site.",
   "소개": "About",
+  "읽을거리": "Reading (Korean)",
   "개인정보처리방침": "Privacy Policy",
   "{n}개": "{n} games",
 

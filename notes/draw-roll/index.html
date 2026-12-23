@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네모 바퀴로도 집에 갈 수 있을까 · 5분만</title>
+<meta name="description" content="그린 대로 굴러감에서 원, 육각형, 네모, 세모 바퀴를 크기별로 굴려 보고 잰 기록과 500m 구간별 공략.">
+<meta property="og:title" content="네모 바퀴로도 집에 갈 수 있을까 · 5분만">
+<meta property="og:description" content="그린 대로 굴러감에서 원, 육각형, 네모, 세모 바퀴를 크기별로 굴려 보고 잰 기록과 500m 구간별 공략.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://5bunman.kr/notes/draw-roll/">
+<meta property="og:image" content="https://5bunman.kr/assets/draw-roll.jpg">
+<link rel="canonical" href="https://5bunman.kr/notes/draw-roll/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=771741b0">
+<link rel="stylesheet" href="/doc.css?v=ac507993">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/notes/">← 읽을거리 목록</a></header>
+<main class="doc">
+<h1>네모 바퀴로도 집에 갈 수 있을까</h1>
+  <p class="doc-date">그린 대로 굴러감 · 2026년 12월 23일 기준</p>
+  <a class="doc-pic" href="/draw-roll/"><img src="/assets/draw-roll.jpg?v=116434e0" width="1500" height="650" alt="그린 대로 굴러감 대표 그림"></a>
+  <article class="doc-card">
+    <p>'그린 대로 굴러감'의 첫 화면에는 "바퀴는 네모여도 된다"고 적혀 있습니다. 정말 되는지 확인해 봤습니다. 게임에 들어 있는 물리 계산을 그대로 써서, 바퀴 모양과 크기만 바꾼 차 스물네 대를 '집까지 500m' 길에 한 번씩 굴렸습니다. 몸통은 짧은 가로선 하나, 바퀴는 두 개, 발로 차기는 쓰지 않았습니다.</p>
+    <h2>결과부터: 됩니다</h2>
+    <div class="tbl"><table>
+      <tr><th>바퀴 반지름</th><th>원</th><th>육각형</th><th>네모</th><th>세모</th></tr>
+      <tr><td>0.4m</td><td>55m</td><td>59m</td><td>313m</td><td>225m</td></tr>
+      <tr><td>0.6m</td><td><b>집, 108.0초</b></td><td><b>집, 133.3초</b></td><td><b>집, 171.1초</b></td><td>330m</td></tr>
+      <tr><td>0.8m</td><td><b>집, 94.6초</b></td><td><b>집, 114.9초</b></td><td>462m</td><td>287m</td></tr>
+      <tr><td>1.0m</td><td>350m</td><td>466m</td><td>461m</td><td>285m</td></tr>
+      <tr><td>1.2m</td><td><b>집, 70.2초</b></td><td>462m</td><td>458m</td><td>0m</td></tr>
+      <tr><td>1.4m</td><td>473m</td><td>465m</td><td>0m</td><td>0m</td></tr>
+    </table></div>
+    <p>반지름 0.6m짜리 네모 바퀴는 171.1초 만에 집에 도착했습니다. 덜컹거렸지만 도착은 도착입니다. 반면 큰 세모는 출발선에서 한 바퀴도 못 돌고 끝났습니다. 바퀴가 커질수록 모서리를 넘기는 데 힘이 많이 드는데, 엔진 힘은 정해져 있기 때문으로 보입니다.</p>
+    <p>작은 바퀴에서는 순서가 뒤집힙니다. 반지름 0.4m에서는 동그라미가 55m에서 과속방지턱에 걸렸는데 네모는 313m까지 갔습니다. 모서리가 턱을 찍고 넘어가 준 덕분으로 보입니다.</p>
+    <h2>큰 바퀴가 늘 좋은 건 아니다</h2>
+    <p>바퀴는 크기와 상관없이 같은 속도로 돕니다. 그래서 큰 바퀴일수록 한 바퀴에 멀리 가고, 가장 빠른 기록도 1.2m 원에서 나왔습니다. 하지만 1.0m 원은 구덩이 앞에서, 1.4m 원은 마지막 산에서 멈췄습니다. 바퀴 크기뿐 아니라 두 바퀴 사이의 간격, 구덩이 폭과 맞아떨어지는 정도가 같이 결과를 가릅니다. 조금만 고쳐 그려도 기록이 크게 달라지니, 막히면 새로 그리기보다 한 군데만 바꿔 보는 편이 낫습니다.</p>
+    <h2>집까지 500m, 구간별 공략</h2>
+    <p>길은 50m짜리 구간 열 개로 되어 있습니다. '오늘의 길'에서는 처음과 끝을 뺀 여덟 구간의 순서와 모양이 날마다 바뀝니다.</p>
+    <ul>
+    <li><b>동네 골목</b>: 살짝 내리막입니다. 여기서 멈추면 바퀴가 땅에 안 닿았는지부터 보세요.</li>
+    <li><b>과속방지턱 단지</b>: 작은 동그라미가 가장 많이 걸리는 곳입니다.</li>
+    <li><b>오르막</b>: 가벼운 차가 유리합니다. 선을 많이 그을수록 차가 무거워집니다.</li>
+    <li><b>굴다리</b>: 천장이 3.6m쯤에 있고 바닥은 자갈입니다. 차 높이를 3m 아래로 그리면 마음이 편합니다.</li>
+    <li><b>계단</b>: 바퀴가 계단 한 칸보다 충분히 커야 합니다.</li>
+    <li><b>빙판</b>: 미끄러워서 바퀴가 헛돕니다. 내려가는 속도로 올라와야 합니다.</li>
+    <li><b>상자 골목</b>: 상자는 가벼워서 밀고 갈 수 있습니다. 뒤로 갈수록 높이 쌓여 있습니다.</li>
+    <li><b>구덩이</b>: 바퀴가 작으면 빠지고, 차가 짧으면 통째로 들어갑니다.</li>
+    <li><b>흔들다리</b>: 다리는 멀쩡합니다. 대체로 차가 문제입니다.</li>
+    <li><b>마지막 산</b>: 위 실험에서 집에 못 간 열여덟 대 가운데 일곱 대가 여기서 멈췄습니다. 발로 차기를 남겨 두세요.</li>
+    </ul>
+    <h2>알아 두면 좋은 규칙</h2>
+    <ul>
+    <li>잉크는 선 길이로 30m입니다. 바퀴는 여섯 개까지 달 수 있습니다.</li>
+    <li>엔진 힘은 바퀴 수로 나눠 가집니다. 바퀴를 늘린다고 힘이 세지지 않습니다.</li>
+    <li>바퀴는 몸통과 부딪히지 않습니다. 겹쳐 그려도 잘 돕니다.</li>
+    <li>발로 차기는 세 번입니다. 앞으로 밀어 줄 뿐 아니라 기울어진 차를 바로 세워 주기도 해서, 뒤집히기 직전에 쓰면 살아납니다.</li>
+    <li>5초 동안 앞으로 못 가면 끝납니다. 운전자가 떨어져도 끝납니다. 세게 부딪힐수록 잘 떨어집니다.</li>
+    </ul>
+    <h2>속사정: 기록은 영상이 아니다</h2>
+    <p>이 게임은 같은 그림을 같은 길에서 같은 때에 발로 차면 언제나 같은 결과가 나오게 만들었습니다. 그래서 친구에게 보내는 도전장에는 영상이 아니라 그림과 발로 찬 시각만 들어 있고, 받은 쪽에서 처음부터 다시 굴립니다. 랭킹에 올릴 때도 서버가 그 그림을 직접 굴려 보고, 결과가 다르면 받지 않습니다.</p>
+    <p class="doc-play"><a href="/draw-roll/">그린 대로 굴러감 하러 가기 →</a></p>
+  </article>
+  <nav class="doc-more" aria-label="다른 글">
+    <h2>다른 글</h2>
+    <ul>
+      <li><a href="/notes/dont-push/">누르지 말라는 버튼을 1,000번 누르면</a> <small>누르지 마시오</small></li>
+      <li><a href="/notes/balloon-push/">한 번 더 불어도 되는지 계산해 봤다</a> <small>풍선 한 번 더</small></li>
+      <li><a href="/notes/office-survival/">거절해도 되는 부탁과 안 되는 부탁</a> <small>하겠습니다</small></li>
+      <li><a href="/notes/what-if-wars/">코스트 100으로 무엇을 살까</a> <small>What If Wars</small></li>
+      <li><a href="/notes/table-village/">탁자 위 영주가 처음 며칠 동안 할 일</a> <small>탁자위의 마을</small></li>
+    </ul>
+  </nav>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

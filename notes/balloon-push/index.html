@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 번 더 불어도 되는지 계산해 봤다 · 5분만</title>
+<meta name="description" content="풍선 한 번 더에서 배율이 오르는 속도, 단계마다 좁아지는 안전지대, 언제 멈춰야 본전인지 숫자로 정리했습니다.">
+<meta property="og:title" content="한 번 더 불어도 되는지 계산해 봤다 · 5분만">
+<meta property="og:description" content="풍선 한 번 더에서 배율이 오르는 속도, 단계마다 좁아지는 안전지대, 언제 멈춰야 본전인지 숫자로 정리했습니다.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://5bunman.kr/notes/balloon-push/">
+<meta property="og:image" content="https://5bunman.kr/assets/balloon-push.jpg">
+<link rel="canonical" href="https://5bunman.kr/notes/balloon-push/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=771741b0">
+<link rel="stylesheet" href="/doc.css?v=ac507993">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/notes/">← 읽을거리 목록</a></header>
+<main class="doc">
+<h1>한 번 더 불어도 되는지 계산해 봤다</h1>
+  <p class="doc-date">풍선 한 번 더 · 2026년 12월 23일 기준</p>
+  <a class="doc-pic" href="/balloon-push/"><img src="/assets/balloon-push.jpg?v=a3095f02" width="1500" height="650" alt="풍선 한 번 더 대표 그림"></a>
+  <article class="doc-card">
+    <p>'풍선 한 번 더'는 꾹 눌러서 풍선을 불고, 터지기 전에 챙기는 게임입니다. 규칙은 하나뿐입니다. 바늘이 검은 칸 안에 있을 때만 불 것. 그런데도 계속 터집니다. 왜 그런지 숫자로 살펴봤습니다.</p>
+    <h2>2초마다 두 배</h2>
+    <p>한 판에 거는 돈은 1,200원이고, 게임 돈 50,000원으로 시작합니다. 풍선은 누르고 있는 시간에 따라 커집니다. 모두 합쳐 2초를 불면 2배, 4초면 4배, 6초면 8배입니다. 나눠 불어도 분 시간만 더해집니다.</p>
+    <p>빨리 불 필요는 없습니다. 손을 떼고 기다리는 동안에는 풍선이 줄지 않고, 바늘이 어디에 있든 터지지 않습니다. 이 게임에서 서두르게 만드는 건 본인뿐입니다.</p>
+    <h2>안전지대는 이렇게 좁아진다</h2>
+    <div class="tbl"><table>
+      <tr><th>단계</th><th>시작 배율</th><th>검은 칸</th><th>칸 하나의 너비</th><th>바늘이 칸 하나를 지나는 시간</th></tr>
+      <tr><td>1단계</td><td>1배</td><td>1개</td><td>게이지의 34%</td><td>약 0.76초</td></tr>
+      <tr><td>2단계</td><td>2.5배</td><td>2개</td><td>게이지의 20%</td><td>약 0.28초</td></tr>
+      <tr><td>3단계</td><td>5배</td><td>3개</td><td>게이지의 15%</td><td>약 0.15초</td></tr>
+    </table></div>
+    <p>검은 칸을 다 더하면 34%, 40%, 45%로 오히려 넓어집니다. 그래서 쉬워 보입니다. 하지만 칸이 잘게 갈라지고 바늘도 빨라져서, 한 번에 불 수 있는 시간은 5분의 1로 줄어듭니다. 3단계에서는 한 번 누를 때마다 0.1초 남짓만 불어야 합니다.</p>
+    <p>바늘이 칸을 벗어나도 0.06초까지는 봐줍니다. 눈 한 번 깜빡이는 시간보다 짧으니 없다고 생각하는 편이 좋습니다.</p>
+    <h2>손을 떼야 단계가 바뀐다</h2>
+    <p>배율이 2.5배를 넘어도 누르고 있는 동안에는 칸이 바뀌지 않습니다. 손을 떼는 순간 새 칸이 나타납니다. 그러니 2.4배쯤에서 멈칫하고 다시 시작하기보다, 바늘이 넓은 칸에 막 들어왔을 때 눌러서 2.5배를 넘겨 버리는 편이 이득입니다. 넓은 칸을 끝까지 쓰는 셈입니다.</p>
+    <h2>얼마에서 멈춰야 본전일까</h2>
+    <p>터지면 건 돈 1,200원을 잃고, 챙기면 건 돈에 배율을 곱한 만큼 받습니다. 그래서 항상 같은 배율에서 멈춘다고 하면 필요한 성공률이 바로 나옵니다.</p>
+    <div class="tbl"><table>
+      <tr><th>멈추는 배율</th><th>한 판에 버는 돈</th><th>본전에 필요한 성공률</th></tr>
+      <tr><td>1.5배</td><td>600원</td><td>약 67%</td></tr>
+      <tr><td>2배</td><td>1,200원</td><td>50%</td></tr>
+      <tr><td>3배</td><td>2,400원</td><td>약 33%</td></tr>
+      <tr><td>5배</td><td>4,800원</td><td>20%</td></tr>
+      <tr><td>8배</td><td>8,400원</td><td>12.5%</td></tr>
+    </table></div>
+    <p>열 판을 해 보고 다섯 판 넘게 2배에 닿는다면 2배에서 멈춰도 돈이 붙습니다. 8배는 여덟 번에 한 번만 성공해도 본전이라 솔깃하지만, 3단계의 0.15초짜리 칸을 여러 번 통과해야 합니다. 자기 성공률을 세어 보고 정하세요. 대부분은 세어 보지 않습니다.</p>
+    <h2>온라인 대전은 다른 게임이다</h2>
+    <p>대전에서는 풍선 하나를 둘이 번갈아 붑니다. 1.5배에서 시작하고, 자기 차례에 키운 만큼 벌고 넘깁니다. 터뜨리면 그때의 풍선 값을 상대에게 줍니다. 다섯 판 뒤에 돈이 많은 쪽이 이기고, 그 전에 누가 돈이 떨어지면 거기서 끝납니다.</p>
+    <ul>
+    <li>차례마다 꼭 불어야 하는 양이 있고, 차례가 거듭될수록 늘어납니다. 한 번에 다 불지 말고 나눠 채우세요.</li>
+    <li>첫 차례에는 8초가 주어지고, 뒤로 갈수록 줄어 5초까지 짧아집니다.</li>
+    <li>상대 차례에는 훼방을 놓을 수 있습니다. 한 판에 두 번, 상대 바늘이 잠깐 빨라집니다. 풍선이 작을 때 쓰면 아깝습니다. 풍선 값이 클수록, 칸이 좁을수록 효과가 큽니다.</li>
+    </ul>
+    <p>친구와 하려면 '방 만들기'로 네 자리 코드를 받아 알려 주면 됩니다. 게임에 나오는 돈은 모두 게임 안에서만 쓰는 숫자이고, 진짜 돈과는 아무 상관이 없습니다.</p>
+    <p class="doc-play"><a href="/balloon-push/">풍선 한 번 더 하러 가기 →</a></p>
+  </article>
+  <nav class="doc-more" aria-label="다른 글">
+    <h2>다른 글</h2>
+    <ul>
+      <li><a href="/notes/draw-roll/">네모 바퀴로도 집에 갈 수 있을까</a> <small>그린 대로 굴러감</small></li>
+      <li><a href="/notes/dont-push/">누르지 말라는 버튼을 1,000번 누르면</a> <small>누르지 마시오</small></li>
+      <li><a href="/notes/office-survival/">거절해도 되는 부탁과 안 되는 부탁</a> <small>하겠습니다</small></li>
+      <li><a href="/notes/what-if-wars/">코스트 100으로 무엇을 살까</a> <small>What If Wars</small></li>
+      <li><a href="/notes/table-village/">탁자 위 영주가 처음 며칠 동안 할 일</a> <small>탁자위의 마을</small></li>
+    </ul>
+  </nav>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

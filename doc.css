@@ -24,3 +24,20 @@
   .doc-card { padding: 20px 18px; box-shadow: 4px 4px 0 var(--ink); border-width: 2px; }
   .doc th, .doc td { font-size: 14px; padding: 7px 8px; }
 }
+
+/* 읽을거리 (notes/) */
+.doc .tbl { overflow-x: auto; margin: 6px 0 12px; }
+.doc .tbl table { margin: 0; }
+.doc-pic img { display: block; width: 100%; height: auto; border: 2.5px solid var(--ink); border-radius: var(--radius); margin-bottom: 22px; }
+.doc .doc-play { margin: 28px 0 0; font-size: 18px; }
+.doc-more { margin-top: 36px; }
+.doc-more small { color: var(--muted); }
+.doc .note-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 20px; }
+.doc .note-list a { display: block; overflow: hidden; background: #fff; color: var(--ink); text-decoration: none; border: 2.5px solid var(--ink); border-radius: var(--radius); }
+.doc .note-list a:hover b { color: var(--accent); }
+.doc .note-list img { display: block; width: 100%; height: auto; border-bottom: 2.5px solid var(--ink); }
+.doc .note-list span { display: block; padding: 14px 18px 16px; }
+.doc .note-list small, .doc .note-list em { display: block; font-style: normal; font-weight: 500; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.doc .note-list b { display: block; font-size: 19px; line-height: 1.5; }
+.doc .tbl th, .doc .tbl td { word-break: keep-all; }
+@media (max-width: 600px) { .doc .tbl th { white-space: normal; } .doc .tbl th, .doc .tbl td { padding: 7px 6px; } }

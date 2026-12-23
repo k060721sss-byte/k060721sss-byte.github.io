@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코스트 100으로 무엇을 살까 · 5분만</title>
+<meta name="description" content="What If Wars 유닛 11종의 코스트와 체력 비교, 상성, 온라인 대전 배치 요령을 정리했습니다.">
+<meta property="og:title" content="코스트 100으로 무엇을 살까 · 5분만">
+<meta property="og:description" content="What If Wars 유닛 11종의 코스트와 체력 비교, 상성, 온라인 대전 배치 요령을 정리했습니다.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://5bunman.kr/notes/what-if-wars/">
+<meta property="og:image" content="https://5bunman.kr/assets/what-if-wars.jpg">
+<link rel="canonical" href="https://5bunman.kr/notes/what-if-wars/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=771741b0">
+<link rel="stylesheet" href="/doc.css?v=ac507993">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/notes/">← 읽을거리 목록</a></header>
+<main class="doc">
+<h1>코스트 100으로 무엇을 살까</h1>
+  <p class="doc-date">What If Wars · 2026년 12월 23일 기준</p>
+  <a class="doc-pic" href="/battledraw-2/"><img src="/assets/what-if-wars.jpg?v=bc55435d" width="1500" height="650" alt="What If Wars 대표 그림"></a>
+  <article class="doc-card">
+    <p>'What If Wars'는 군대를 올려놓고 구경하는 게임입니다. 솔져 쉰 명과 고릴라 다섯 마리가 싸우면 누가 이길까요. 말로 다투는 대신 놓아 보면 됩니다. 자유 모드에서는 마음껏 놓을 수 있고, 온라인 대전에서는 코스트 100 안에서 골라야 합니다. 이 글은 그 100을 어떻게 쓸지에 대한 이야기입니다.</p>
+    <h2>유닛별 코스트와 체력</h2>
+    <div class="tbl"><table>
+      <tr><th>유닛</th><th>코스트</th><th>체력</th><th>코스트 1당 체력</th><th>100으로 살 수 있는 수</th></tr>
+      <tr><td>솔져</td><td>2</td><td>60</td><td>30</td><td>50</td></tr>
+      <tr><td>수류탄병</td><td>5</td><td>60</td><td>12</td><td>20</td></tr>
+      <tr><td>방패병</td><td>3</td><td>170</td><td>56.7</td><td>33</td></tr>
+      <tr><td>바이킹</td><td>4</td><td>120</td><td>30</td><td>25</td></tr>
+      <tr><td>대형 석궁병</td><td>11</td><td>70</td><td>6.4</td><td>9</td></tr>
+      <tr><td>고릴라</td><td>10</td><td>230</td><td>23</td><td>10</td></tr>
+      <tr><td>코뿔소</td><td>15</td><td>500</td><td>33.3</td><td>6</td></tr>
+      <tr><td>들개</td><td>4</td><td>42</td><td>10.5</td><td>25</td></tr>
+      <tr><td>닭</td><td>2</td><td>10</td><td>5</td><td>50</td></tr>
+      <tr><td>드래곤</td><td>85</td><td>1,070</td><td>12.6</td><td>1</td></tr>
+      <tr><td>영혼 주술사</td><td>9</td><td>70</td><td>7.8</td><td>11</td></tr>
+    </table></div>
+    <p>체력만 보면 방패병이 가장 알뜰합니다. 코스트 3에 체력 170이고, 앞에서 오는 공격은 방패로 막기도 합니다. 반대로 드래곤은 코스트 1당 체력이 12.6밖에 안 됩니다. 대신 날아다니고, 불을 뿜고, 꼬리로 한꺼번에 쓸어 버립니다. 체력은 버티는 힘일 뿐이고, 이기는 힘은 따로입니다.</p>
+    <h2>유닛마다 하는 일</h2>
+    <ul>
+    <li><b>솔져</b>: 싸고 멀리 쏩니다. 많이 모일수록 세지만 겁도 먹습니다. 옆 사람이 쓰러지면 공포가 쌓이고, 견디지 못하면 도망갑니다. 끝까지 안 도망가는 솔져도 열에 하나쯤 있습니다.</li>
+    <li><b>수류탄병</b>: 뭉쳐 있는 적에게 던집니다. 던지는 간격이 길어서 앞을 막아 줄 유닛이 필요합니다.</li>
+    <li><b>방패병</b>: 공격은 약합니다. 뒤에 있는 솔져가 일할 시간을 벌어 줍니다. 방패는 여러 번 맞으면 깨집니다.</li>
+    <li><b>바이킹</b>: 한 방이 고릴라보다 셉니다. 붙기만 하면 됩니다.</li>
+    <li><b>대형 석궁병</b>: 가장 멀리 쏘고 가장 느립니다. 드래곤에게는 1.6배로 아프게 들어가지만, 고릴라와 코뿔소에게는 0.6배입니다.</li>
+    <li><b>고릴라</b>: 빠르게 달려들어 여럿을 한꺼번에 날립니다. 쓰러뜨릴 때마다 체력을 조금 되찾습니다. 닭처럼 떼로 다니는 유닛을 잡을 때는 거의 못 되찾으니, 물량으로 지치게 할 수 있습니다.</li>
+    <li><b>코뿔소</b>: 체력 500으로 밀고 들어갑니다. 고릴라에게는 1.6배로 강합니다.</li>
+    <li><b>들개와 닭</b>: 들개는 몰려다니며 물고, 닭은 닭입니다. 100코스트면 쉰 마리입니다. 이길 수 있다는 말은 안 했습니다.</li>
+    <li><b>영혼 주술사</b>: 쓰러진 유닛의 영혼을 모아 잠깐 되살립니다. 싸움이 시작되자마자는 할 일이 없으니 뒤에 두세요.</li>
+    </ul>
+    <h2>조합을 짜는 순서</h2>
+    <ul>
+    <li><b>앞줄부터</b> 정합니다. 방패병 다섯이면 15코스트에 체력 850입니다.</li>
+    <li><b>때리는 유닛</b>을 뒤에 놓습니다. 솔져 스물이면 40코스트입니다.</li>
+    <li><b>남은 45코스트</b>로 성격을 정합니다. 코뿔소 세 마리로 밀어붙이거나, 석궁병을 섞어 드래곤을 대비합니다.</li>
+    <li>수류탄이나 드래곤의 불은 뭉쳐 있을수록 아픕니다. 줄을 두세 갈래로 나누면 한 번에 무너지지 않습니다.</li>
+    </ul>
+    <p>정답 조합은 아닙니다. 상대가 드래곤 한 마리를 들고 왔는지 닭 쉰 마리를 들고 왔는지는 시작해 봐야 압니다.</p>
+    <h2>온라인 대전</h2>
+    <p>'Online'을 누르면 아무나와 붙거나, 방을 만들어 네 자리 코드로 친구를 부를 수 있습니다. 서로 안 보이게 60초 동안 배치하고, 배치가 끝나면 싸움이 시작됩니다. 그다음에는 할 수 있는 일이 없습니다. 응원뿐입니다.</p>
+    <p>혼자 만든 대결도 링크로 보낼 수 있습니다. 받은 사람은 같은 배치에서 시작 버튼만 누르면 됩니다. "고릴라 열 마리랑 코뿔소 일곱 마리면 누가 이겨?" 같은 다툼을 끝내는 데 쓰세요.</p>
+    <p class="doc-play"><a href="/battledraw-2/">What If Wars 하러 가기 →</a></p>
+  </article>
+  <nav class="doc-more" aria-label="다른 글">
+    <h2>다른 글</h2>
+    <ul>
+      <li><a href="/notes/draw-roll/">네모 바퀴로도 집에 갈 수 있을까</a> <small>그린 대로 굴러감</small></li>
+      <li><a href="/notes/dont-push/">누르지 말라는 버튼을 1,000번 누르면</a> <small>누르지 마시오</small></li>
+      <li><a href="/notes/balloon-push/">한 번 더 불어도 되는지 계산해 봤다</a> <small>풍선 한 번 더</small></li>
+      <li><a href="/notes/office-survival/">거절해도 되는 부탁과 안 되는 부탁</a> <small>하겠습니다</small></li>
+      <li><a href="/notes/table-village/">탁자 위 영주가 처음 며칠 동안 할 일</a> <small>탁자위의 마을</small></li>
+    </ul>
+  </nav>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

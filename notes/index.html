@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>읽을거리 · 5분만</title>
+<meta name="description" content="5분만 게임의 확률, 공략, 속사정을 숫자로 정리한 글 모음입니다.">
+<meta property="og:title" content="읽을거리 · 5분만">
+<meta property="og:description" content="5분만 게임의 확률, 공략, 속사정을 숫자로 정리한 글 모음입니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://5bunman.kr/notes/">
+<meta property="og:image" content="https://5bunman.kr/assets/og.png">
+<link rel="canonical" href="https://5bunman.kr/notes/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=771741b0">
+<link rel="stylesheet" href="/doc.css?v=ac507993">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/">← 5분만 홈으로</a></header>
+<main class="doc">
+<h1>읽을거리</h1>
+  <p class="doc-date">게임은 5분, 글은 3분</p>
+  <p>게임을 하다가 "이거 확률이 얼마지?", "왜 자꾸 지지?" 싶을 때 읽는 글입니다. 숫자는 게임에 실제로 들어 있는 값을 옮겼고, 실험은 게임의 계산을 그대로 돌려서 쟀습니다. 게임이 바뀌면 글과 조금 다를 수 있습니다. 안 읽어도 게임은 됩니다.</p>
+  <ul class="note-list">
+    <li><a href="/notes/draw-roll/">
+      <img src="/assets/draw-roll.jpg?v=116434e0" width="1500" height="650" alt="" loading="lazy">
+      <span><small>그린 대로 굴러감</small><b>네모 바퀴로도 집에 갈 수 있을까</b><em>그린 대로 굴러감에서 원, 육각형, 네모, 세모 바퀴를 크기별로 굴려 보고 잰 기록과 500m 구간별 공략.</em></span>
+    </a></li>
+    <li><a href="/notes/dont-push/">
+      <img src="/assets/dont-push.jpg?v=3321047d" width="1500" height="650" alt="" loading="lazy">
+      <span><small>누르지 마시오</small><b>누르지 말라는 버튼을 1,000번 누르면</b><em>누르지 마시오의 등급별 확률과 이벤트 86개, 몇 번 눌러야 전설을 볼 수 있는지 계산해 본 도감 안내서.</em></span>
+    </a></li>
+    <li><a href="/notes/balloon-push/">
+      <img src="/assets/balloon-push.jpg?v=a3095f02" width="1500" height="650" alt="" loading="lazy">
+      <span><small>풍선 한 번 더</small><b>한 번 더 불어도 되는지 계산해 봤다</b><em>풍선 한 번 더에서 배율이 오르는 속도, 단계마다 좁아지는 안전지대, 언제 멈춰야 본전인지 숫자로 정리했습니다.</em></span>
+    </a></li>
+    <li><a href="/notes/office-survival/">
+      <img src="/assets/office-survival.jpg?v=5c739a3a" width="1500" height="650" alt="" loading="lazy">
+      <span><small>하겠습니다</small><b>거절해도 되는 부탁과 안 되는 부탁</b><em>하겠습니다에서 업무량과 눈치가 오르내리는 규칙, 사람별 협상 성공률, 시간대별 공략을 정리했습니다.</em></span>
+    </a></li>
+    <li><a href="/notes/what-if-wars/">
+      <img src="/assets/what-if-wars.jpg?v=bc55435d" width="1500" height="650" alt="" loading="lazy">
+      <span><small>What If Wars</small><b>코스트 100으로 무엇을 살까</b><em>What If Wars 유닛 11종의 코스트와 체력 비교, 상성, 온라인 대전 배치 요령을 정리했습니다.</em></span>
+    </a></li>
+    <li><a href="/notes/table-village/">
+      <img src="/assets/table-village.jpg?v=177ca8d9" width="1500" height="650" alt="" loading="lazy">
+      <span><small>탁자위의 마을</small><b>탁자 위 영주가 처음 며칠 동안 할 일</b><em>탁자위의 마을 초반 순서, 세금이 붙는 규칙, 자리 비울 때 준비할 것, 고를 만한 법을 정리했습니다.</em></span>
+    </a></li>
+  </ul>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>
