@@ -8,6 +8,17 @@
 // en: 영어 화면용 { title, desc, tag, thumb(영어 글자가 든 배너) } (없으면 한국어가 그대로 나온다)
 const GAMES = [
   {
+    title: "그린 대로 굴러감",
+    desc: "대충 그렸는데 진짜로 굴러간다.",
+    url: "/draw-roll/",
+    en: { title: "Rolls As Drawn", desc: "A sloppy doodle that actually drives.", tag: "Drawing", thumb: "assets/draw-roll.en.jpg?v=1" },
+    thumb: "assets/draw-roll.jpg?v=1",
+    emoji: "✏️",
+    color: "#DDF3FF",
+    tag: "그리기",
+    isNew: true,
+  },
+  {
     title: "누르지 마시오",
     desc: "이 버튼을 안 누르는 사람은 없었다.",
     url: "/dont-push/",
@@ -49,17 +60,6 @@ const GAMES = [
     emoji: "⚔️",
     color: "#FFE9D6",
     tag: "What if wars",
-    isNew: true,
-  },
-  {
-    title: "그린 대로 굴러감",
-    desc: "대충 그렸는데 진짜로 굴러간다.",
-    url: "/draw-roll/",
-    en: { title: "Rolls As Drawn", desc: "A sloppy doodle that actually drives.", tag: "Drawing", thumb: "assets/draw-roll.en.jpg?v=1" },
-    thumb: "assets/draw-roll.jpg?v=1",
-    emoji: "✏️",
-    color: "#DDF3FF",
-    tag: "그리기",
     isNew: true,
   },
 ];
