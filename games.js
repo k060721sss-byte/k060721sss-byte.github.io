@@ -8,6 +8,17 @@
 // en: 영어 화면용 { title, desc, tag, thumb(영어 글자가 든 배너) } (없으면 한국어가 그대로 나온다)
 const GAMES = [
   {
+    title: "탁자위의 마을",
+    desc: "탁자 위 작은 마을의 영주가 됐다.",
+    url: "/table-village/",
+    en: { title: "A Village on the Table", desc: "You are now the lord of a tiny village.", tag: "Village", thumb: "assets/table-village.en.jpg?v=1" },
+    thumb: "assets/table-village.jpg?v=1",
+    emoji: "🏰",
+    color: "#D9EFC8",
+    tag: "영주 놀이",
+    isNew: true,
+  },
+  {
     title: "그린 대로 굴러감",
     desc: "대충 그렸는데 진짜로 굴러간다.",
     url: "/draw-roll/",
