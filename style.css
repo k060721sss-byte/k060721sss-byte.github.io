@@ -36,6 +36,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   max-width: 1080px; margin: 0 auto; padding: 18px 20px;
 }
 .mini-logo { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+.top-link { margin: 0 auto 0 0; padding: 8px 4px; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; color: inherit; opacity: .62; text-decoration: none; }
+.top-link:hover, .top-link:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
 .mini-logo .mg { display: inline-flex; align-items: flex-end; gap: 1px; font-size: 24px; }
 .mini-logo .mg .glyph { height: 1em; width: auto; }
 .mini-logo .mg svg:nth-child(1) { width: .633em; } .mini-logo .mg svg:nth-child(2), .mini-logo .mg svg:nth-child(3) { width: .907em; }
