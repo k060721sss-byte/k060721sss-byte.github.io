@@ -52,11 +52,10 @@
   paint();
 
   /* 미리보기 영상: 마우스를 올릴 때만 재생 (터치 기기는 썸네일만 보여준다) */
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hover = matchMedia("(hover: hover)").matches;
   const play = (card) => {
     const v = card.querySelector(".clip");
-    if (!v || reduced) return;
+    if (!v) return;
     if (!v.src) v.src = v.dataset.src;
     v.currentTime = 0;
     const p = v.play();

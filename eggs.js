@@ -8,7 +8,6 @@
   const talk = $("talk");
   const hint = $("hint");
   const ltrs = [...logo.querySelectorAll(".ltr")];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem("ddanjit." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -41,7 +40,6 @@
 
   /* ── 이모지 비 ── */
   function rain(emojis, n = 30) {
-    if (reduced) return;
     for (let i = 0; i < n; i++) {
       const d = document.createElement("span");
       d.className = "drop";
@@ -94,7 +92,7 @@
     });
     raf = moving ? requestAnimationFrame(frame) : 0;
   }
-  const kick = () => { if (!raf && !reduced) raf = requestAnimationFrame(frame); };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     mx = e.clientX; my = e.clientY; kick();
@@ -189,7 +187,7 @@
       b.style.top = e.clientY + (Math.random() - .5) * 70 + "px";
       b.style.animationDelay = i * 40 + "ms";
       b.addEventListener("animationend", () => b.remove());
-      setTimeout(() => b.remove(), 1200); // 애니메이션이 안 돌아도(모션 줄이기 등) 반드시 지움
+      setTimeout(() => b.remove(), 1200); // 애니메이션이 안 돌아도 반드시 지움
       fx.appendChild(b);
     }
   });
