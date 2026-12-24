@@ -6,6 +6,7 @@ Object.assign(EN, {
   "딱 5분만 하려고 했는데.": "I was only going to take 5 minutes.",
   "쓸데없는 것을 정성껏 만들어뒀습니다 🙇": "We carefully made a pile of useless things 🙇",
   "게임 목록": "Games",
+  "큰 화면이 제맛": "Better on a big screen",
   "쓸데없는 것 또 만드는 중…": "Making more useless things…",
   "(아마도)": "(maybe)",
   // 읽을거리 (글 본문은 한국어만 있다)

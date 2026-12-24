@@ -21,7 +21,7 @@
         <span class="dur" aria-hidden="true">5:00</span>
       </div>
       <div class="info">
-        <h3 data-g="title">${esc(g.title)}</h3>
+        <div class="name"><h3 data-g="title">${esc(g.title)}</h3>${g.bigScreen ? `<span class="big"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="10.5" rx="1.8"/><path d="M6.5 15h7"/></svg><span data-t>큰 화면이 제맛</span></span>` : ""}</div>
         <div class="meta"><span class="no">${no}</span><p data-g="desc">${esc(g.desc)}</p></div>
       </div>
     </a>`;
