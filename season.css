@@ -50,9 +50,4 @@
 .season .bubble-talk { border-color: #fff; box-shadow: 0 6px 18px rgba(20,30,55,.28); }
 .season .bubble-talk::after { border-top-color: #fff; }
 
-/* 게임 카드 위에 앉은 눈 */
-.season .card { position: relative; }
-.season .cap { position: absolute; left: 0; top: 0; width: 100%; height: 1px; overflow: visible; z-index: 3; pointer-events: none; transition: transform .18s ease; }
-.season .card:hover .cap { transform: translateY(-2px) scaleX(1.02); }
-.season .card .cap .a { fill: #c3cfe3; } .season .card .cap .b { fill: #fff; filter: drop-shadow(0 -1px 1px rgba(70,90,130,.28)); }
 .season .fx .toast { width: max-content; }

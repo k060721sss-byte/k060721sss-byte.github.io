@@ -1,6 +1,6 @@
 // 연말 장식. 12월 24일~1월 1일(보는 사람 시계 기준)에만 켜지고, 지나면 저절로 평소 화면으로 돌아간다.
 // 미리 보기: 주소 뒤에 ?season=on (끄기는 ?season=off)
-// 하는 일: 로고 글자에 눈·불빛, 해 질 녘 하늘과 눈밭, 내리는 눈, 머문 시간만큼 자라는 눈사람, 카드 위 눈, 연말 문구.
+// 하는 일: 로고 글자에 눈·불빛, 해 질 녘 하늘과 눈밭, 내리는 눈, 머문 시간만큼 자라는 눈사람, 연말 문구.
 // main.js·eggs.js보다 먼저 불러와야 문구가 바뀐다. eggs.js는 window.SEASON이 있으면 그 문구를 섞어 쓴다.
 (function () {
   const root = document.documentElement;
@@ -184,7 +184,6 @@
       c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     flakes();
-    caps();
   }
 
   /* 트리: 로고 왼쪽. 꼭대기는 별 대신 5시 정각 시계, 빨간 공은 '누르지 마시오' 버튼 */
@@ -259,23 +258,6 @@
       if (i < to && i >= stage) { void p.getBoundingClientRect(); p.classList.add(i ? "in" : "roll"); }
     });
     stage = to;
-  }
-
-  /* 카드 위에 앉은 눈 */
-  function caps() {
-    document.querySelectorAll(".card").forEach((card, k) => {
-      let s = card.querySelector(".cap");
-      if (!s) { s = svg("svg", { class: "cap", "aria-hidden": "true" }, card); svg("path", { class: "a" }, s); svg("path", { class: "b" }, s); }
-      const w = card.clientWidth, top = [], low = [], mid = [];
-      for (let x = 4; x <= w - 4; x += 4) {
-        const e = Math.sqrt(smooth(Math.min(x - 4, w - 4 - x) / 26));
-        const rise = (3 + 1.2 * wob(x / 70, k * 3)) * e, hang = Math.min(x < 70 ? 5 : 14, Math.max(3, 7 + 6 * wob(x / 30, k * 5 + 1))) * e; // 왼쪽은 NEW 딱지 자리
-        const corner = Math.max(0, 5 - Math.min(x - 4, w - 4 - x) * .5); // 둥근 모서리를 따라
-        top.push([x, corner - rise]); low.push([x, corner + hang + 2.2]); mid.push([x, corner + hang]);
-      }
-      s.children[0].setAttribute("d", poly(mid.concat(low.reverse())));
-      s.children[1].setAttribute("d", poly(top.concat(mid.slice().reverse())));
-    });
   }
 
   /* ── 내리는 눈 ── */
@@ -372,5 +354,5 @@
   let rw = 0;
   addEventListener("resize", () => { if (root.clientWidth !== rw) { rw = root.clientWidth; start(); } });
   addEventListener("load", start);
-  document.addEventListener("DOMContentLoaded", () => { rw = root.clientWidth; start(); }); // 카드가 그려진 뒤
+  document.addEventListener("DOMContentLoaded", () => { rw = root.clientWidth; start(); });
 })();
