@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #eye { position: fixed; z-index: 6; left: 50%; top: 20%; width: 84px; margin-left: -42px; color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .6)); }
 #eye.on { opacity: 1; } #eye.hot { color: var(--red); } #eye svg { width: 62px; } #eye span { display: block; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .45); overflow: hidden; } #eye span i { display: block; height: 100%; width: 0; background: currentColor; }
 #mark { position: fixed; z-index: 4; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .3s; } #mark.on { opacity: 1; }
-#mark i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 3px solid var(--cy); border-radius: 50%; box-shadow: 0 0 12px rgba(143, 240, 255, .7); animation: ping 1.4s infinite; } #mark span { position: absolute; top: 14px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 15px; color: #dffbff; text-shadow: 0 1px 6px #000; }
+#mark i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 3px solid var(--cy); border-radius: 50%; box-shadow: 0 0 12px rgba(143, 240, 255, .7); animation: ping 1.4s infinite; } #mark span { position: absolute; top: 14px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 15px; color: #dffbff; text-shadow: 0 1px 6px #000; } .canskip #mark { opacity: 0; }
 @keyframes ping { 0% { transform: scale(.75); } 50% { transform: scale(1.1); } 100% { transform: scale(.75); } }
 
 /* 자막: 사람 말, 먼지의 안내 음성, 속마음 */
@@ -81,3 +81,6 @@ body:not(.hud) #sub { bottom: 11vh; }
 }
 @media (max-height: 480px) { h1 { font-size: clamp(44px, 15vh, 74px); } .copy { margin: 10px 0 12px; font-size: 18px; } .btn.main { min-height: 52px; font-size: 21px; } .keys { margin-top: 10px; } .touch.hud #sub { bottom: 22px; width: 52vw; } #photo canvas { height: calc(100vh - 44px); } .cwrap { padding: 14px 70px 14px max(20px, env(safe-area-inset-left)); gap: 34px; } #cNo { font-size: 15px; } .cinfo h2 { font-size: 32px; margin: 0 0 4px; } #cD { font-size: 16px; margin: 0 0 8px; line-height: 1.35; } #cS { font-size: 15px; gap: 2px 16px; margin: 0 0 10px; } .cinfo .btn { margin-bottom: 0; } .row { margin-bottom: 4px; } #cEnds { margin: 8px 0 2px; } .lnk { padding: 6px 0; } #btns #bBoost { width: 84px; height: 84px; } #sub p { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { #sub p, #photo, #goal.pop p, #mark i, .crit #bat { animation: none; } }
+body.epi #sub { bottom: 13vh !important; }
+/* 받는 동안 보이는 첫 그림 */
+#poster { position: fixed; inset: 0; z-index: 1; background: #0a1020 url(assets/poster.jpg) center / cover no-repeat; pointer-events: none; transition: opacity .7s; } .lit #poster { opacity: 0; } @media (orientation: portrait) { #poster { background-image: url(assets/poster-p.jpg); } }

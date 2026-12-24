@@ -48,6 +48,11 @@ for (const an of doc.getRoot().listAnimations()) if (RETIME[an.getName()]) {
   }
 }
 if (kind === 'cat') await doc.transform(fn.resample({ tolerance: 1e-4 }));
+// 회전 키는 16비트 정수로(오차 0.004도 이하)
+if (kind === 'cat') for (const an of doc.getRoot().listAnimations()) for (const ch of an.listChannels()) if (ch.getTargetPath() === 'rotation') {
+  const o = ch.getSampler().getOutput();
+  if (o.getComponentType() === 5126) { const f = o.getArray(); o.setArray(Int16Array.from(f, x => Math.round(Math.max(-1, Math.min(1, x)) * 32767))).setNormalized(true); }
+}
 await doc.transform(
   fn.reorder({ encoder: MeshoptEncoder, target: 'performance' }),
   fn.quantize({ pattern: /^(NORMAL|TEXCOORD_0|COLOR_0|WEIGHTS_0|JOINTS_0)$/, quantizeNormal: kind === 'cat' ? 10 : 12, quantizeTexcoord: 14, quantizeColor: 8, quantizeWeight: 8 }),

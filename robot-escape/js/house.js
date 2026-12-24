@@ -34,6 +34,11 @@ export class House {
   }
   make(n) { const o = this.src[n].clone(); o.traverse(m => { m.position && (m.frustumCulled = true); }); return o; }
   doors() {
+    { // 고양이 방석: 가까이 잡는 장면이 많아 둥글고 폭신하게 덧씌운다
+      let nm = null; this.src.sock.traverse(m => { if (m.isMesh && m.material.name === 'p_knit') nm = m.material.normalMap; }); const g = new T.TorusGeometry(.336, .090, 26, 144); g.rotateX(Math.PI / 2); const P = g.attributes.position, v = new T.Vector3(), c = new T.Vector3();
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = Math.atan2(v.z, v.x), k = .88 + .14 * Math.pow(Math.abs(Math.sin(a * 5)), .42); c.set(Math.cos(a) * .336, 0, Math.sin(a) * .336); v.sub(c); if (v.y < 0) { const r = Math.hypot(v.x, v.z), q = .09 * Math.pow(r / .09, .3) / (r || 1); v.x *= q; v.z *= q; } v.multiplyScalar(k); v.y *= v.y < 0 ? .64 : .78; v.add(c); P.setXYZ(i, v.x, v.y + .055, v.z); } g.computeVertexNormals();
+      const N = g.attributes.normal, w = 145; for (let j = 0; j <= 26; j++) { const A = j * w, B = A + 144, x = N.getX(A) + N.getX(B), y = N.getY(A) + N.getY(B), z = N.getZ(A) + N.getZ(B), l = Math.hypot(x, y, z); N.setXYZ(A, x / l, y / l, z / l); N.setXYZ(B, x / l, y / l, z / l); }
+      const m = new T.MeshStandardMaterial({ color: 0x4d759f, roughness: 1 }); if (nm) { m.normalMap = nm.clone(); m.normalMap.wrapS = m.normalMap.wrapT = T.RepeatWrapping; m.normalMap.repeat.set(10, 2); m.normalMap.needsUpdate = true; m.normalScale.set(2, 2); } patchDyn(m); const o = new T.Mesh(g, m); o.position.set(7.15, 0, -3.5); o.castShadow = o.receiveShadow = true; this.scene.add(o); this.bed = o; }
     const S = this.scene, add = (n, x, y, z) => { const p = new T.Group(); p.position.set(x, y, z); p.add(this.make(n)); S.add(p); return p; };
     this.kidDoor = add('kid_door', 3.84, 0, -3.24); this.kidDoor.rotation.y = .16; this.kd = { a: .16, v: 0, max: 1.75 };
     this.slide = add('slide_door', 13.252, 0, -5.85); this.lever = add('lever', 13.235, .95, -5.26); this.slideX = 0; this.slide.add(this.lever); this.lever.position.set(-.017, .95, .59); this.lever.rotation.y = 0;

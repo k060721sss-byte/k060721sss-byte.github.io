@@ -124,7 +124,7 @@ def sneaker(name, mats, g, up, lining, so, gum, line, cap, stay, tab, lace, tong
     slot = lambda p, e=0.: rcone(p * A(1, 1, 0), (-.001, -.052, 0), (0, .006, 0), .0085 + e, .0150 + e)
     def upper(p):
         z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0040 + .0036 * pad(p), .0300 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0022); d = smax(d, z - c_(p[:, 1]) + .0020, .0030); d = smax(d, -smax(slot(p), .045 - z, .002), .002); return smax(d, .018 - z, .002)
-    inn = lambda p: sstep(-.0006, -.0018, fo(p))
+    inn = lambda p: sstep(-.0018, -.0030, fo(p))
     def col(p, n): i = inn(p); t = up * (1 + .05 * noise(p * 120))[:, None]; rim = sstep(-.0045, -.0015, p[:, 2] - c_(p[:, 1])) * sstep(-.012, .0, p[:, 1]); dk = mix(.07, .66, sstep(-.030, -.001, p[:, 2] - c_(p[:, 1]))); return mix(t, lining * dk[:, None], i[:, None])
     s.sdf('cloth', upper, .0018, 594, ((-.06, -.15, .010), (.06, .15, .112)), col, wall=fo, dens=lambda p: np.where((inn(p) > .5) | (p[:, 1] < -.098) | (p[:, 2] < .0235), 1., np.where(p[:, 2] > c_(p[:, 1]) - .010, .10, .38)))
     s.collar('cloth', fo, lambda y: c_(y) - .0012, 0, .0098, .0072, lining * 1.03, 24, a0=158)
@@ -167,7 +167,7 @@ def rainboot(name, mats, g, up, so, trim, lining):
     # 입구 테두리, 띠, 앞코
     b = np.linspace(0, 2 * PI, 25)[:-1]
     def ring(z, d): r = rx(z) + d; return np.stack([np.sin(b) * r, cyy(z) - np.cos(b) * r * 1.30, b * 0 + z], 1)
-    s.loft('shine', [ring(zt - .0125, .0002), ring(zt - .0118, .0026), ring(zt - .0015, .0030), ring(zt + .0012, .0010), ring(zt + .0002, -.0046), ring(zt - .017, -.0052)], [trim, trim, trim, trim, trim * .45], hard=75)
+    s.loft('shine', [ring(zt - .0125, .0002), ring(zt - .0118, .0026), ring(zt - .0015, .0030), ring(zt + .0012, .0010), ring(zt + .0002, -.0050), ring(zt - .018, -.0086)], [trim, trim, trim, trim, trim * .45], hard=75)
     s.loft('shine', [ring(zt - .0300, .0002), ring(zt - .0296, .0014), ring(zt - .0224, .0014), ring(zt - .0220, .0002)], [hexc('#f4efe2')] * 3)
     a = np.concatenate([np.linspace(4, 66, 4), [80, 82.5]]); be = np.linspace(-82, 82, 13); AA, BB = np.meshgrid(np.radians(a), np.radians(be), indexing='ij'); AA = AA - (AA > .4) * (np.abs(BB) / 1.4) ** 2 * .3 * AA; D = np.stack([np.sin(BB), -np.cos(BB) * np.cos(AA), np.cos(BB) * np.sin(AA)], -1)
     s.patch('shine', fo, np.broadcast_to(A(-.0035, -.050, .016), D.shape), D, np.array([.0014] * 5 + [-.0005])[:, None], up * A(1.04, .98, .9), .06, True)
@@ -182,8 +182,8 @@ def loafer(name, mats, g, up, so, lining):
     s.loft('rub', R, [so * .7, so * .7, so * 1.25], cap={0: so * .7}); s.sd.append(lambda p: smax(o(p), np.abs(p[:, 2] - .004 - lift(p[:, 1])) - .004, .003))
     H_ = lambda y: interp(y, [-.15, -.115, -.08, -.045, -.018, .006, .03, .15], [.0450, .0490, .0575, .0720, .0860, .100, .125, .2]); R_ = lambda y: interp(y, [-.15, -.09, -.05, .0, .05, .15], [.030, .033, .036, .027, .018, .018]); lean = lambda y: interp(y, [-.05, .02, .07, .15], [0, .12, .19, .16]); c_ = lambda y: interp(y, [-.030, -.016, .000, .018, .040, .066, .098, .125, .15], [.125, .1000, .0830, .0735, .0675, .0650, .0720, .0835, .0880])
     f0 = pillow(o, H_, R_, .008, .0035, lean, 5.); L2 = lambda y: .010 * sstep(-.07, -.145, y) ** 1.2; fo = lambda p: f0(p - L2(p[:, 1])[:, None] * A(0, 0, 1))
-    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0034, .0270 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0016); d = smax(d, z - c_(p[:, 1]) + .0018, .0016); return smax(d, .0050 + lift(p[:, 1]) - z, .0015)
-    inn = lambda p: sstep(-.0006, -.0018, fo(p))
+    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0034, .0270 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0016); d = smax(d, z - c_(p[:, 1]) + .0010, .0012); return smax(d, .0050 + lift(p[:, 1]) - z, .0015)
+    inn = lambda p: sstep(-.0018, -.0030, fo(p))
     def col(p, n): i = inn(p); t = up * (1 + .06 * noise(p * 40))[:, None]; t = t * mix(1, 1.25, np.exp(-((p[:, 1] + .10) / .03) ** 2))[:, None]; return mix(t, lining * mix(.10, .75, sstep(-.034, -.002, p[:, 2] - c_(p[:, 1])))[:, None], i[:, None])
     s.sdf('shine', upper, .0017, 860, ((-.06, -.155, .002), (.06, .155, .112)), col, wall=fo, dens=lambda p: np.where((inn(p) > .5) | (p[:, 2] < .010 + lift(p[:, 1])), 1., np.where((p[:, 2] > c_(p[:, 1]) - .010) | (p[:, 2] > .088), .08, .34)))
     s.collar('shine', fo, lambda y: c_(y) - .0008, 0, .0056, .0046, up * 1.25, 24, a0=156)

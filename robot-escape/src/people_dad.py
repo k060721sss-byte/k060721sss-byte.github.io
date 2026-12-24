@@ -57,11 +57,14 @@ def build(anim=True):
     def armq(p): d, s, a, rr = ARM.coord(p); return ARM(p) - .0160 * np.where(s < ARM.len[-1] - .022, np.abs(np.sin(PI * s / RAQ)) ** .58, .25)
     def trim(q, d0):
         fr = q[:, 1] < 0; z = q[:, 2]; pl = smax(smax(q[:, 0] - .024, d0 - .0225, .010), np.where(fr, HEM + .01 - z, 1), .008); an = B.ang(q); arc = (an - .92) * .20; zz = z - .895 + arc * 1.3; wl = smax(smax(smax(np.abs(arc) - .062, np.abs(zz) - .014, .010), d0 - .0255, .009), np.where(fr, -1., 1.), .005); return pl, wl
-    def coat(p):
-        q = p * 1; q[:, 0] = np.abs(q[:, 0]); d0, d = bodyq(q); da = armq(q); pl, wl = trim(q, d0); d = np.minimum(d, pl); d = smin(d, wl, .003); y_ = q[:, 1]
+    ZJ = Z0 + 4 * RBQ
+    def coat(p, up=False):
+        q = p * 1; q[:, 0] = np.abs(q[:, 0]); d0, d = bodyq(q); da = armq(q); pl, wl = trim(q, d0)
+        if up: d = np.where(q[:, 2] < ZJ, d0, d); pl = smax(pl, ZJ - q[:, 2], .001)
+        d = np.minimum(d, pl); d = smin(d, wl, .003); y_ = q[:, 1]
         roll = torus(q - A(0, .024, 1.342) + q[:, 1:2] * A(0, 0, .20)[None], (0, 0, 0), .118, .030, sq=(1, .92), rz=.044); hood = smin(ell(q, (0, .165, 1.235), (.118, .058, .100)), smax(roll, -.02 - y_, .03), .05); hood -= .004 * np.sin(q[:, 2] * 78 + 1.8 * np.cos(q[:, 0] * 14)) * sstep(1.38, 1.28, q[:, 2]); d = smin(d, hood, .016)
         col = smax(smax(np.abs(B(q) - .000) - .016, 1.30 - q[:, 2], .012), q[:, 2] - 1.402 - .010 * (y_ > 0), .014); d = smin(d, col, .010); d = smin(d, da, .040) + wrk(p)
-        qi = q * 1; qi[:, 2] = np.maximum(qi[:, 2], HEM + .07); inner = B(qi) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); return smax(d, -smax(smax(q[:, 0] - (.0125 + .026 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)
+        qi = q * 1; qi[:, 2] = np.maximum(qi[:, 2], HEM + .07); inner = B(qi) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); d = smax(d, ZJ - .015 - q[:, 2], .002) if up else d; return smax(d, -smax(smax(q[:, 0] - (.0125 + .026 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)
     def w_coat(p):
         q = p * 1; sd = np.sign(q[:, 0]); q[:, 0] = np.abs(q[:, 0]); da = ARM(q); db = B(q); s = (q - SH) @ D; ta = sstep(.034, -.034, da - db) * sstep(-.03, .06, s) * (p[:, 2] > .8)
         T = chain_w(p, [(0, 0, .87), (0, 0, .98), (0, 0, 1.13), (0, 0, 1.4)], ['hips', 'spine', 'chest'], .06); W = {'spine': T['spine'], 'chest': T['chest']}
@@ -74,26 +77,77 @@ def build(anim=True):
         fb = lambda p: (B.ang(p) / (2*PI) * 5, (p[:, 2] - Z0) / RBQ)
         def fa(p): q = p * 1; q[:, 0] = np.abs(q[:, 0]); d, s, a, rr = ARM.coord(q); return a / (2*PI) * 2, s / RAQ
         o = np.where(isa[:, None, None], uv_wrap(fa, 2)(P.copy(), N), uv_wrap(fb, 5)(P.copy(), N)); return np.where(ist[:, None, None], np.stack([P[:, :, 0] / .3, .5 + (P[:, :, 2] - c[:, None, 2]) * 2], -1), o)
-    ch.add('coat', 'coat', coat, .0085, 6600, w_coat, lambda p, n: BLACK * mix(.62, 1.0, sstep(0, .55, qb(np.abs(p[:, 2]))))[:, None], uv=uv_coat, box=((-.62, -.35, .3), (.62, .35, 1.46)), aotint=hexc('#3a4058'), ne=.003, ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .03, ARM.len[-1], ARM.coord(p * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)))[1]))
+    def skirt_geo():
+        pad = lambda z: .0205 * qb(z); O = [(ZJ + .006, None)]
+        for k in (3, 2, 1, 0): O += [(Z0 + (k + u) * RBQ, None) for u in (1, .90, .74, .5, .26, .10)]
+        O += [(Z0, None), (.3835, .0098), (.3700, .0112), (.3615, .0080), (.3568, .0000), (.3580, -.0110), (.3660, -.0185)]; nO = len(O); I = [(z, -.020) for z in (.40, .47, .54, .5915, .612, .70, .80)]; RW = O + I
+        sw = lambda z: (.0115 * sstep(.606, .586, z) + .027 * sstep(.62, HEM, z)) * (z < .606); m = 23; G = []
+        def pt(al, z, off):
+            sa, ca = np.sin(al), np.cos(al); k = (np.abs(sa) ** B.pw + np.abs(ca) ** B.pw) ** (-1 / B.pw); zz = np.full_like(al, z); a, b, cy = B.parts(np.stack([al * 0, al * 0, zz], 1)); X, Y = k * sa, -k * ca
+            n = norm(np.stack([np.sign(X) * np.abs(X) ** (B.pw - 1) / a, np.sign(Y) * np.abs(Y) ** (B.pw - 1) / b], 1)); return np.stack([a * X + off * n[:, 0], cy + b * Y + off * n[:, 1], zz], 1)
+        for i, (z, of) in enumerate(RW):
+            z_ = np.array([z]); s0 = float(sw(z_)[0]); w = .0145 + .0090 * float(sstep(.60, .66, z_)[0]); a = float(B.parts(np.array([[0, 0, z]]))[0][0]); xs = s0 + np.array([0, w * .45, w, w + .0045]); al = np.arcsin(np.clip(xs / a, 0, 1)); al = np.concatenate([al, al[-1] + (PI - al[-1]) * (np.arange(1, m - 2) / (m - 3))]); al = np.concatenate([al, -al[:-1][::-1]])
+            base = float(pad(z_)[0]) if of is None else of; off = np.full(len(al), base)
+            if i == 0: off[:] = -.005
+            elif i < nO - 3 and z > HEM + .009:
+                fl = .0225 * float(sstep(HEM + .006, HEM + .03, z_)[0]); fl = max(fl, base)
+                for c in (0, 1, 2): off[c] = off[-1 - c] = fl
+            if 0 < i < nO - 2 and s0 > .001: off[0] = off[-1] = off[1] - .0065
+            P = pt(al, z, off)
+            if 0 < i < nO - 3: P2 = P - 0; P = pt(al, z, off - noise(P2 * A(13, 13, 34)) * .0036 * (1 if of is None else .6))
+            G.append(P)
+        M = len(G[0]); P = np.concatenate(G); T = []
+        for i in range(len(RW) - 1):
+            for j in range(M - 1):
+                p, q, u, v = i*M+j, i*M+j+1, (i+1)*M+j, (i+1)*M+j+1; T += [(p, u, v), (p, v, q)] if np.linalg.norm(P[p] - P[v]) < np.linalg.norm(P[q] - P[u]) else [(p, u, q), (q, u, v)]
+        T = np.array(T); T = T if np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]]) @ (P[T[0, 0]] * A(1, 1, 0)) > 0 else T[:, ::-1]; E = []; lo = nO - 4
+        for c, fl in ((0, 0), (M - 1, 1)):                      # 앞트임 가장자리: 겉과 안을 꿰맨다
+            a = [i * M + c for i in range(lo, 0, -1) if RW[i][0] < .625]; b = [i * M + c for i in range(lo + 1, len(RW)) if RW[i][0] < .625]; i = j = 0; q = []
+            while i < len(a) - 1 or j < len(b) - 1:
+                if j == len(b) - 1 or i < len(a) - 1 and P[a[i + 1]][2] < P[b[j + 1]][2]: q.append((a[i], a[i + 1], b[j])); i += 1
+                else: q.append((a[i], b[j + 1], b[j])); j += 1
+            q = np.array(q); fn = np.cross(P[q[:, 1]] - P[q[:, 0]], P[q[:, 2]] - P[q[:, 0]]).sum(0); E.append(q if fn[0] * (-1 if P[a[0]][0] > 0 else 1) > 0 else q[:, ::-1])
+        T = np.concatenate([T] + E); fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); keep = np.linalg.norm(fn, axis=1) > 1e-9; T = T[keep]; fn = fn[keep]; N = np.zeros_like(P); [np.add.at(N, T[:, k], fn) for k in range(3)]
+        for i, (z, of) in enumerate(RW):
+            if z >= .606: n = N[i * M] + N[i * M + M - 1]; N[i * M] = N[i * M + M - 1] = n * A(0, 1, 1)
+        g = Geo(); g.P = P; g.T = T; g.N = norm(N); return g
+    coatcol = lambda p, n: BLACK * mix(.62, 1.0, sstep(0, .55, qb(np.abs(p[:, 2]))))[:, None]
+    ch.sd.append(coat); ch.add('skirt', 'coat', None, 0, 0, w_coat, coatcol, uv=uv_coat, geo=skirt_geo(), occ=False, aotint=hexc('#3a4058'))
+    ch.add('coat', 'coat', lambda p: coat(p, True), .0075, 4600, w_coat, coatcol, uv=uv_coat, occ=False, box=((-.62, -.35, .72), (.62, .35, 1.46)), aotint=hexc('#3a4058'), ne=.003, ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .03, ARM.len[-1], ARM.coord(p * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)))[1]))
     zp = Tube([on_surface(coat, (0, -.2, z)) + A(0, -.0018, 0) for z in np.linspace(.64, 1.37, 16)], [.0056] * 16, 2); ch.add('zip', 'gloss', zp, 0.005, 200, lambda p: (lambda T: {'sk1_FL': T['hips'] * .5 * sstep(.95, .8, p[:, 2]), 'sk1_FR': T['hips'] * .5 * sstep(.95, .8, p[:, 2]), 'hips': T['hips'] * sstep(.8, .95, p[:, 2]), 'spine': T['spine'], 'chest': T['chest']})(chain_w(p, [(0, 0, .87), (0, 0, .98), (0, 0, 1.13), (0, 0, 1.4)], ['hips', 'spine', 'chest'], .06)), hexc('#8e95a5'), ao=0, occ=False, box=((-.04, -.35, .55), (.04, 0, 1.45)))
     # ---------------------------------------------------- 추리닝 바지
-    LEG = Tube([(.080, -.012, .84), (.092, -.010, .65), (.097, -.008, .455), (.100, .006, .30), (.102, .014, .20), (.102, .016, .150)], [.080, .088, .084, .082, .080, .058], 6, ref=(-1, 0, 0))
-    def leg(p):
-        d, s, a, rr = LEG.coord(p); z = p[:, 2]; f = np.exp(-((z - .225) / .05) ** 2) * .0080 * np.sin(z * 84 + 2.2 * np.sin(a + .9) + 1.1 * np.sin(2 * a)) + np.exp(-((z - .43) / .06) ** 2) * .005 * np.sin(z * 100 + 1.7 * np.sin(a)); o = LEG(p) - f - noise(p * A(11, 11, 9)) * .007
-        cf = torus(p, (.102, .016, .150), .046, .011, rz=.021) - .0012 * np.sin(a * 26); return smin(o, cf, .010)
-    ch.add('leg', 'sweat', leg, .0085, 900, lambda p: chain_w(p, [HP, KN, AN], ['thigh_L', 'shin_L'], .09, {1: 'knee_L'}), GREY, mirror=True, uv=uv_wrap(lambda p: ((lambda c: (c[2] / (2*PI) * 5, -p[:, 2] / .10))(LEG.coord(p))), 5), box=((-.05, -.16, .08), (.26, .18, .92)), dens=lambda p: np.where(p[:, 2] < .40, .2, 1), factor=3., aotint=hexc('#5a607a'))
+    LEG = Tube([(.080, -.012, .84), (.092, -.010, .65), (.097, -.008, .455), (.100, .006, .30), (.102, .014, .20), (.102, .016, .150)], [.080, .088, .084, .082, .076, .052], 6, ref=(-1, 0, 0))
+    # 결말에서 1 m 앞 바닥 카메라에 크게 잡히므로 줄여 만든 메시 대신 고른 고리로 짠다: (높이, 반지름, 주름, 골지)
+    LR = [(.84, .080, 0, 0), (.70, .087, 0, 0), (.58, .0885, .2, 0), (.50, .0870, .6, 0), (.460, .0860, .9, 0), (.425, .0850, .8, 0), (.390, .0842, .5, 0), (.355, .0838, .5, 0), (.325, .0836, .8, 0), (.300, .0838, 1., 0), (.278, .0842, 1.15, 0), (.258, .0846, 1.2, 0), (.239, .0842, 1.1, 0), (.221, .0826, .9, 0), (.205, .0790, .6, 0), (.191, .0728, .35, 0), (.180, .0645, .1, 0), (.1735, .0560, 0, .5), (.1700, .0532, 0, 1), (.1560, .0530, 0, 1), (.1425, .0522, 0, 1), (.1375, .0495, 0, .6), (.1385, .0440, 0, 0), (.1520, .0380, 0, 0)]
+    LN = 26; la = np.arange(LN) / LN * 2*PI; LC = crom(np.array([(.84, .080, -.012), (.65, .092, -.010), (.455, .097, -.008), (.30, .100, .006), (.20, .102, .014), (.12, .102, .017)], float), 8)
+    def leg_geo():
+        R = []
+        for z, r, f, rb in LR:
+            c = A(np.interp(-z, -LC[:, 0], LC[:, 1]), np.interp(-z, -LC[:, 0], LC[:, 2]), z)
+            ph = (z - .30) * (98 if z < .30 else 50) + 4.; w = np.sin(ph + 1.5 * np.sin(la + .7) + .8 * np.sin(2 * la + 2.)) * (.62 + .38 * np.sin(la * 1 + z * 9 + 1.)) + .55 * np.sin(z * 40 - 2.1 * np.sin(la - .6) + 1.2)
+            rr = r + f * (.0052 * w + .0024 * np.sin(2 * la + z * 14)) + rb * .0007 * np.cos(la * LN / 2); R.append(np.stack([c[0] + rr * np.sin(la), c[1] - rr * np.cos(la) * (1.04 - .04 * rb), np.full(LN, z) + f * .0035 * np.sin(la * 2 + 1.)], 1))
+        P = np.concatenate(R); T = []
+        for i in range(len(LR) - 1):
+            for j in range(LN):
+                k = (j + 1) % LN; p, q, u, v = i*LN+j, i*LN+k, (i+1)*LN+j, (i+1)*LN+k; T += [(p, u, v), (p, v, q)] if np.linalg.norm(P[p] - P[v]) < np.linalg.norm(P[q] - P[u]) else [(p, u, q), (q, u, v)]
+        T = np.array(T); fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); out = P[T].mean(1) - A(.098, 0, 0); out[:, 2] = 0; up = (fn * out).sum(1)[:LN * 8].sum()
+        if up < 0: T = T[:, ::-1]; fn = -fn
+        N = np.zeros_like(P); [np.add.at(N, T[:, k], fn) for k in range(3)]; g = Geo(); g.P = P; g.T = T; g.N = norm(N); return g
+    def legcol(p, n): a = np.arctan2(p[:, 0] - .102, -(p[:, 1] - .016)); rb = sstep(.174, .169, p[:, 2]); return GREY * (1 - rb * (.10 - .13 * np.cos(a * LN / 2)))[:, None]
+    leg = lambda p: LEG(p) + .003
+    ch.add('leg', 'sweat', leg, 0, 0, lambda p: chain_w(p, [HP, KN, AN], ['thigh_L', 'shin_L'], .09, {1: 'knee_L'}), legcol, mirror=True, uv=uv_wrap(lambda p: ((lambda c: (c[2] / (2*PI) * 5, -p[:, 2] / .10))(LEG.coord(p))), 5), geo=leg_geo(), aotint=hexc('#5a607a'))
     for sx in (1, -1): ch.add('cord', 'sock', Tube([(.001, -.20, .5)] * 2, [.001, .001]), .01, 4, rigid('hips'), SOCK, ao=0, occ=False) if False else None
     # ---------------------------------------------------- 양말 + 슬리퍼
     def sock(p):
-        d = smin(rcone(p, (.103, .036, .070), (.110, -.105, .062), .042, .043), Tube([(.103, .026, .07), (.102, .020, .13), (.102, .016, .18)], [.044, .041, .040], 3)(p), .035); d = smin(d, ell(p, (.110, -.122, .058), (.047, .044, .029)), .02); d = smax(d, .036 - p[:, 2], .010); return d - .0018 * np.sin(p[:, 2] * 260) * np.exp(-((p[:, 2] - .135) / .03) ** 2)
-    fw = lambda p: mixw(mixw({'foot_L': np.ones(len(p))}, {'toe_L': np.ones(len(p))}, sstep(-.055, -.135, p[:, 1])), {'shin_L': np.ones(len(p))}, sstep(.11, .17, p[:, 2]) * .8); bb = ((-.02, -.25, -.02), (.24, .17, .24))
-    ch.add('sock', 'sock', sock, .0065, 420, fw, lambda p, n: np.where(((p[:, 2] > .118) & (p[:, 2] < .132))[:, None], hexc('#d8483a'), SOCK), mirror=True, uv=uv_box(.055), box=bb)
+        d = smin(rcone(p, (.103, .036, .070), (.110, -.105, .062), .042, .043), Tube([(.103, .026, .07), (.102, .020, .13), (.102, .016, .18)], [.044, .0400, .0375], 3)(p), .035); d = smin(d, ell(p, (.110, -.122, .058), (.047, .044, .029)), .02); d = smax(d, .036 - p[:, 2], .010); return d - .0018 * np.sin(p[:, 2] * 260) * np.exp(-((p[:, 2] - .135) / .03) ** 2)
+    fw = lambda p: mixw(mixw({'foot_L': np.ones(len(p))}, {'toe_L': np.ones(len(p))}, sstep(-.055, -.135, p[:, 1])), {'shin_L': np.ones(len(p))}, sstep(.095, .150, p[:, 2]) * .95); bb = ((-.02, -.25, -.02), (.24, .17, .24))
+    ch.add('sock', 'sock', sock, .0060, 500, fw, lambda p, n: np.where(((p[:, 2] > .118) & (p[:, 2] < .132))[:, None], hexc('#d8483a'), SOCK), mirror=True, uv=uv_box(.055), box=bb)
     P2 = A(1, 1, 0); out2 = lambda p, e=0.: smin(rcone(p * P2, (.112, -.112, 0), (.104, .060, 0), .062 + e, .050 + e), sph(p * P2, (.106, -.060, 0), .058 + e), .03)
     def slide(p): z = p[:, 2]; b = smax(out2(p), np.abs(z - .020) - .020, .009); rim = smax(smax(np.abs(out2(p, -.004)) - .004, np.abs(z - .040) - .006, .003), -1, .001); return smin(b, rim, .004)
     def strapd(p): d = rcone(p, (.103, .036, .072), (.111, -.105, .064), .047, .0495); d = smin(d, ell(p, (.110, -.095, .055), (.060, .060, .046)), .02); return d
     def strap(p): sh_ = smax(np.abs(strapd(p) - .003) - .0055, np.abs(p[:, 1] + .083 + .25 * (p[:, 2] - .07)) - .044, .005); return smax(sh_, .028 - p[:, 2], .004)
     def stripe(p): d = strapd(p); return smax(smax(np.abs(d - .0085) - .0022, np.abs(p[:, 1] + .083 + .25 * (p[:, 2] - .07)) - .0095, .002), .034 - p[:, 2], .003)
-    ch.add('slide', 'rubber', slide, .0065, 330, fw, SLIDE, mirror=True, uv=uv_box(.06), box=bb); ch.add('stripe', 'rubber', stripe, .0032, 150, fw, hexc('#f2efe6'), mirror=True, uv=uv_box(.05), box=bb, ao=.6); ch.add('strap', 'rubber', strap, .0042, 420, fw, SLIDE, mirror=True, uv=uv_box(.05), box=bb)
+    ch.add('slide', 'rubber', slide, .0055, 480, fw, SLIDE, mirror=True, uv=uv_box(.06), box=bb); ch.add('stripe', 'rubber', stripe, .0032, 150, fw, hexc('#f2efe6'), mirror=True, uv=uv_box(.05), box=bb, ao=.6); ch.add('strap', 'rubber', strap, .0042, 420, fw, SLIDE, mirror=True, uv=uv_box(.05), box=bb)
     # ---------------------------------------------------- 손
     H = np.stack([D, A(0, -1, 0), np.cross(D, A(0, -1, 0))], 1); hp = lambda a, b_, c: WR + H @ A(a, b_, c)
     def hand(p):

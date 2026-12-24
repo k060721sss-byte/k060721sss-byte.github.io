@@ -73,27 +73,11 @@ with P('ribbon') as g:
     ball(.115, 0, .405, .026, ribbon, g, 16, sy=1.3)
 with P('dock') as g:    # 충전대: 등판 x=0, 앞 +X
     box(0, .1, -.15, .15, 0, .3, white, g, .03, 4); box(.095, .104, -.11, .11, .05, .2, black, g, .012, 3); box(.0, .3, -.16, .16, 0, .012, white, g, .005, 2); [box(.12, .2, q*.07-.014, q*.07+.014, .012, .015, brass, g, .002) for q in (-1, 1)]; ball(.101, 0, .25, .005, led, g, 10); tube([(.02, .14, .03), (.0, .2, .01), (.0, .45, .01), (-.0, .6, .012)], .004, white, g, 6)
-def shoe(g, L_=.27, up=white, so=rubber, accent=None, hi=0, x=0, rz=0, y=0):
-    M = T(x, y, 0, rz); W = L_*.36
-    def out(t): a = t*2*pi; yy = -cos(a)*.5*L_; f = (yy/L_+.5); w = W*.5*(.86+.2*sin(f*pi*1.5+2.7))*abs(sin(a))**.62*(1 if sin(a) > 0 else -1); return w+.012*L_/.27*sin(f*pi*1.0+2.2), yy
-    n = 40; bm = bmesh.new(); rings = []
-    for k, (z, s_) in enumerate(((0, .97), (.004, 1.0), (.022*L_/.27, 1.0), (.028*L_/.27, .985), (.028*L_/.27, .93))): rings.append([bm.verts.new(M @ Vector((out(i/n)[0]*s_, out(i/n)[1]*s_, z))) for i in range(n)])
-    for a, b in zip(rings, rings[1:]): [bm.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i])) for i in range(n)]
-    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1]); finish(bm, 'sole', so, g)
-    bm = bmesh.new(); rings = []; top = .1*L_/.27+hi; zz = .026*L_/.27
-    for k in range(13):
-        v = k/12; ring = []
-        for i in range(n):
-            ox, oy = out(i/n); f = oy/L_+.5   # f=0 앞코, 1 뒤꿈치
-            ht = zz+(top-zz)*(.42+.58*min(1, max(0, (f-.16)/.4))**1.2); open_ = .30+.7*1
-            e = v; sh = (1-e**2.6*(.62 if f > .33 else .9)); cy = .16*L_*e**2.4; yy = oy*(1-e**3*.42)*(.97)+cy; ring.append(bm.verts.new(M @ Vector((ox*sh*.96, yy, zz+(ht-zz)*sin(e*pi/2)**.9))))
-        rings.append(ring)
-    for a, b in zip(rings, rings[1:]): [bm.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i])) for i in range(n)]
-    r2 = [bm.verts.new(v.co+Vector((0, 0, -.045*L_/.27-hi*.6))) for v in rings[-1]]; [bm.faces.new((rings[-1][i], rings[-1][(i+1) % n], r2[(i+1) % n], r2[i])) for i in range(n)]; bm.faces.new(r2); finish(bm, 'upper', up, g, smooth=70)
-    if accent:
-        for i in range(4): t = i/3; y0 = -.13*L_+t*.2*L_; z0 = .062*L_/.27+t*.03*L_/.27+hi*0; tube([M @ Vector((-.022*L_/.27*1.1, y0, z0+.004)), M @ Vector((0, y0-.004, z0+.013)), M @ Vector((.022*L_/.27*1.1, y0, z0+.004))], .0028*L_/.27, accent, g, 6)
-for n_, a in (('sneaker', dict(up=mat('p_sneak', '#3f6a94', .8, nor='rough_linen', uv=.1), accent=white)), ('sneaker_w', dict(L_=.235, up=white, accent=red)), ('boot_kid', dict(L_=.18, up=yellow, so=black, hi=.085)), ('loafer', dict(L_=.28, up=mat('p_leather', '#2a1c14', .3), so=black)), ('slide', dict(L_=.25, up=grey, so=black))):
-    with P(n_) as g: shoe(g, **a)
+import shoes   # 현관 신발: 모양은 shoes.py, 이름·크기·원점·앞코 방향(-Y)은 예전 그대로
+for n_ in ('sneaker', 'sneaker_w', 'boot_kid', 'loafer', 'slide'):
+    with P(n_) as g: shoes.make(n_, mat, g)
+    # 압축(위치 양자화)이 메시 노드에 중심 이동값을 넣는데 게임이 position 을 덮어써서 신발이 절반 묻혔다. 이름은 빈 부모가 갖고 메시는 자식으로 둔다
+    o = bpy.data.objects[n_]; o.name = n_+'_m'; e = bpy.data.objects.new(n_, None); bpy.context.collection.objects.link(e); o.parent = e
 with P('poop') as g:    # 참사의 씨앗
     pm = mat('p_poop', '#5b3a1e', .35); z = 0
     pts = []

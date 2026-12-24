@@ -34,12 +34,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&family=Gaegu:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="assets/poster.jpg" media="(orientation: landscape)">
+<link rel="preload" as="image" href="assets/poster-p.jpg" media="(orientation: portrait)">
 <script src="js/lang.js"></script>
 <script src="js/en.js"></script>
 </head>
 <body data-mode="load">
 <canvas id="c" aria-label="로봇청소기 시점의 3D 집"></canvas>
 
+<div id="poster" aria-hidden="true"></div>
 <div id="hud" aria-hidden="true">
   <div id="bat"><span class="cell"><i id="batBar"></i></span><b id="batT">5:00</b></div>
   <div id="goal"><p id="goalT"></p><small id="goalS"></small></div>

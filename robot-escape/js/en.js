@@ -39,7 +39,7 @@ window.EN = {
   "앞으로 계속 민다": "Keep pushing forward", "되돌아가세요.": "Please turn back.", "지도에 없는 곳입니다.": "This place is not on the map.", "괜찮습니다.": "It is okay.",
   "아기 양말": "Baby sock", "크레파스": "Crayon", "사원증": "Work ID", "구겨진 휴지": "Crumpled tissue", "젖니": "Baby tooth",
   "아기가 처음 기어간 날.": "The day the baby first crawled.", "목적지는 나였다.": "I was the destination.",
-  "내 등에 얼굴이 생긴 날.": "The day I got a face on my back.", "지워지지 않았다. 지우지도 않았다.": "It never washed off. Nobody tried.",
+  "내 등에 얼굴이 생긴 날.": "The day I got a face, and a name. 먼지 means dust.", "지워지지 않았다. 지우지도 않았다.": "It never washed off. Nobody tried.",
   "아빠가 나한테 말을 걸었다.": "Dad talked to me once.", "\"너도 아직 퇴근 못 했냐.\"": "\"You're not off work yet either, huh.\"",
   "엄마가 혼자 울던 밤. 나는 발밑을 돌았다.": "The night Mom cried alone. I circled her feet.", "\"장애물이 감지되었습니다.\" 그 말밖에 없었다.": "\"Obstacle detected.\" It was all I could say.",
   "다들 찾던 그 이. 6년치 먼지통에 아직 있다.": "The tooth they all looked for. Still in my dustbin.", "버릴 수 없었다. 먼지가 아니니까.": "I could not throw it out. It is not dust.",

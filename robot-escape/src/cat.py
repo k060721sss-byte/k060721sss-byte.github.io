@@ -581,7 +581,7 @@ log('가중치')
 
 # ================================================================ 4. 얼굴 부품
 PAL = ['lash', 'liner', 'nose', 'mouth', 'whisker', 'collar', 'collar2', 'nostril']
-PALC = {'lash': '#4a2a1c', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
+PALC = {'lash': '#3a2018', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
 def pal_uv(name, n):
     i = PAL.index(name)
     return np.tile([(i % 4 + .5) / 4, 1 - (i // 4 + .5) / 2], (n, 1))
@@ -704,7 +704,7 @@ for s, sx in (('L', 1), ('R', -1)):
     x_ = np.linspace(-1, 1, 15) * .0122
     z2 = LASH(x_) + x_ * -.06 * sx
     p_ = np.column_stack([x_, -np.sqrt((ER + .0013) ** 2 - x_ ** 2 - z2 ** 2), z2]) @ M.T
-    tube(det, p_ / LASH_OUT + c, (.00082 * (1 - (np.abs(x_) / .0128) ** 3) + .00012) / LASH_OUT, 'lash_' + s, 'lash', 6)
+    tube(det, p_ / LASH_OUT + c, (.00105 * (1 - (np.abs(x_) / .0128) ** 3) + .00015) / LASH_OUT, 'lash_' + s, 'lash', 6)
 # 눈 테두리(까만 눈선)
 for s, sx in (('L', 1), ('R', -1)):
     rc, c = cs.rim_curve(sx)
