@@ -141,7 +141,7 @@ def build(anim=True):
         q = (p - WR) @ H; c = np.sqrt((q[:, 1] / 1.08) ** 2 + (q[:, 2] / .92) ** 2) - .0430 - .0014 * np.sin(np.arctan2(q[:, 2], q[:, 1]) * 16); c = smax(c, np.abs(q[:, 0] - .000) - .0225, .014); return smin(d, c, .006)
     MR = RED * A(1.06, .9, .9)
     ch.add('mitten', 'knit', mitt, .0058, 640, lambda p: mixw({'hand_L': np.ones(len(p))}, {'forearm_L': np.ones(len(p))}, sstep(.012, -.02, (p - WR) @ D) * .6), lambda p, n: np.where((np.abs((p - WR) @ D - .001) < .0225)[:, None], MR * .82, MR), mirror=True, uv=lambda P, N: (lambda q, ax: np.stack([np.where(ax[:, None], q[:, :, 1], q[:, :, 2]) / .05, q[:, :, 0] / .05], -1))((P - WR) @ H, np.abs(N @ H)[:, 2] > np.abs(N @ H)[:, 1]), box=((.2, -.12, .35), (.5, .12, .6)))
-    ch.nodes.append(dict(name='hold', bone='chest', pos=A(0, -.166, .600), R=RX(90)))
+    ch.nodes.append(dict(name='hold', bone='chest', pos=A(0, -.166, .600), R=RX(90) @ RZ(180)))
     if anim: clips(ch)
     return ch
 

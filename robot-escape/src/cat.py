@@ -364,10 +364,10 @@ def paint(P, Nn):
     f = np.maximum(f, np.maximum(chest, np.maximum(belly, cheek)))
     f = np.where(ear > .5, .22, f)
     f *= ss(.0265, .046, ed)
-    f *= .15 + .85 * ss(.009, .026, np.abs((P - COLLAR_C) @ COLLAR_N))          # 목줄이 털에 묻히지 않게
+    f *= .04 + .96 * ss(.0085, .025, np.abs((P - COLLAR_C) @ COLLAR_N))          # 목줄이 털에 묻히지 않게
     f *= ss(.013, .030, np.linalg.norm(P - (cs.NOSE - [0, 0, .003]), axis=1))
     mouth = np.hypot(np.clip(ax - .024, 0, 1), np.hypot(z_ - .248, np.clip(y + .28, 0, 1)))
-    f *= .25 + .75 * ss(.004, .022, mouth)
+    f *= .06 + .94 * ss(.004, .022, mouth)
     f *= 1 - ins
     f *= 1 - np.clip(pad * 1.5, 0, 1)
     paw = (arm + leg) * (1 - ss(.020, .055, z_))
@@ -737,7 +737,7 @@ for off, h_, sw in prof:
     a = off / .009
     r_ = rs[0.] * (1 - abs(a)) + (rs[.009] if a > 0 else rs[-.009]) * abs(a)
     r_ = .5 * r_ + .5 * rs[0.]
-    vv.append(CC + CN * off + dr * (r_ + h_)[:, None])
+    vv.append(CC + CN * off + dr * (r_ + h_ + (.0012 if h_ > 0 else 0))[:, None])
     uu.append(pal_uv(sw, nS))
 vv, uu = np.concatenate(vv), np.concatenate(uu)
 ff = grid(len(prof), nS, cv=True)

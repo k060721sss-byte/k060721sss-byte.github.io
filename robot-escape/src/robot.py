@@ -234,7 +234,7 @@ PB = np.array(P1B + P2B + P3B)
 assert len(PA) == len(PB), (len(PA), len(PB))
 th0 = BUMP + .9 / R
 cols = []                                    # (θ, 섞기)
-nf, nb = 60, 48
+nf, nb = 54, 46
 for t in np.linspace(-th0, th0, nf):
     cols.append((t, 0.))
 rho, D = 1.8, R - RB
@@ -293,7 +293,7 @@ lathe(body, [(.5, 15.6), (90, 15.6), (164.3, 16.1)], 64, sw='dark', flip=True)
 
 
 # 뚜껑 두 장
-def d_outline(Rr, yc, s, r=6., na=56, nl=12):
+def d_outline(Rr, yc, s, r=6., na=52, nl=10):
     """원판을 y=yc 에서 자른 D 모양. s=+1 이면 뒤쪽(+Y). 반시계."""
     cy = yc + s * r
     cx = math.sqrt((Rr - r) ** 2 - cy ** 2)
@@ -324,15 +324,15 @@ plate(body, d_outline(LID_R, -3.1, -1), 1.1, 5., lid_z, uvt, rings=5, bn=3)
 # 라이다 받침(고정)
 zb = float(lid_z(*TUR)) - .3
 lathe(body, [(54.5, zb)] + arc((54.5, zb + 3.2), (4.2, 3.2), -pi / 2, -pi, 6)[1:-1] + arc((49.3, zb + 3.0), (1.0, 1.0), 0, pi / 2, 4) + [(44, zb + 4.0)],
-      64, TUR, uv=uvt)
-lathe(body, [(48.0, zb + 3.8)] + arc((46.9, zb + 4.1), (1.1, .9), 0, pi, 6) + [(45.8, zb + 3.8)], 64, TUR, sw='orange')
+      56, TUR, uv=uvt)
+lathe(body, [(48.0, zb + 3.8)] + arc((46.9, zb + 4.1), (1.1, .9), 0, pi, 6) + [(45.8, zb + 3.8)], 56, TUR, sw='orange')
 lathe(body, [(46, zb + 3.9), (38, zb + 3.9)], 32, TUR, sw='dark')
 
 # 버튼 집
 zh = float(lid_z(*BTN))
 lathe(body, [(17.6, zh - .3)] + arc((17.6, zh + 1.2), (1.6, 1.5), -pi / 2, -pi, 4)[1:-1] + arc((15.6, zh + .5), (.9, .9), 0, pi / 2, 4) + [(14.5, zh + 1.3), (14.2, zh + .2), (9., zh + .2)],
       44, BTN, uv=uvt)
-lathe(body, [(10.6, zh + .1), (10.6, zh + 1.7)] + arc((9.4, zh + 1.7), (1.2, 1.1), 0, pi / 2, 5)[1:] + [(7., zh + 2.65), (4., zh + 2.45), (.4, zh + 2.35)], 40, BTN, uv=uvt)
+lathe(body, [(10.6, zh + .1), (10.6, zh + 1.7)] + arc((9.4, zh + 1.7), (1.2, 1.1), 0, pi / 2, 5)[1:] + [(7., zh + 2.65), (4., zh + 2.45), (.6, zh + 2.35)], 40, BTN, uv=uvt, cap1=True)
 
 # 뒤 배기구
 def ring_on_wall(b, w, h, r, z0, th, bar, hgt, sw, nx=16, ny=2, prof=None, uvf=None):
@@ -493,9 +493,9 @@ ZT = zb + 4.2
 def uv_cap(v):
     return uv_px(CAP[0] - (v[:, 0] - TUR[0]) * CAP[2], CAP[1] + (v[:, 1] - TUR[1]) * CAP[2])
 cap_prof = [(40, 87.4), (44.6, 87.4)] + arc((44.6, 88.6), (1.6, 1.2), -pi / 2, 0, 4)[1:] + arc((40.6, 89.6), (5.6, 5.0), 0, pi / 2, 8) + \
-    [(37.2, 94.75), (36.8, 94.55), (36.6, 93.9), (35.8, 93.9), (35.6, 94.6), (35.2, 94.85), (18, 94.98), (.4, 95.0)]
-lathe(tu, cap_prof, 68, TUR, uv=uv_cap)
-lathe(tu, [(41.5, zb + 3.6), (41.5, 87.5)], 56, TUR, sw='gloss')
+    [(37.2, 94.75), (36.8, 94.55), (36.6, 93.9), (35.8, 93.9), (35.6, 94.6), (35.2, 94.85), (18, 94.98), (.8, 95.0)]
+lathe(tu, cap_prof, 60, TUR, uv=uv_cap, cap1=True)
+lathe(tu, [(41.5, zb + 3.6), (41.5, 87.5)], 48, TUR, sw='gloss')
 # 띠의 창(돌아가는 게 보이도록)
 def on_cyl(s, z, h, th, r0=41.5):
     t = th + s / r0
@@ -547,7 +547,7 @@ def wheel(name, sx):
     lathe(w, prof, seg, sw='rubber', rmod=rmod, axis='x')
     for s in (-1, 1):
         hub = [(22.2, 9.5), (21.2, 10.7), (19, 11.2), (17.5, 10.2), (10, 9.6), (8.6, 11.4), (6, 12.0), (.4, 12.1)]
-        V = lathe(w, [(r, z * s) for r, z in hub], 24, sw='orange', axis='x', flip=(s < 0))
+        V = lathe(w, [(r, z * s) for r, z in hub], 20, sw='orange', axis='x', flip=(s < 0))
         for k in range(5):
             a = k / 5 * 2 * pi
             c = np.array([math.sin(a) * 14, -math.cos(a) * 14])
@@ -581,29 +581,29 @@ for k in range(3):
             p = c_ + s_ * w_ * math.cos(q)
             sec.append((p[0], p[1], z_ + t_ * math.sin(q)))
     br.add(sec, grid_faces(6, 8, close_v=True) + [tuple(range(40, 48))], uv_sw('rubber', len(sec)))
-    for q in range(10):
-        fan = (q / 9 - .5)
+    for q in range(9):
+        fan = (q / 8 - .5)
         L_ = 33 * (1 - .25 * abs(fan)) + rng.uniform(-2, 2)
         c0 = d * 30 + s_ * (2.6 + fan * 5.6)
         pts = []
-        for u in np.linspace(0, 1, 5):
+        for u in np.linspace(0, 1, 4):
             p = c0 + d * L_ * u + s_ * (fan * 15 * u + 5 * u * u)
             pts.append((p[0], p[1], 7.6 - 6.2 * u ** 1.4 + rng.uniform(-.2, .2)))
         pts = np.array(pts)
         sec = []
         for i, p in enumerate(pts):
-            w_ = .62 * (1 - .45 * i / 4)
+            w_ = .62 * (1 - .45 * i / 3)
             for g in range(3):
                 x = g * 2 * pi / 3
                 sec.append((*(p[:2] + s_ * w_ * math.cos(x)), p[2] + w_ * math.sin(x)))
-        br.add(sec, grid_faces(5, 3, close_v=True), uv_sw('dark', len(sec)))
+        br.add(sec, grid_faces(4, 3, close_v=True), uv_sw('dark', len(sec)))
 br_o = br.obj('brush_side', shell, sharp=50)
 br_o.location = np.array(BC) * [MM, MM, 0]
 
 # ================================================================ 크레파스 그림판
 cr = B()
 CX0, CX1, CY0, CY1 = -132., 114., 4., 132.    # x 범위, y 범위
-nx, ny = 26, 14
+nx, ny = 20, 11
 V, U = [], []
 for i in range(nx):
     for j in range(ny):
@@ -782,7 +782,7 @@ def paint_shell(ao=None):
     n3 = vnoise(P / 1.1, 3)
     C = np.ones((A, A, 3)) * base
     yel = smoothstep(.42, .75, n1)[..., None]   # 6년 묵은 누런 기
-    C = C * (1 - yel * np.array([.012, .030, .075]))
+    C = C * (1 - yel * np.array([.016, .042, .115]))
     C *= (1 + (n2 - .5)[..., None] * .022)
     rough = .27 + (n1 - .5) * .10 + (n2 - .5) * .10 + (n3 - .5) * .03
     # 손때: 뚜껑 가장자리와 버튼 둘레
@@ -792,7 +792,7 @@ def paint_shell(ao=None):
     chord = np.exp(-((P[..., 1] + 2.4) / 4) ** 2) * (~side & ~capm) * (rr < 150)
     grime = (hand * .6 + edge * .8 + chord * .7) * smoothstep(.25, .75, n2)
     low = smoothstep(34, 14, P[..., 2]) * side * (.5 + n2 * .7)
-    dark = np.clip(grime * .10 + low * .20, 0, 1)[..., None]
+    dark = np.clip(grime * .16 + low * .22, 0, 1)[..., None]
     C = C * (1 - dark * np.array([.75, .9, 1.05]))
     rough += grime * .10 + low * .22
     # 손가락 자국 비슷한 얼룩
@@ -809,22 +809,25 @@ def paint_shell(ao=None):
             aa = a + bend * t
             pts.append(((cx + math.cos(aa) * l * t) * S, (cy + math.sin(aa) * l * t + bend * 12 * t * t) * S))
         d.line(pts, fill=int(v), width=max(1, int(w_ * S)))
-    for _ in range(420):                          # 원판 잔흠집
+    for _ in range(560):                          # 원판 잔흠집
         a_, r_ = r0.uniform(0, 2 * pi), 362 * math.sqrt(r0.random())
-        scratch(dg, DISC[0] + r_ * math.cos(a_), DISC[1] + r_ * math.sin(a_), r0.gamma(2, 14), r0.uniform(0, pi), r0.normal(0, .5), r0.uniform(.4, 1.0), r0.uniform(50, 190))
+        scratch(dg, DISC[0] + r_ * math.cos(a_), DISC[1] + r_ * math.sin(a_), r0.gamma(2, 14), r0.uniform(0, pi), r0.normal(0, .5), r0.uniform(.5, 1.3), r0.uniform(70, 230))
     for _ in range(120):
         scratch(dg, CAP[0] + r0.normal(0, 45), CAP[1] + r0.normal(0, 45), r0.gamma(2, 10), r0.uniform(0, pi), r0.normal(0, .5), r0.uniform(.4, .9), r0.uniform(50, 170))
     for _ in range(330):                          # 옆면은 가로로 긁힌다
         scratch(dg, r0.uniform(0, A), r0.uniform(SIDE_Y0 + 10, SIDE_Y0 + 172), r0.gamma(2, 22), r0.normal(0, .10), r0.normal(0, .15), r0.uniform(.4, 1.2), r0.uniform(60, 210))
-    for _ in range(16):
-        scratch(dd, r0.uniform(0, A), SIDE_Y0 + r0.normal(88, 26), r0.gamma(2, 13), r0.normal(0, .12), r0.normal(0, .2), r0.uniform(.8, 2.0), r0.uniform(90, 200))
-    for _ in range(9):
+    for _ in range(34):
+        scratch(dd, r0.uniform(0, A), SIDE_Y0 + r0.normal(80, 30), r0.gamma(2, 13), r0.normal(0, .12), r0.normal(0, .2), r0.uniform(.8, 2.0), r0.uniform(90, 200))
+    for _ in range(26):
         a_ = r0.uniform(0, 2 * pi)
         scratch(dd, DISC[0] + 335 * math.cos(a_), DISC[1] + 335 * math.sin(a_), r0.gamma(2, 9), a_ + pi / 2, r0.normal(0, .3), r0.uniform(.7, 1.5), r0.uniform(80, 170))
+    for _ in range(22):                          # 뚜껑 위에 난 가는 흠집
+        a_, r_ = r0.uniform(0, 2 * pi), 300 * math.sqrt(r0.random())
+        scratch(dd, DISC[0] + r_ * math.cos(a_), DISC[1] + r_ * math.sin(a_), r0.gamma(2, 11), r0.uniform(0, pi), r0.normal(0, .5), r0.uniform(.5, .9), r0.uniform(60, 130))
     g = np.asarray(big.resize((A, A), Image.LANCZOS), np.float64) / 255
     dp = np.asarray(deep.resize((A, A), Image.LANCZOS), np.float64) / 255
-    rough += g * .34 + dp * .35
-    C = C * (1 - g[..., None] * .035)
+    rough += g * .40 + dp * .35
+    C = C * (1 - g[..., None] * np.array([.05, .06, .075]))
     C = C * (1 - dp[..., None] * np.array([.30, .34, .38]))
     metal = np.zeros((A, A))
     # 테이프
