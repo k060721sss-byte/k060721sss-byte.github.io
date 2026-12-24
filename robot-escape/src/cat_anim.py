@@ -358,7 +358,7 @@ def blink(u, *cs_):
 
 def lid_mix(p, k, up=18., lo=-36., gaze=(0, 0)):
     """k=1 이면 감음"""
-    return p.lids(up + (-14 - up) * k, lo + (-13 - lo) * k, gaze)
+    return p.lids(up + (-14 - up) * k, lo, gaze)
 
 
 def sit_core(rig, br=0., hx=0., hy=0., hr=0., lean=0.):

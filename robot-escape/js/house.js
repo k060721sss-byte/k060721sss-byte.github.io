@@ -42,7 +42,7 @@ export class House {
     const bs = [[11.05, -6.12, .82, .76], [.12, -1.75, .42, .5]]; bs.forEach(([x, z, w, d]) => { const b = blob(w, d, .8); b.position.set(x, .002, z); S.add(b); });
     this.solids = this.lv.solids; this.circles = this.lv.circles; this.solids.push({ x0: 10.76, x1: 11.34, z0: -6.5, z1: -5.86, y0: 0, y1: .36, tag: 'newbox' });
     this.slideSolid = { x0: 13.22, x1: 13.29, z0: -5.86, z1: -5.2, y0: 0, y1: 2, tag: 'slide', wall: 1 }; this.solids.push(this.slideSolid);
-    this.solids.push({ x0: 0, x1: .11, z0: -1.9, z1: -1.6, y0: 0, y1: .3, tag: 'dock' }, this.frontGate = { x0: 15.5, x1: 15.7, z0: -6.3, z1: -5.3, y0: -.2, y1: 2 });
+    this.solids.push({ x0: 7.22, x1: 8.28, z0: -5.26, z1: -4.70, y0: .14, y1: 1.4, tag: 'rack' }, { x0: 0, x1: .11, z0: -1.9, z1: -1.6, y0: 0, y1: .3, tag: 'dock' }, this.frontGate = { x0: 15.5, x1: 15.7, z0: -6.3, z1: -5.3, y0: -.2, y1: 2 });
   }
   window(tl) {
     // 창밖: 번진 아파트 불빛 + 떨어지는 눈

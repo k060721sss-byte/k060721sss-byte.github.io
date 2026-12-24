@@ -30,17 +30,27 @@ def cast(f, O, D, t=0., far=.16, n=56, inside=False):
 class Shoe:
     def __init__(s): s.parts = []; s.sd = []
     def put(s, mat, P, N, T, C, ao=1.): s.parts.append((mat, P, norm(N), T, np.broadcast_to(np.asarray(C, float), P.shape).copy(), ao))
-    def sdf(s, mat, f, h, tris, box, col, dens=None, factor=3., ao=1., rx=5):
-        g = solid(f, h, tris, box, rx, dens, .0012, factor); s.put(mat, g.P, g.N, g.T, col(g.P, g.N) if callable(col) else col, ao); s.sd.append(f)
+    def sdf(s, mat, f, h, tris, box, col, dens=None, factor=3., ao=1., rx=5, wall=None):
+        """wall(p): 잘린 테두리를 뺀 벽의 거리. 법선을 여기서 얻어 테두리 둘레가 얼룩지지 않는다"""
+        g = solid(f, h, tris, box, rx, dens, .0012, factor); lab = np.arange(len(g.P))
+        for _ in range(400):
+            m = lab[g.T].min(1); new = lab.copy(); [np.minimum.at(new, g.T[:, k], m) for k in range(3)]
+            if (new == lab).all(): break
+            lab = new
+        cnt = np.bincount(lab[g.T[:, 0]], minlength=len(g.P)); big = cnt.argmax(); keep = lab[g.T[:, 0]] == big; g.T = g.T[keep]
+        if wall is not None: wn = norm(grad(wall, g.P, .0012)); d = (wn * g.N).sum(1); side = np.where(np.abs(d) > .25, np.sign(d), np.where(wall(g.P) > -.0018, 1, -1)); lv = np.abs(g.N[:, 2]) > .93; g.N = np.where(((side < 0) & lv)[:, None], g.N, wn * side[:, None])
+        s.put(mat, g.P, g.N, g.T, col(g.P, g.N) if callable(col) else col, ao); s.sd.append(f)
     def loft(s, mat, rings, cols, closed=True, hard=50, cap=None, ao=1.):
         """rings: 같은 점 수의 고리들. cols[i]: i 와 i+1 사이 띠의 색. 띠 경계의 색은 또렷하고 음영은 hard 도 안에서 이어진다"""
         R = np.stack(rings); m, n = R.shape[:2]; nx = lambda a: np.roll(a, -1, 1) if closed else np.concatenate([a[:, 1:], a[:, -1:]], 1); pv = lambda a: np.roll(a, 1, 1) if closed else np.concatenate([a[:, :1], a[:, :-1]], 1)
         tu = nx(R) - pv(R); FN = []
         for i in range(m - 1): FN.append(norm(np.cross((tu[i] + tu[i + 1]) / 2, R[i + 1] - R[i])))
+        F = np.stack(FN); M4 = (R[:-1] + R[1:]) / 2; ref = M4 - (R.mean(1, keepdims=True)[:-1] + R.mean(1, keepdims=True)[1:]) / 2 if closed else np.broadcast_to(A(0, 0, 1), F.shape)
+        if (F * ref).sum() < 0: FN = [-q for q in FN]
         cs = math.cos(math.radians(hard))
         for i in range(m - 1):
             a = FN[i]; pr = FN[i - 1] if i else a; ne = FN[i + 1] if i < m - 2 else a; n0 = np.where(((a * pr).sum(1) > cs)[:, None], a + pr, a); n1 = np.where(((a * ne).sum(1) > cs)[:, None], a + ne, a)
-            j = np.arange(n if closed else n - 1); k = (j + 1) % n; T = np.concatenate([np.stack([j, k, n + k], 1), np.stack([j, n + k, n + j], 1)]); c = cols[i] if isinstance(cols, list) else cols; c = c if callable(c) else (lambda p, c=c: np.broadcast_to(c, p.shape)); P = np.concatenate([R[i], R[i + 1]]); s.put(mat, P, np.concatenate([n0, n1]), T, c(P), ao)
+            j = np.arange(n if closed else n - 1); k = (j + 1) % n; T = np.concatenate([np.stack([j, k, n + k], 1), np.stack([j, n + k, n + j], 1)]); q = np.concatenate([R[i], R[i + 1]]); fl = (np.cross(q[T[:, 1]] - q[T[:, 0]], q[T[:, 2]] - q[T[:, 0]]) * np.concatenate([a[j], a[j]])).sum() < 0; T = T[:, ::-1] if fl else T; c = cols[i] if isinstance(cols, list) else cols; c = c if callable(c) else (lambda p, c=c: np.broadcast_to(c, p.shape)); P = np.concatenate([R[i], R[i + 1]]); s.put(mat, P, np.concatenate([n0, n1]), T, c(P), ao)
         for e, c in (cap or {}).items():
             q = R[e]; k = n // 2; T = []; a, b = 0, n - 1                                 # 좌우를 지그재그로 잇는 뚜껑
             while a + 1 < b:
@@ -65,6 +75,11 @@ class Shoe:
             for j in range(sides): q = (j + 1) % sides; T += [(i * sides + j, i * sides + q, i * sides + sides + q), (i * sides + j, i * sides + sides + q, i * sides + sides + j)]
         T = np.array(T); T = T if (np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * N[T[:, 0]]).sum() > 0 else T[:, ::-1]; s.put(mat, P, N, T, col, ao)
         if sd: s.sd.append(lambda q, p=p: np.min([rcone(q, p[i], p[i + 1], t * .7, t * .7001) for i in range(0, n - 1)], 0))
+    def collar(s, mat, fo, c_, y0, w, t, col, n=23, cy=.055, a0=150, dz=0., sides=4):
+        """발목 입구를 두르는 도톰한 테두리"""
+        a = np.radians(np.linspace(-a0, a0, n)); D = np.stack([np.sin(a), np.cos(a), a * 0], 1); y = np.full(n, cy); O = np.zeros((n, 3))
+        for _ in range(14): O = np.stack([a * 0, a * 0 + cy, c_(y)], 1); p = cast(fo, O, D, -w * .32, .11, inside=True); y = y * .4 + p[:, 1] * .6
+        p[:, 2] = c_(p[:, 1]) + dz; out = norm(grad(fo, p, .002) * A(1, 1, 0)); tp = np.ones(n); tp[[0, -1]] = .5; tp[[1, -2]] = .85; s.lace(mat, p, norm(A(0, 0, 1) + out * .25), w, t, col, sides=sides, taper=tp); return p
     def ao(s, P, N):
         o = np.zeros(len(P)); wt = 0
         for d, w in ((.003, .55), (.007, .8), (.015, .9), (.03, .7)):
@@ -101,20 +116,21 @@ def pillow(o, H_, R_, zb, inset=.003, lean=lambda y: 0., crown=0.):
 # ------------------------------------------------------------------ 운동화
 def sneaker(name, mats, g, up, lining, so, gum, line, cap, stay, tab, lace, tongue):
     s = Shoe(); o = outline([(-.0045, -.1010, .0330), (-.0062, -.054, .0388), (-.001, .018, .0320), (.0005, .0985, .0350)], .014); lift = lambda y: .011 * sstep(-.062, -.142, y) ** 1.3 + .003 * sstep(.09, .14, y)
-    Q, nn = sole(s, 'rub', o, [(-.006, .0002), (-.0005, .0028), (.0004, .0082), (.0014, .0140), (.0014, .0182), (.0006, .0238), (-.0030, .0262)], [gum * .8, gum, so, so, line, so], 32, lift)
+    Q, nn = sole(s, 'rub', o, [(-.003, .0002), (.0004, .0082), (.0014, .0140), (.0014, .0182), (.0006, .0238), (-.0030, .0262)], [gum, so, so, line, so], 36, lift)
     s.sd.append(lambda p: smax(o(p), np.abs(p[:, 2] - .012 - lift(p[:, 1])) - .0125, .004))
     H_ = lambda y: interp(y, [-.14, -.115, -.085, -.055, -.02, .005, .04, .15], [.050, .0535, .0575, .0655, .0865, .102, .14, .2]); R_ = lambda y: interp(y, [-.14, -.09, -.05, .0, .05, .14], [.034, .036, .040, .031, .020, .020]); lean = lambda y: interp(y, [-.05, .02, .07, .14], [0, .10, .16, .13])
     fo0 = pillow(o, H_, R_, .016, .0022, lean, 6.); c_ = lambda y: interp(y, [-.03, -.012, .012, .050, .085, .118, .14], [.125, .096, .0790, .0640, .0700, .0835, .0880])
     pad = lambda p: np.exp(-((p[:, 2] - c_(p[:, 1]) + .009) / .0085) ** 2) * sstep(-.02, .02, p[:, 1]); fo = lambda p: fo0(p - lift(p[:, 1])[:, None] * A(0, 0, 1)) - .0022 * pad(p)
     slot = lambda p, e=0.: rcone(p * A(1, 1, 0), (-.001, -.052, 0), (0, .006, 0), .0085 + e, .0150 + e)
     def upper(p):
-        z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0040 + .0036 * pad(p), .0300 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0022); d = smax(d, z - c_(p[:, 1]), .0045); d = smax(d, -smax(slot(p), .045 - z, .002), .002); return smax(d, .018 - z, .002)
-    inn = lambda p: sstep(-.0012, -.0030, fo(p))
-    def col(p, n): i = inn(p); t = up * (1 + .05 * noise(p * 120))[:, None]; rim = sstep(-.0045, -.0015, p[:, 2] - c_(p[:, 1])) * sstep(-.012, .0, p[:, 1]); t = mix(t, lining, rim[:, None]); dk = mix(.10, .72, sstep(-.036, -.002, p[:, 2] - c_(p[:, 1]))); return mix(t, lining * dk[:, None], i[:, None])
-    s.sdf('cloth', upper, .0018, 700, ((-.06, -.15, .010), (.06, .15, .112)), col, dens=lambda p: np.where((inn(p) > .5) | (p[:, 1] < -.098) | (p[:, 2] < .0235), 1., np.where(p[:, 2] > c_(p[:, 1]) - .010, .10, .38)))
+        z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0040 + .0036 * pad(p), .0300 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0022); d = smax(d, z - c_(p[:, 1]) + .0020, .0030); d = smax(d, -smax(slot(p), .045 - z, .002), .002); return smax(d, .018 - z, .002)
+    inn = lambda p: sstep(-.0006, -.0018, fo(p))
+    def col(p, n): i = inn(p); t = up * (1 + .05 * noise(p * 120))[:, None]; rim = sstep(-.0045, -.0015, p[:, 2] - c_(p[:, 1])) * sstep(-.012, .0, p[:, 1]); dk = mix(.07, .66, sstep(-.030, -.001, p[:, 2] - c_(p[:, 1]))); return mix(t, lining * dk[:, None], i[:, None])
+    s.sdf('cloth', upper, .0018, 594, ((-.06, -.15, .010), (.06, .15, .112)), col, wall=fo, dens=lambda p: np.where((inn(p) > .5) | (p[:, 1] < -.098) | (p[:, 2] < .0235), 1., np.where(p[:, 2] > c_(p[:, 1]) - .010, .10, .38)))
+    s.collar('cloth', fo, lambda y: c_(y) - .0012, 0, .0098, .0072, lining * 1.03, 24, a0=158)
     # 앞코 고무 / 덧댄 가죽
-    a = np.concatenate([np.linspace(-4, 84, 5), [96, 98.5]]); be = np.linspace(-84, 84, 15); AA, BB = np.meshgrid(np.radians(a), np.radians(be), indexing='ij'); AA = AA - (AA > .5) * (np.abs(BB) / 1.4) ** 2 * .22 * AA; C0 = A(-.005, -.0850, .026); D = np.stack([np.sin(BB), -np.cos(BB) * np.cos(AA), np.cos(BB) * np.sin(AA)], -1)
-    s.patch('rub' if cap[1] else 'cloth', fo, np.broadcast_to(C0, D.shape), D, np.array([.0022] * 6 + [-.0006])[:, None], cap[0], .08, True, .8)
+    a = np.concatenate([np.linspace(0, 82, 4), [96, 98.5]]); be = np.linspace(-84, 84, 14); AA, BB = np.meshgrid(np.radians(a), np.radians(be), indexing='ij'); AA = AA - (AA > .5) * (np.abs(BB) / 1.4) ** 2 * .22 * AA; C0 = A(-.005, -.0850, .026); D = np.stack([np.sin(BB), -np.cos(BB) * np.cos(AA), np.cos(BB) * np.sin(AA)], -1)
+    s.patch('rub' if cap[1] else 'cloth', fo, np.broadcast_to(C0, D.shape), D, np.array([.0022] * 5 + [-.0008])[:, None], cap[0], .08, True, .8)
     # 끈 구멍판
     tt = np.linspace(0, 1, 15); ang = PI * np.clip((tt - .36) / .28, 0, 1); sidep = np.where(tt < .5, 1 - np.clip(tt / .36, 0, 1), np.clip((tt - .64) / .36, 0, 1)); cy = -.052 + .046 * sidep; r0 = mix(.0085, .0138, sidep); ws = np.array([-.0026, -.0010, .0070, .0128, .0136]); X = -np.cos(ang)[:, None] * (r0[:, None] + ws); Y = cy[:, None] - np.sin(ang)[:, None] * (r0[:, None] + ws * 1.15); O = np.stack([X - .0008, Y, X * 0 + .125], -1)
     s.patch('cloth', fo, O, A(0, 0, -1), np.array([-.0050, .0018, .0022, .0020, -.0016])[None, :], stay, .11)
@@ -143,15 +159,15 @@ def rainboot(name, mats, g, up, so, trim, lining):
     s.sd.append(lambda p: smax(o(p), np.abs(p[:, 2] - .0095) - .009, .003)); zt = .1517
     foot = pillow(o, lambda y: interp(y, [-.09, -.06, -.02, .02, .1], [.050, .0545, .066, .085, .10]), lambda y: interp(y, [-.09, -.04, .09], [.028, .030, .022]), .012, .0032, crown=4.); rx = lambda z: interp(z, [.02, .06, .10, .155], [.0262, .0258, .0268, .0290]); cyy = lambda z: interp(z, [.02, .06, .10, .155], [.044, .0425, .0440, .0465])
     def shaft(p): z = p[:, 2]; r = rx(z); q = np.sqrt((p[:, 0] / 1.0) ** 2 + ((p[:, 1] - cyy(z)) / 1.30) ** 2); return (q - r) * .92
-    fo = lambda p: smin(foot(p - lift(p[:, 1])[:, None] * A(0, 0, 1)), shaft(p), .022) - .0011 * np.exp(-((p[:, 2] - .068) / .013) ** 2) * np.sin(p[:, 2] * 420 + 9 * p[:, 1] * 10) * sstep(.07, .01, p[:, 1]); fo1 = fo; fo = lambda p: smax(fo1(p), o(p) + .0030, .004)
-    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(shaft(p) + .0034, .028 - z, .012); d = smax(d, -cav, .0018); d = smax(d, z - zt + .006, .002); return smax(d, .0135 - z, .002)
-    inn = lambda p: sstep(-.0024, -.0031, shaft(p)) * sstep(.02, .035, p[:, 2])
-    def col(p, n): i = inn(p); return mix(np.repeat(up[None], len(p), 0), lining * mix(.10, .9, sstep(zt - .07, zt, p[:, 2]))[:, None], i[:, None])
-    s.sdf('shine', upper, .0017, 720, ((-.045, -.10, .008), (.045, .10, .158)), col, dens=lambda p: np.where((inn(p) > .5) | (p[:, 2] < .018) | (p[:, 2] > .118), 1., .3))
+    fo = lambda p: smin(foot(p - lift(p[:, 1])[:, None] * A(0, 0, 1)), shaft(p), .022) - .0011 * np.exp(-((p[:, 2] - .068) / .013) ** 2) * np.sin(p[:, 2] * 420 + 9 * p[:, 1] * 10) * sstep(.07, .01, p[:, 1]); fo1 = fo; fo = lambda p: smax(fo1(p), o(p) + .0030 - 1.3 * np.maximum(p[:, 2] - .026, 0), .004)
+    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(shaft(p) + .0034, .028 - z, .012); d = smax(d, -cav, .0018); d = smax(d, z - zt + .008, .0015); return smax(d, .0135 - z, .002)
+    inn = lambda p: sstep(-.0010, -.0024, shaft(p)) * sstep(.02, .035, p[:, 2])
+    def col(p, n): i = inn(p); return mix(np.repeat(up[None], len(p), 0), lining * mix(.07, .75, sstep(zt - .075, zt - .006, p[:, 2]))[:, None], i[:, None])
+    s.sdf('shine', upper, .0017, 720, ((-.045, -.10, .008), (.045, .10, .158)), col, wall=fo, dens=lambda p: np.where((inn(p) > .5) | (p[:, 2] < .018) | (p[:, 2] > .118), 1., .3))
     # 입구 테두리, 띠, 앞코
     b = np.linspace(0, 2 * PI, 25)[:-1]
     def ring(z, d): r = rx(z) + d; return np.stack([np.sin(b) * r, cyy(z) - np.cos(b) * r * 1.30, b * 0 + z], 1)
-    s.loft('shine', [ring(zt - .0125, .0002), ring(zt - .0118, .0026), ring(zt - .0015, .0030), ring(zt + .0012, .0010), ring(zt + .0006, -.0040), ring(zt - .009, -.0056)], [trim, trim, trim, trim, trim * .45], hard=75)
+    s.loft('shine', [ring(zt - .0125, .0002), ring(zt - .0118, .0026), ring(zt - .0015, .0030), ring(zt + .0012, .0010), ring(zt + .0002, -.0046), ring(zt - .017, -.0052)], [trim, trim, trim, trim, trim * .45], hard=75)
     s.loft('shine', [ring(zt - .0300, .0002), ring(zt - .0296, .0014), ring(zt - .0224, .0014), ring(zt - .0220, .0002)], [hexc('#f4efe2')] * 3)
     a = np.concatenate([np.linspace(4, 66, 4), [80, 82.5]]); be = np.linspace(-82, 82, 13); AA, BB = np.meshgrid(np.radians(a), np.radians(be), indexing='ij'); AA = AA - (AA > .4) * (np.abs(BB) / 1.4) ** 2 * .3 * AA; D = np.stack([np.sin(BB), -np.cos(BB) * np.cos(AA), np.cos(BB) * np.sin(AA)], -1)
     s.patch('shine', fo, np.broadcast_to(A(-.0035, -.050, .016), D.shape), D, np.array([.0014] * 5 + [-.0005])[:, None], up * A(1.04, .98, .9), .06, True)
@@ -164,12 +180,16 @@ def loafer(name, mats, g, up, so, lining):
     o2 = lambda p: smax(o(p) - .0006, .0520 - p[:, 1] - 6 * p[:, 0] ** 2, .004); hq, hn = contour(o2, 18, .09); R = []
     for d, z in ((-.003, 0), (0, .0016), (-.0004, .0070), (-.0004, .0142)): q = hq + hn * d; q[:, 2] = z; R.append(q)
     s.loft('rub', R, [so * .7, so * .7, so * 1.25], cap={0: so * .7}); s.sd.append(lambda p: smax(o(p), np.abs(p[:, 2] - .004 - lift(p[:, 1])) - .004, .003))
-    H_ = lambda y: interp(y, [-.15, -.115, -.08, -.045, -.018, .006, .03, .15], [.0450, .0490, .0575, .0725, .0875, .0985, .125, .2]); R_ = lambda y: interp(y, [-.15, -.09, -.05, .0, .05, .15], [.030, .033, .036, .027, .018, .018]); lean = lambda y: interp(y, [-.05, .02, .07, .15], [0, .12, .19, .16]); c_ = lambda y: interp(y, [-.02, .006, .013, .022, .038, .064, .098, .125, .15], [.140, .125, .0960, .0820, .0700, .0650, .0730, .0845, .0885])
+    H_ = lambda y: interp(y, [-.15, -.115, -.08, -.045, -.018, .006, .03, .15], [.0450, .0490, .0575, .0720, .0860, .100, .125, .2]); R_ = lambda y: interp(y, [-.15, -.09, -.05, .0, .05, .15], [.030, .033, .036, .027, .018, .018]); lean = lambda y: interp(y, [-.05, .02, .07, .15], [0, .12, .19, .16]); c_ = lambda y: interp(y, [-.030, -.016, .000, .018, .040, .066, .098, .125, .15], [.125, .1000, .0830, .0735, .0675, .0650, .0720, .0835, .0880])
     f0 = pillow(o, H_, R_, .008, .0035, lean, 5.); L2 = lambda y: .010 * sstep(-.07, -.145, y) ** 1.2; fo = lambda p: f0(p - L2(p[:, 1])[:, None] * A(0, 0, 1))
-    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0034, .0270 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0016); d = smax(d, z - c_(p[:, 1]), .0022); return smax(d, .0050 + lift(p[:, 1]) - z, .0015)
-    inn = lambda p: sstep(-.0021, -.0031, fo(p))
-    def col(p, n): i = inn(p); t = up * (1 + .06 * noise(p * 40))[:, None]; t = t * mix(1, 1.25, np.exp(-((p[:, 1] + .10) / .03) ** 2))[:, None]; return mix(t, lining * mix(.14, .85, sstep(-.040, -.002, p[:, 2] - c_(p[:, 1])))[:, None], i[:, None])
-    s.sdf('shine', upper, .0017, 1000, ((-.06, -.155, .008), (.06, .155, .112)), col, dens=lambda p: np.where((inn(p) > .5) | (p[:, 2] < .010 + lift(p[:, 1])), 1., np.where((p[:, 2] > c_(p[:, 1]) - .010) | (p[:, 2] > .088), .08, .34)))
+    def upper(p): z = p[:, 2]; d = fo(p); cav = smax(smax(d + .0034, .0270 - z, .006), -.050 - p[:, 1], .006); d = smax(d, -cav, .0016); d = smax(d, z - c_(p[:, 1]) + .0018, .0016); return smax(d, .0050 + lift(p[:, 1]) - z, .0015)
+    inn = lambda p: sstep(-.0006, -.0018, fo(p))
+    def col(p, n): i = inn(p); t = up * (1 + .06 * noise(p * 40))[:, None]; t = t * mix(1, 1.25, np.exp(-((p[:, 1] + .10) / .03) ** 2))[:, None]; return mix(t, lining * mix(.10, .75, sstep(-.034, -.002, p[:, 2] - c_(p[:, 1])))[:, None], i[:, None])
+    s.sdf('shine', upper, .0017, 860, ((-.06, -.155, .002), (.06, .155, .112)), col, wall=fo, dens=lambda p: np.where((inn(p) > .5) | (p[:, 2] < .010 + lift(p[:, 1])), 1., np.where((p[:, 2] > c_(p[:, 1]) - .010) | (p[:, 2] > .088), .08, .34)))
+    s.collar('shine', fo, lambda y: c_(y) - .0008, 0, .0056, .0046, up * 1.25, 24, a0=156)
+    tc = np.array([(-.002, -.040, .0665), (-.002, -.027, .0750), (-.002, -.013, .0835), (-.0015, .000, .0920), (-.001, .0085, .0990), (-.001, .0125, .1030), (-.001, .0140, .1040)]); tw = np.array([.036, .041, .045, .046, .043, .035, .022]); tn = norm(np.cross(A(1, 0, 0), np.gradient(tc, axis=0))); R = []
+    for p, w, m in zip(tc, tw, tn): b = np.linspace(0, 2 * PI, 11)[:-1]; cx, sx = np.cos(b), np.sin(b); X = np.sign(cx) * np.abs(cx) ** .8 * w / 2; R.append(p + X[:, None] * A(1, 0, 0) + (sx * .0024 - 11 * X ** 2)[:, None] * m)
+    s.loft('shine', R, [up * 1.05] * 5 + [up * 1.2], hard=70, cap={6: up}); s.sd.append(lambda p: np.min([rcone(p, tc[i], tc[i + 1], .003, .00301) for i in range(6)], 0) - .002)
     # 앞등의 U 자 이음선, 덧댄 띠
     top = lambda X, Y, e: cast(fo, np.stack([X, Y, X * 0 + .13], 1), np.broadcast_to(A(0, 0, -1), (len(X), 3)), 0., .125) + A(0, 0, 1) * e
     t = np.linspace(-1, 1, 27); X = .0245 * np.sign(t) * np.sin(np.clip(np.abs(t) / .62, 0, 1) * PI / 2) - .005; Y = -.1040 + .030 * (1 - np.cos(np.clip(np.abs(t) / .62, 0, 1) * PI / 2)) + .046 * np.clip((np.abs(t) - .62) / .38, 0, 1); p = top(X, Y, 0); nn = norm(grad(fo, p, .0015)); s.lace('shine', p + nn * .0002, nn, .0036, .0034, up * 1.30, sides=4)

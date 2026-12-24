@@ -41,7 +41,7 @@ export function patchEnv(m, L, kind) {
       f = f.replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tu = vec2((vWP.x - ${HOUSE.x.toFixed(2)}) / ${HOUSE.w.toFixed(2)}, (vWP.z - ${HOUSE.z.toFixed(2)}) / ${HOUSE.h.toFixed(2)}); vec4 tr = texture2D(trail, tu); gClean = tr.r; gPoop = tr.b;
           float fz = vn(vWP.xz * 7.) * .6 + vn(vWP.xz * 23.) * .4; float dust = (1. - gClean) * (.16 + .22 * fz); dust += (1. - gClean) * smoothstep(.72, .95, vn(vWP.xz * 34.)) * .22 * smoothstep(.45, .8, fz);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .565, .52), dust); diffuseColor.rgb *= mix(1., .93, gClean);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .565, .52), dust); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))) * vec3(1.10, 1.02, .92), gClean * .5) * mix(1., 1.02, gClean);
           float pm = gPoop * (.72 + .5 * vn(vWP.xz * 60.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .05, .018), clamp(pm, 0., 1.)); }`);
       f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor * .72 + .3, roughnessFactor * .5 + .1, gClean); roughnessFactor = mix(roughnessFactor, .28, gPoop);`);

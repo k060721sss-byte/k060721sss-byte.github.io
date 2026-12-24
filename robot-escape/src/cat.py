@@ -79,7 +79,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v31').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v32').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -263,7 +263,7 @@ def lid_mesh(up):
             pc = rad(lid_ang(zc)) + sg * d / cs.EYE_R
             dc = dl(pc)
             loc = dc * cs.EYE_R @ (Rl.T @ M)                    # 눈 좌표(옆, 뒤, 위)
-            q.append((loc + [0, 0, .0045 if up else 0]) @ M.T + c)
+            q.append(loc @ M.T + c)
             lz = np.abs(loc[:, 2] - LASH(np.clip(loc[:, 0], -.0122, .0122)))
             fl.append(.15 * smoothstep(.0010, .0050, np.full(nl, d)) * smoothstep(.0012, .0045, lz + 9 * np.clip(np.abs(loc[:, 0]) - .0122, 0, 1)))
         s_ = k * len(rows) * nl
@@ -365,7 +365,7 @@ def paint(P, Nn):
     cream = np.maximum(cream, tor * (1 - ss(.075, .135, z_ + n1 * .05)))
     cream = np.maximum(cream, tor * (1 - ss(-.145, -.085, y + n1 * .05)) * (1 - ss(.20, .27, z_)))
     ed = np.minimum(np.linalg.norm(P - cs.EYE_P, axis=1), np.linalg.norm(P - cs.EYE_P * [-1, 1, 1], axis=1))
-    cream = np.maximum(cream, head * (1 - ss(.0190, .0275, ed + n2 * .006)) * .85 * (1 - .9 * ss(.292, .306, z_)))
+    cream = np.maximum(cream, head * (1 - ss(.0170, .0300, ed + n2 * .006)) * .34)
     cream = np.maximum(cream, hd * (1 - ss(.218, .250, z_ + n1 * .03)) * .9)
     cream = np.maximum(cream, (arm + leg) * (1 - ss(.060, .085, z_ + n2 * .02)))
     cream = np.maximum(cream, tail * ss(.80, .88, tt + n2 * .05))
