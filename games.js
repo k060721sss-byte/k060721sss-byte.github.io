@@ -4,6 +4,7 @@
 // preview: (선택) 마우스 올리면 재생할 짧은 무음 mp4. 배너 비율로 잘리므로 화질 좋은 영상일 때만
 // hook: (선택) 그림에 카피가 없을 때만 위에 얹는 한 줄
 // hidden: true면 메인 화면에서 숨김 (다시 공개하려면 이 줄을 지우고 sitemap.xml에 주소 추가)
+// bigScreen: true면 제목 옆에 "PC·패드 추천" 꼬리표 (폰으로도 되지만 PC·패드가 확실히 나은 게임에만)
 // emoji·color: thumb가 없을 때 쓰는 대체 그림
 // en: 영어 화면용 { title, desc, tag, thumb(영어 글자가 든 배너) } (없으면 한국어가 그대로 나온다)
 const GAMES = [
@@ -55,6 +56,7 @@ const GAMES = [
     title: "What If Wars",
     desc: "만약에 싸운다면 누가 이길까?",
     url: "https://what-ifwars.5bunman.kr/",
+    bigScreen: true,
     en: { title: "What If Wars", desc: "What if they fought? Who would win?", tag: "What if wars" },
     thumb: "assets/what-if-wars.jpg?v=2",
     emoji: "⚔️",
@@ -66,6 +68,7 @@ const GAMES = [
     title: "탁자위의 마을",
     desc: "탁자 위 작은 마을의 영주가 됐다.",
     url: "/table-village/",
+    bigScreen: true,
     en: { title: "A Village on the Table", desc: "You are now the lord of a tiny village.", tag: "Village", thumb: "assets/table-village.en.jpg?v=1" },
     thumb: "assets/table-village.jpg?v=1",
     emoji: "🏰",
