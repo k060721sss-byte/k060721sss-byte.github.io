@@ -108,61 +108,27 @@ def d_paw(p, c, r, toe_y, toe_r, k=.0052):
     return d
 
 
-CARVE = [True]
-SOCK = EYE_R + .0008
+SOCK = EYE_R + .0002
 
 
-def open_sockets(V, T):
-    """눈구멍 안쪽 면은 지우고, 드러난 테두리 점을 (얼굴 표면)∩(눈구멍 구) 곡선 위로 옮긴다"""
-    V = V.copy()
-    CARVE[0] = False
-    for sx in (1, -1):
-        c = EYE * V3(sx, 1, 1)
-        r = np.linalg.norm(V - c, axis=1)
-        inner = (r < SOCK + .0004) & (sdf(V) < -.0006)
-        T = T[~inner[T].any(1)]
-        near = np.linalg.norm(V[T].mean(1) - c, axis=1) < SOCK + .012
-        e = np.sort(np.concatenate([T[near][:, [0, 1]], T[near][:, [1, 2]], T[near][:, [2, 0]]]), 1)
-        u, n = np.unique(e, axis=0, return_counts=True)
-        b = np.unique(u[n == 1])
-        b = b[np.linalg.norm(V[b] - c, axis=1) < SOCK + .011]
-        def rim(q, n=6):
-            for _ in range(n):
-                q = q - sdf(q)[:, None] * grad(q) * .9
-                e = q - c
-                l = np.linalg.norm(e, axis=1, keepdims=True)
-                q = c + e * (1 + (SOCK / l - 1) * .9)
-            return q
-        V[b] = rim(V[b], 20)
-        # 테두리 점은 테두리를 따라, 둘레 점은 표면을 따라 고르게 편다(접힌 삼각형 없애기)
-        loop = u[n == 1]
-        loop = loop[np.isin(loop, b).all(1)]
-        ea = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0)
-        dc = np.linalg.norm(V - c, axis=1)
-        ea = ea[(dc[ea] < SOCK + .022).all(1)]
-        mv = np.setdiff1d(np.unique(ea), b)
-        mv = mv[dc[mv] < SOCK + .017]
-
-        def avg(ed):
-            A, k = np.zeros_like(V), np.zeros(len(V))
-            np.add.at(A, ed[:, 0], V[ed[:, 1]])
-            np.add.at(A, ed[:, 1], V[ed[:, 0]])
-            np.add.at(k, ed.ravel(), 1)
-            return A / np.maximum(k, 1)[:, None], k
-        for it in range(40):
-            A, k = avg(loop)
-            g = b[k[b] == 2]
-            V[g] = rim(V[g] + (A[g] - V[g]) * .5, 4)
-            A, k = avg(ea)
-            t = V[mv] + (A[mv] - V[mv]) * .6
-            for _ in range(2):
-                t -= sdf(t)[:, None] * grad(t) * .9
-            V[mv] = t
-    CARVE[0] = True
-    used = np.unique(T)
-    m = np.full(len(V), -1)
-    m[used] = np.arange(len(used))
-    return V[used], m[T].astype(np.int32)
+def rim_curve(sx, n=40, yaw=13.):
+    """눈 테두리 곡선: 얼굴 표면과 눈구멍 구가 만나는 선"""
+    c = (EYE * V3(sx, 1, 1)).astype(float)
+    a = np.radians(yaw) * sx
+    f = np.array([np.sin(a), -np.cos(a), 0])
+    s = np.array([np.cos(a), np.sin(a), 0])
+    u = np.array([0, 0, 1.])
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    d = np.cos(th)[:, None] * s + np.sin(th)[:, None] * u
+    lo, hi = np.zeros(n), np.full(n, np.pi * .8)
+    for _ in range(26):
+        m = (lo + hi) / 2
+        p = c + (np.cos(m)[:, None] * f + np.sin(m)[:, None] * d) * SOCK
+        out = sdf(p) > 0
+        lo, hi = np.where(out, m, lo), np.where(out, hi, m)
+    for _ in range(2):
+        lo = (np.roll(lo, 1) + 2 * lo + np.roll(lo, -1)) / 4
+    return c + (np.cos(lo)[:, None] * f + np.sin(lo)[:, None] * d) * SOCK, c
 
 
 def parts(p):
@@ -189,12 +155,7 @@ def parts(p):
     m = ell(q, (.0185, -.2885, .2555), (.0255, .0225, .0195))                 # 주둥이
     m = smin(m, ell(p, (0, -.2800, .2360), (.0265, .0185, .0130)), .010)       # 아래턱
     h = smin(h, m, .013)
-    # 눈구멍
-    e = q - EYE
-    if not CARVE[0]:
-        o['head'] = h
-    else:
-        o['head'] = smax(h, -(np.sqrt((e ** 2).sum(-1)) - SOCK), .0012)
+    o['head'] = h                               # 눈구멍은 파지 않는다: 눈알이 얼굴 면을 뚫고 나온 자리가 그대로 깨끗한 눈매가 된다
     o['ear'] = np.minimum(d_ear(p, 1), d_ear(p, -1))
     # 앞다리
     a = cap(q, ARM[0], ARM[1], .050, .043)

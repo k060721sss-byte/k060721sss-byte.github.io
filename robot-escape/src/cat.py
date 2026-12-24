@@ -39,11 +39,13 @@ def build_mesh():
     pt = cs.parts(v)
     keep = np.full(len(v), .37)
     keep = np.maximum(keep, .70 - .30 * smoothstep(.045, .11, d))
-    keep = np.maximum(keep, 1 - .5 * smoothstep(.0235, .034, e))
+    keep = np.maximum(keep, .80 - .3 * smoothstep(.0235, .034, e))
     keep = np.maximum(keep, np.where(np.minimum(pt['arm'], pt['leg']) < .004, .74 * (1 - smoothstep(.035, .060, v[:, 2])) * (.55 + .45 * (np.minimum(np.abs(v[:, 1] + .150), np.abs(v[:, 1] - .046)) < .028)), 0))
     keep = np.maximum(keep, .72 * smoothstep(.345, .365, v[:, 2]) * (pt['ear'] < .004))
     keep = np.maximum(keep, .50 * (pt['tail'] < .004))
-    keep = np.where((v[:, 2] < .0015) | (e < cs.EYE_R - .001), .22, keep)
+    keep = np.maximum(keep, 1.0 - .4 * smoothstep(.026, .040, np.linalg.norm(v - [0, -.297, .255], axis=1)))
+    keep = np.where(v[:, 2] < .0015, .22, keep)
+    
     g = o.vertex_groups.new(name='dec')
     q = np.round(keep * 40).astype(int)
     for k in np.unique(q):
@@ -70,13 +72,7 @@ def build_mesh():
         d_ -= n_ * (d_ * n_).sum(1, keepdims=True)
         V = cs.project(V + d_ * .35, 2)
     V = cs.project(V, 3)
-    V, T = cs.open_sockets(V, T)
-    cs.CARVE[0] = False
     N = cs.normals(V)
-    cs.CARVE[0] = True
-    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    bad = (fn * N[T].mean(1)).sum(1) < 0
-    log('눈 다듬은 뒤 뒤집힘', bad.sum(), V[T[bad]].mean(1).round(3)[:6].tolist())
     # 뒤집힌 삼각형 정리: 법선과 반대인 삼각형 수
     fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     bad = (fn * N[T].mean(1)).sum(1) < 0
@@ -84,7 +80,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v18').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v21').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -570,11 +566,30 @@ def tube(b, pts, rad_, w, sw, k=6, up=(0, 0, 1)):
 def front_y(x, z_, y0=-.36):
     """얼굴 앞에서 +Y로 쏘아 표면 찾기"""
     x, z_ = np.broadcast_arrays(np.asarray(x, float), np.asarray(z_, float))
-    y = np.full(x.shape, y0)
-    for _ in range(80):
-        d = cs.sdf(np.stack([x, y, z_], -1).reshape(-1, 3)).reshape(x.shape)
-        y = y + np.clip(d, -.002, .01) * .8
-    return y
+    a, e1, e2 = (V[T[:, 0]].astype(float), (V[T[:, 1]] - V[T[:, 0]]).astype(float), (V[T[:, 2]] - V[T[:, 0]]).astype(float))
+    D_ = np.array([0, 1., 0])
+    h = np.cross(D_, e2)
+    det = (e1 * h).sum(1)
+    det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+    out = []
+    for o0 in np.stack([x.ravel(), np.full(x.size, y0), z_.ravel()], 1):
+        s = o0 - a
+        u_ = (s * h).sum(1) / det
+        q = np.cross(s, e1)
+        v_ = (q @ D_) / det
+        t = (e2 * q).sum(1) / det
+        ok = (u_ >= -1e-6) & (v_ >= -1e-6) & (u_ + v_ <= 1 + 1e-6) & (t > 0)
+        out.append(y0 + t[ok].min())
+    return np.array(out).reshape(x.shape)
+
+
+def csm_open(a):
+    b = a.copy()
+    for _ in range(3):
+        c = b.copy()
+        c[1:-1] = (b[:-2] + 2 * b[1:-1] + b[2:]) / 4
+        b = np.minimum(c, a)
+    return b
 
 
 det, eyes, bell = Bag(), Bag(), Bag()
@@ -634,6 +649,22 @@ for s, sx in (('L', 1), ('R', -1)):
         if np.cross(vv[q[1]] - vv[q[0]], vv[q[2]] - vv[q[0]]) @ (vv[q[0]] - c) < 0:
             ff = [x[::-1] for x in ff]
         det.add(vv, ff, uu, bone + s)
+# 눈 테두리(까만 눈선)
+for s, sx in (('L', 1), ('R', -1)):
+    rc, c = cs.rim_curve(sx)
+    n_ = rc - c
+    n_ /= np.linalg.norm(n_, axis=1)[:, None]
+    t_ = np.roll(rc, -1, 0) - np.roll(rc, 1, 0)
+    t_ /= np.linalg.norm(t_, axis=1)[:, None]
+    o_ = np.cross(t_, n_)
+    o_ *= np.sign((o_ * (rc - rc.mean(0))).sum(1))[:, None]
+    pr = [(-.0008, -.0008), (-.0007, .0004), (0, .0008), (.0009, .0006), (.0017, -.0006)]
+    v = np.stack([rc + o_ * a + n_ * b for a, b in pr], 1).reshape(-1, 3)
+    ff = grid(len(rc), len(pr), cu=True)
+    q = ff[2]
+    if np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]) @ (v[q[0]] - c) < 0:
+        ff = [x[::-1] for x in ff]
+    det.add(v, ff, pal_uv('liner', len(v)), 'head')
 # 코
 th, ph = np.meshgrid(np.linspace(0, 2 * pi, 22, endpoint=False), np.linspace(-pi / 2 + .12, pi / 2 - .12, 11), indexing='ij')
 nx, ny, nz = np.cos(ph) * np.sin(th), -np.cos(ph) * np.cos(th), np.sin(ph)
@@ -649,21 +680,24 @@ for sx in (-1, 1):                                           # 콧구멍
     p[:, 1] = -.0078 * np.sqrt(np.clip(1 - (p[:, 0] / .0104) ** 2 - (p[:, 2] / .0070) ** 2, .05, 1)) + .0003
     tube(det, p + NC, np.array([.0004, .0010, .0012, .0011, .0008, .0003]), 'head', 'nostril')
 # 입: 인중 + 양쪽
-zz = np.linspace(cs.NOSE[2] - .0062, .2495, 7)
-tube(det, np.column_stack([zz * 0, np.polyval(np.polyfit(zz, front_y(zz * 0, zz), 2), zz) - .0012, zz]), .00085, 'head', 'mouth')
+zz = np.linspace(cs.NOSE[2] - .0062, .2490, 9)
+tube(det, np.column_stack([zz * 0, csm_open(front_y(zz * 0, zz)) - .0004, zz]), .0010, 'head', 'mouth')
 for s, sx in (('L', 1), ('R', -1)):
     a = np.linspace(0, 1, 13)
     x_ = a * .0310
     z2 = .2497 - .0088 * np.sin(np.clip(a * 1.25, 0, 1) * pi / 2) ** 1.2 + .0030 * np.sin(np.clip((a - .15) / .85, 0, 1) * pi) - .0012 * a ** 3
-    y_ = front_y(x_, z2)
-    tube(det, np.column_stack([x_ * sx, y_ - .0007, z2]), .00115 * (1 - .65 * a ** 3), {'head': 1 - ss(.3, 1, a), 'mouth_' + s: ss(.3, 1, a)}, 'mouth')
+    y_ = csm_open(front_y(x_, z2))
+    tube(det, np.column_stack([x_ * sx, y_ - .0004, z2]), .00115 * (1 - .65 * a ** 3), {'head': 1 - ss(.3, 1, a), 'mouth_' + s: ss(.3, 1, a)}, 'mouth')
 # 수염
 rng = np.random.default_rng(4)
 for sx in (-1, 1):
     for k, (z0, el, ln) in enumerate(((.2610, 12, .098), (.2545, 1, .106), (.2480, -11, .092))):
-        x0 = .0310 + .0012 * k
-        b0 = np.array([x0 - .002, float(front_y(x0 - .002, z0)) + .0045, z0])
-        d_ = np.array([math.cos(rad(el)) * .93, -.12 + .10 * k * .3, math.sin(rad(el))])
+        x0 = .0372 - .0008 * k
+        b0 = np.array([x0, float(front_y(x0, z0)), z0])
+        nn_ = cs.normals(b0[None])[0].astype(float)
+        b0 = b0 - nn_ * .003
+        d_ = np.array([math.cos(rad(el)) * .95, -.10 + .03 * k, math.sin(rad(el))]) + nn_ * .25
+        d_ /= np.linalg.norm(d_)
         a = np.linspace(0, 1, 8)
         p = b0 + d_ * (a * ln)[:, None] + np.array([0, .034, -.022]) * (a ** 2)[:, None]
         tube(det, p * [sx, 1, 1], .00075 * (1 - .85 * a) + .00008, 'head', 'whisker', 3)

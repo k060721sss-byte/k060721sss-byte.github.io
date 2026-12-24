@@ -421,7 +421,7 @@ def door_lever():
     m = ns(1.2)
     t = np.arange(m) / SR
     sp = env_pts(m, [(0, 0), (0.25, 0.8), (0.6, 1), (1.05, 0.55), (1.2, 0)], 0.08)
-    roll = tv_filter(noise(m, r), lambda f, q: lowpass_gain(f, (350 + 1100 * np.interp(q[0], t, sp))[None, :], 1.5) * (f > 70)) * sp * 0.62
+    roll = tv_filter(noise(m, r), lambda f, q: lowpass_gain(f, (350 + 1100 * np.interp(q[0], t, sp))[None, :], 1.5) * (f > 70)) * sp * 0.34
     ph = np.cumsum(8 + 14 * sp) / SR
     for i in np.where(np.diff(np.floor(ph)) > 0)[0]:
         put(roll, i / SR, knock([(180, 0.5), (390, 0.35), (760, 0.15)], 0.06, 0.1, 0.12, 1400, 0.42 * sp[i] * r.uniform(0.7, 1.2), r))

@@ -28,14 +28,19 @@ for (const t of doc.getRoot().listTextures()) {
   const buf = await sharp(Buffer.from(t.getImage())).webp(lossless ? { lossless: true } : { quality: q ? q[1] : 82, alphaQuality: 80, effort: 6, smartSubsample: true }).toBuffer();
   t.setImage(new Uint8Array(buf)).setMimeType('image/webp').setURI('');
 }
-const { EXTTextureWebP } = await imp('@gltf-transform/extensions');
+const { EXTTextureWebP, KHRMeshQuantization } = await imp('@gltf-transform/extensions');
 doc.createExtension(EXTTextureWebP).setRequired(true);
+for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+  const mat = p.getMaterial();
+  if (mat && !mat.getBaseColorTexture() && !mat.getEmissiveTexture()) p.setAttribute('TEXCOORD_0', null);
+}
 if (kind === 'cat') await doc.transform(fn.resample({ tolerance: 1e-4 }));
 await doc.transform(
   fn.reorder({ encoder: MeshoptEncoder, target: 'performance' }),
   fn.quantize({ pattern: /^(NORMAL|TEXCOORD_0|COLOR_0|WEIGHTS_0|JOINTS_0)$/, quantizeNormal: kind === 'cat' ? 10 : 12, quantizeTexcoord: 14, quantizeColor: 8, quantizeWeight: 8 }),
   fn.prune({ keepLeaves: true, keepAttributes: true, keepExtras: true }),
 );
+doc.createExtension(KHRMeshQuantization).setRequired(true);
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(dst, doc);
 let tris = 0;

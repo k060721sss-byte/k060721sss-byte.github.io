@@ -146,7 +146,7 @@ def build(anim=True):
     return ch
 
 def clips(ch):
-    r = ch.rig
+    r = ch.rig; ch.tip = -.128; ch.heel = .072
     def face(po, t, blinks):
         s = 1.
         for b in blinks: s = min(s, 1 - .92 * math.exp(-((t - b) / .055) ** 2))

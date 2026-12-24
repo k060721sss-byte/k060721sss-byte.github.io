@@ -126,7 +126,7 @@ class Char:
                 if b in s.scaling: ch(b, 'scale', np.array(Sc[b]).reshape(n, -1) * np.ones((1, 3)) if np.ndim(Sc[b][0]) == 0 else Sc[b], 'VEC3', 1e-4)
             j['animations'].append(an)
         G.save(path); s.log.append(('TOTAL', tot, os.path.getsize(path))); print(*s.log[-12:], sep='\n')
-    moving = (); scaling = ('eyes',)
+    moving = (); scaling = ('eyes',); tip = None; heel = .105                       # tip: 굽지 않는 신발의 앞코 y, heel: 뒤꿈치 y
 
     # -------------------------------------------- 자세 도우미
     def leg(s, po, sd, ankle, Rf, pole=(0, -1, 0), toe=None):
@@ -137,9 +137,9 @@ class Char:
         if 'toe'+S in r.pos: po.R['toe'+S] = Rf if toe is None else toe
     def foot(s, po, sd, x, y, heel=0., lift=0., yaw=0., pole=None, zrot=0.):
         """발 앞꿈치를 (x,y) 만큼 옮기고 heel 도 만큼 뒤꿈치를 든다. heel<0 이면 앞꿈치를 든다 (뒤꿈치 기준)."""
-        S = '_L' if sd > 0 else '_R'; r = s.rig; ank = r.pos['foot'+S]; ball = r.pos['toe'+S] * A(1, 1, 0); Y = RZ(yaw * sd)
+        S = '_L' if sd > 0 else '_R'; r = s.rig; ank = r.pos['foot'+S]; ball = r.pos['toe'+S] * A(1, 1, 0) if s.tip is None else A(r.pos['toe'+S][0], s.tip, 0); Y = RZ(yaw * sd)
         if heel >= 0: Rf = Y @ RX(heel); piv = ball
-        else: Rf = Y @ RX(heel); piv = ank * A(1, 1, 0) + A(0, .035, 0)
+        else: Rf = Y @ RX(heel); piv = A(ank[0], s.heel, 0)
         an = piv + Rf @ (ank - piv) + A(x * sd, y, lift); s.leg(po, sd, an, Rf, pole=pole or tuple(Y @ A(.12 * sd, -1, 0)), toe=Y if heel >= 0 else Rf)
     def arm(s, po, sd, wrist, pole, fing=None, palm=None, tw=.5, hand_rel=None):
         """wrist: 세계 위치, pole: 팔꿈치 방향, fing/palm: 손끝/손바닥 방향"""

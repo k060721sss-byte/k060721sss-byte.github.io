@@ -40,7 +40,8 @@ def build_music(name):
         y = np.concatenate([y, y[:, a : a + post]], 1)
         y = master(y, meta["lufs"], False, drive=0.35)[:, : a + ns(meta["L"]) + ns(POST)]
     else:
-        y = master(y, meta["lufs"], bool(meta.get("loop")), drive=0.35)
+        # house 와 house_tense 는 겹쳐 틀므로 봉우리를 더 낮게 잡는다
+        y = master(y, meta["lufs"], bool(meta.get("loop")), drive=0.35, ceil=-3.5 if name.startswith("house") else -1.5)
     return lay_out(y, meta)
 
 

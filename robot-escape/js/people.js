@@ -8,7 +8,7 @@ const PI = Math.PI;
 export class Actor {
   constructor(g, patch = true) {
     this.root = new T.Group(); this.m = g.scene; this.root.add(this.m); this.mx = new T.AnimationMixer(this.m); this.clips = {}; g.animations.forEach(c => this.clips[c.name] = c); this.cur = null; this.n = {}; this.y = 0;
-    this.m.traverse(o => { this.n[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; const m = o.material; if (patch && !m.userData.p) { m.userData.p = 1; if (m.vertexColors) m.vertexColors = false; patchDyn(m, { hero: 1 }); } } });
+    this.m.traverse(o => { this.n[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; const m = o.material; if (patch && !m.userData.p) { m.userData.p = 1; patchDyn(m, { hero: 1 }); } } });
   }
   play(n, o = {}) { const c = this.clips[n]; if (!c || (this.curN === n && !o.again)) return this.act; const a = this.mx.clipAction(c); a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.speed || 1; if (this.act && this.act !== a) { a.crossFadeFrom(this.act, o.fade ?? .25, false); } a.play(); this.act = a; this.curN = n; return a; }
   dur(n) { return this.clips[n] ? this.clips[n].duration : 1; }
@@ -19,7 +19,7 @@ export class Actor {
 export class Cat extends Actor {
   static async load(house, furN) { const g = await gltf.loadAsync(url('cat.glb')); const c = new Cat(g); c.fur(furN); c.house = house; c.init(); return c; }
   fur(N) {   // 털: 몸통을 겹겹이 부풀린 껍질
-    const b = this.body = this.n.cat_body; if (!b) return; const list = b.isSkinnedMesh ? [b] : b.children.filter(o => o.isSkinnedMesh); this.shells = []; if (!list.length) return;
+    const b = this.body = this.n.cat_body; if (!b) return; const list = b.isSkinnedMesh ? [b] : b.children.filter(o => o.isSkinnedMesh); this.shells = []; if (!list.length) return; for (const o of list) { o.material.vertexColors = false; o.material.needsUpdate = true; } // 꼭짓점 색은 털 길이라 색으로 쓰지 않는다
     for (const src of list) { const hasCol = !!src.geometry.attributes.color; for (let i = 1; i <= N; i++) {
       const m = src.material.clone(); m.vertexColors = false; m.userData = {}; m.normalMap = null; m.roughness = .95; const k = i / N;
       patchDyn(m, { key: 'fur', hero: 1, uniforms: { sh: { value: k }, flen: { value: .02 } }, vpars: `uniform float sh, flen; varying vec3 vR; ${hasCol ? 'attribute vec4 color;' : ''}`, vert: `vR = position; { float L = ${hasCol ? 'color.r' : '.8'}; vec3 nn = normalize(objectNormal); transformed += nn * flen * L * sh; transformed.y -= flen * L * sh * sh * .35; }`,
