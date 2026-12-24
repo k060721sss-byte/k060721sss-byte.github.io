@@ -26,7 +26,7 @@ export class Render {
       void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.); c += texture2D(t, vUv + d * px).rgb * 2.; vec2 e = vec2(i < 2 ? -1. : 1., mod(float(i), 2.) * 2. - 1.); c += texture2D(t, vUv + e * px).rgb; } gl_FragColor = vec4(c / 16. * k, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
     this.up.blending = T.AdditiveBlending; this.up.transparent = true;
     const u = this.u = { tC: { value: null }, tB: { value: null }, tD: { value: null }, asp: { value: 1 }, res: { value: new T.Vector2() }, near: { value: .02 }, far: { value: 60 }, time: { value: 0 }, toneMappingExposure: { value: 1 },
-      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .55 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .035 }, slow: { value: 0 }, bars: { value: 0 } };
+      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .42 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .035 }, slow: { value: 0 }, bars: { value: 0 } };
     this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars; uniform vec3 fadeC;
       #include <common>
       #include <tonemapping_pars_fragment>

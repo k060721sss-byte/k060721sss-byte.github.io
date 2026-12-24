@@ -1,11 +1,11 @@
 // 재질 고치기: 구운 빛 + 깜빡이는 빛 세 갈래 + 라이다 물결 + 먼지 자국 + 바닥 반사
 import * as T from '../vendor/lib.js';
 import { G } from './core.js';
-const PI = Math.PI, C = (r, g, b) => new T.Color(r, g, b);
+const PI = Math.PI, LB = 1.65, LD = 1.3 /* 구운 빛을 화면 밝기에 맞추는 배수 */, C = (r, g, b) => new T.Color(r, g, b);
 export const U = {
   dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 },
   p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, time: { value: 0 },
-  trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, cut: { value: 0 },
+  trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
 };
 export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처가 덮는 범위
 const SCAN_F = `
@@ -14,17 +14,17 @@ const SCAN_F = `
     if (scanA < .002) return vec3(0.);
     float d = distance(wp, scan.xyz), R = scan.w; if (d > R + .05) return vec3(0.);
     vec3 an = abs(wn); vec2 p = an.y > .6 ? wp.xz : an.x > an.z ? wp.zy : wp.xy; vec2 g = fract(p * 17.) - .5;
-    float px = fwidth(p.x) * 17. + fwidth(p.y) * 17.; float dots = smoothstep(.2 + px * .5, .1, length(g)) * smoothstep(1.4, .3, px) + .1 * smoothstep(.6, 1.6, px);
+    float px = fwidth(p.x) * 17. + fwidth(p.y) * 17.; float dots = smoothstep(.13 + px * .5, .05, length(g)) * smoothstep(1.4, .3, px) + .1 * smoothstep(.6, 1.6, px);
     float ring = smoothstep(.10, 0., abs(d - R)), tail = exp(-(R - d) * 1.35) * step(d, R);
-    return (vec3(.25, .95, 1.) * dots * tail * 1.5 + vec3(.2, .85, 1.) * ring * .9) * scanA * exp(-d * .05);
+    return (vec3(.2, .85, 1.) * dots * tail * .62 + vec3(.2, .85, 1.) * ring * .75) * scanA * exp(-d * .05);
   }`;
 
 // 구운 빛을 쓰는 집 재질
 export function patchEnv(m, L, kind) {
-  m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI; m.envMapIntensity = 1; m.lightMap.channel = 1;
+  m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
   const floor = kind === 'floor';
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { dyn: { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time });
+    Object.assign(s.uniforms, { dyn: { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB; uniform float base, envK, time; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop;' : ''}
@@ -34,7 +34,9 @@ export function patchEnv(m, L, kind) {
     f = f.replace('#include <lights_fragment_maps>', `
       irradiance = texture2D(lightMap, vLightMapUv).rgb * lightMapIntensity * base;
       { vec3 dt = texture2D(dyn, vLightMapUv).rgb * dK; irradiance += dt.r * dR + dt.g * dG + dt.b * dB; }
-      { float li = dot(irradiance, vec3(.3, .55, .15)); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * clamp(li * 1.1 + .03, 0., 1.3); }`);
+      #ifdef USE_ENVMAP
+      { float li = dot(irradiance, vec3(.3, .55, .15)); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * clamp(li * 1.1 + .03, 0., 1.3); }
+      #endif`);
     if (floor) {
       f = f.replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tu = vec2((vWP.x - ${HOUSE.x.toFixed(2)}) / ${HOUSE.w.toFixed(2)}, (vWP.z - ${HOUSE.z.toFixed(2)}) / ${HOUSE.h.toFixed(2)}); vec4 tr = texture2D(trail, tu); gClean = tr.r; gPoop = tr.b;
@@ -60,24 +62,26 @@ export function patchEnv(m, L, kind) {
 export function patchDyn(m, o = {}) {
   m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, envK: U.envK, scan: U.scan, scanA: U.scanA, ...(o.uniforms || {}) });
+    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, envK: U.envK, fill: U.fill, ext: U.ext, scan: U.scan, scanA: U.scanA, ...(o.uniforms || {}) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP, vPI, vPD; uniform sampler2D p0, p1; uniform vec3 dR, dTV, dS, dB; uniform float base; ${o.vpars || ''}
-      vec3 probe(vec2 p){ vec2 u = vec2((p.x + .1) / 15.6, (p.y + 8.1) / 8.2); vec3 b = texture2D(p0, u).rgb, d = texture2D(p1, u).rgb; b *= b * 4. * base; d *= d * 4.; return b + d.r * dR + d.g * mix(dTV, dS, smoothstep(9.4, 9.9, p.x)) + d.b * dB; }`)
+      varying vec3 vWP, vPI, vPD; uniform sampler2D p0, p1; uniform vec3 dR, dTV, dS, dB; uniform float base, ext; ${o.vpars || ''}
+      vec3 probe(vec2 p){ if (ext > .5) return vec3(0.); vec2 u = vec2((p.x + .1) / 15.6, (p.y + 8.1) / 8.2); vec3 b = texture2D(p0, u).rgb, d = texture2D(p1, u).rgb; b *= b * ${(4 * LB).toFixed(2)} * base; d *= d * ${(4 * LD).toFixed(2)}; return b + d.r * dR + d.g * mix(dTV, dS, smoothstep(9.4, 9.9, p.x)) + d.b * dB; }`)
       .replace('#include <project_vertex>', `${o.vert || ''}\n#include <project_vertex>
         vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vec3 lk = vec3(.3, .55, .15);
         { vec2 c = (modelMatrix * vec4(0., 0., 0., 1.)).xz; c = mix(c, vWP.xz, .6); vPI = probe(c); float e = .28; vPD = vec3(dot(probe(c + vec2(e, 0.)) - probe(c - vec2(e, 0.)), lk), 0., dot(probe(c + vec2(0., e)) - probe(c - vec2(0., e)), lk)) / (dot(vPI, lk) + .02); }`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP, vPI, vPD; uniform float envK; ${o.fpars || ''}\n${SCAN_F}`);
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP, vPI, vPD; uniform float envK, ext; uniform vec3 fill; ${o.fpars || ''}\n${SCAN_F}`);
     f = f.replace('#include <lights_fragment_maps>', `
-      { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec3 ld = normalize(vec3(clamp(vPD.x, -1.4, 1.4), .75, clamp(vPD.z, -1.4, 1.4))); float w = dot(wn, ld) * .5 + .5; irradiance = vPI * PI * mix(.30, 1.22, w * w) ; }
-      { float li = dot(vPI, vec3(.3, .55, .15)) * PI; radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * clamp(li * 1.2 + .06, 0., 1.4); }
+      { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec3 ld = normalize(vec3(clamp(vPD.x, -1.4, 1.4), .75, clamp(vPD.z, -1.4, 1.4))); float w = dot(wn, ld) * .5 + .5; irradiance += vPI * PI * mix(.30, 1.22, w * w) + (1. - ext) * fill * ${o.hero ? '2.2' : '1.'} * (.65 + .35 * wn.y); }
+      #ifdef USE_ENVMAP
+      { float li = dot(vPI, vec3(.3, .55, .15)) * PI; radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * (clamp(li * 1.2 + .06, 0., 1.4) + ext); }
       #ifdef USE_CLEARCOAT
-        clearcoatRadiance += getIBLRadiance(geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness) * envK * clamp(dot(vPI, vec3(1.)) * 1.2 + .08, 0., 1.4);
+        clearcoatRadiance += getIBLRadiance(geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness) * envK * (clamp(dot(vPI, vec3(1.)) * 1.2 + .08, 0., 1.4) + ext);
+      #endif
       #endif`);
     if (o.frag) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag);
-    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.out || ''}\n#include <opaque_fragment>`);
+    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .85;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'dyn' + (o.key || '');
+  m.customProgramCacheKey = () => 'dyn' + (o.key || '') + (o.hero ? 'h' : '');
   return m;
 }
 

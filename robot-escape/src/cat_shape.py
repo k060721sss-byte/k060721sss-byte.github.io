@@ -100,11 +100,11 @@ def d_ear(p, sx):
     return d
 
 
-def d_paw(p, c, r, toe_y, toe_r, k=.007):
+def d_paw(p, c, r, toe_y, toe_r, k=.0052):
     d = ell(p, c, r)
     for i, dx in enumerate((-.0245, -.0085, .0085, .0245)):
         y = toe_y + (.006 if abs(dx) > .02 else 0)
-        d = smin(d, ell(p, (c[0] + dx, y, toe_r * 1.05), (toe_r * .84, toe_r * 1.25, toe_r)), k)
+        d = smin(d, ell(p, (c[0] + dx, y, toe_r * 1.05), (toe_r * .80, toe_r * 1.45, toe_r * 1.04)), k)
     return d
 
 
@@ -112,25 +112,32 @@ CARVE = [True]
 SOCK = EYE_R + .0008
 
 
-def snap_rim(p, tol=.0017):
-    """눈구멍 테두리 근처 점을 테두리 선 위로 정확히 옮긴다"""
-    p = p.copy()
+def open_sockets(V, T):
+    """눈구멍 안쪽 면은 지우고, 드러난 테두리 점을 (얼굴 표면)∩(눈구멍 구) 곡선 위로 옮긴다"""
+    V = V.copy()
+    CARVE[0] = False
     for sx in (1, -1):
         c = EYE * V3(sx, 1, 1)
-        CARVE[0] = False
-        r = np.linalg.norm(p - c, axis=1)
-        d = sdf(p)
-        m = np.nonzero((np.abs(r - SOCK) < tol) & (np.abs(d) < tol))[0]
-        q = p[m].copy()
-        for _ in range(12):
+        r = np.linalg.norm(V - c, axis=1)
+        inner = (r < SOCK + .0004) & (sdf(V) < -.0006)
+        T = T[~inner[T].any(1)]
+        near = np.linalg.norm(V[T].mean(1) - c, axis=1) < SOCK + .012
+        e = np.sort(np.concatenate([T[near][:, [0, 1]], T[near][:, [1, 2]], T[near][:, [2, 0]]]), 1)
+        u, n = np.unique(e, axis=0, return_counts=True)
+        b = np.unique(u[n == 1])
+        b = b[np.linalg.norm(V[b] - c, axis=1) < SOCK + .0045]
+        q = V[b].copy()
+        for _ in range(25):
             q -= sdf(q)[:, None] * grad(q) * .8
             e = q - c
             l = np.linalg.norm(e, axis=1, keepdims=True)
             q = c + e * (1 + (SOCK / l - 1) * .8)
-        CARVE[0] = True
-        ok = np.linalg.norm(q - p[m], axis=1) < tol * 1.8
-        p[m[ok]] = q[ok]
-    return p
+        V[b] = q
+    CARVE[0] = True
+    used = np.unique(T)
+    m = np.full(len(V), -1)
+    m[used] = np.arange(len(used))
+    return V[used], m[T].astype(np.int32)
 
 
 def parts(p):
@@ -155,7 +162,7 @@ def parts(p):
     h = smin(h, cap(p, (0, -.262, .322), (0, -.288, .284), .030, .0165), .022)  # 콧대
     h = smin(h, cap(q, (.017, -.274, .3235), (.066, -.243, .3265), .0135, .0145), .014)  # 눈두덩
     m = ell(q, (.0185, -.2885, .2555), (.0255, .0225, .0195))                 # 주둥이
-    m = smin(m, ell(p, (0, -.2800, .2360), (.0200, .0190, .0125)), .009)       # 아래턱
+    m = smin(m, ell(p, (0, -.2800, .2360), (.0265, .0185, .0130)), .010)       # 아래턱
     h = smin(h, m, .013)
     # 눈구멍
     e = q - EYE
@@ -168,12 +175,12 @@ def parts(p):
     a = cap(q, ARM[0], ARM[1], .050, .043)
     a = smin(a, cap(q, ARM[1], ARM[2], .042, .035), .02)
     a = smin(a, cap(q, ARM[2], ARM[3] + V3(0, .02, .006), .034, .030), .02)
-    a = smin(a, d_paw(q, (.080, -.116, .025), (.0365, .043, .0265), -.150, .0148), .012)
+    a = smin(a, d_paw(q, (.080, -.116, .025), (.0360, .0415, .0255), -.1515, .0155), .012)
     o['arm'] = a
     # 뒷다리
     g = ell(q, (.106, .092, .128), (.060, .084, .092))
     g = smin(g, cap(q, LEG[1], LEG[2], .044, .036), .03)
-    g = smin(g, d_paw(q, (.102, .095, .024), (.0370, .056, .0250), .046, .0150), .014)
+    g = smin(g, d_paw(q, (.102, .095, .024), (.0365, .0545, .0242), .0445, .0156), .014)
     o['leg'] = g
     t = cap(p, TAIL[0], TAIL[1], TAIL_R[0], TAIL_R[1])
     for i in range(1, 5):

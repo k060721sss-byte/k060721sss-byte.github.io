@@ -13,7 +13,7 @@ T0 = time.time()
 log = lambda *a: print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
 rad, pi = math.radians, math.pi
 scene = reset()
-TRIS = 26500
+TRIS = 26800
 EYE_YAW = 13.
 
 
@@ -39,7 +39,7 @@ def build_mesh():
     keep = np.full(len(v), .37)
     keep = np.maximum(keep, .70 - .30 * smoothstep(.045, .11, d))
     keep = np.maximum(keep, 1 - .5 * smoothstep(.0235, .034, e))
-    keep = np.maximum(keep, np.where(np.minimum(pt['arm'], pt['leg']) < .004, .62 * (1 - smoothstep(.04, .07, v[:, 2])), 0))
+    keep = np.maximum(keep, np.where(np.minimum(pt['arm'], pt['leg']) < .004, .74 * (1 - smoothstep(.035, .060, v[:, 2])) * (.55 + .45 * (np.minimum(np.abs(v[:, 1] + .150), np.abs(v[:, 1] - .046)) < .028)), 0))
     keep = np.maximum(keep, .72 * smoothstep(.345, .365, v[:, 2]) * (pt['ear'] < .004))
     keep = np.maximum(keep, .50 * (pt['tail'] < .004))
     keep = np.where((v[:, 2] < .0015) | (e < cs.EYE_R - .001), .22, keep)
@@ -69,8 +69,10 @@ def build_mesh():
         d_ -= n_ * (d_ * n_).sum(1, keepdims=True)
         V = cs.project(V + d_ * .35, 2)
     V = cs.project(V, 3)
+    V, T = cs.open_sockets(V, T)
+    cs.CARVE[0] = False
     N = cs.normals(V)
-    V = cs.snap_rim(V)
+    cs.CARVE[0] = True
     # 뒤집힌 삼각형 정리: 법선과 반대인 삼각형 수
     fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     bad = (fn * N[T].mean(1)).sum(1) < 0
@@ -78,7 +80,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v11').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v14').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -450,7 +452,7 @@ def weights(P, it=10, tri=None):
     ix = {b: i for i, b in enumerate(BONES)}
     W = np.zeros((len(P), nB))
     core = np.minimum(pt['torso'], pt['head'])
-    sg = dict(core=.013, ear=.005, arm=.011, leg=.013, tail=.011)
+    sg = dict(core=.013, ear=.005, arm=.0042, leg=.0080, tail=.010)
     ds = dict(core=core, ear=pt['ear'], arm=pt['arm'], leg=pt['leg'], tail=pt['tail'])
     dm = np.min(np.stack(list(ds.values())), 0)
     m = {k: np.exp(-(ds[k] - dm) / sg[k]) for k in ds}
@@ -510,13 +512,13 @@ def weights(P, it=10, tri=None):
     return W / W.sum(1, keepdims=True)
 
 
-Wb = weights(V, 12, T)
+Wb = weights(V, 6, T)
 rig.bind(V, Wb)
 log('가중치')
 
 # ================================================================ 4. 얼굴 부품
 PAL = ['lid', 'liner', 'nose', 'mouth', 'whisker', 'collar', 'collar2', 'nostril']
-PALC = {'lid': '#e9a868', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
+PALC = {'lid': '#e29c5a', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
 # 눈꺼풀 색은 눈 위 털색에 맞춘다
 def pal_uv(name, n):
     i = PAL.index(name)
@@ -607,10 +609,14 @@ for s, sx in (('L', 1), ('R', -1)):
     for up_, e0, e1, bone in ((1, 14, 140, 'lidU_'), (0, -36, -140, 'lidD_')):
         la = np.radians(np.linspace(-84, 84, 21))
         sg = 1 if up_ else -1
-        # (각도, 반지름) 옆모습: 안쪽 가장자리 → 도톰한 끝 → 바깥 껍질
-        prof = [(e0 + sg * 6, ER + .0003, 'liner'), (e0 + sg * .8, ER + .0004, 'liner'), (e0 - sg * .2, ER + .0012, 'liner'), (e0 + sg * 1.2, ER + .0023, 'liner'),
-                (e0 + sg * 1.21, ER + .0023, 'lid'), (e0 + sg * 6, ER + .0032, 'lid'), (e0 + sg * 14, ER + .0036, 'lid')]
-        prof += [(e0 + sg * k, ER + r_, 'lid') for k, r_ in ((26, .0040), (42, .0040), (62, .0034), (84, .0020), (108, .0005))]
+        # (각도, 반지름) 옆모습: 안쪽 가장자리 → 도톰한 끝(어두운 눈선) → 바깥 껍질
+        if up_:
+            prof = [(6, .0003, 'liner'), (.8, .0004, 'liner'), (-.2, .0012, 'liner'), (.5, .0026, 'liner'), (4.2, .0032, 'liner'), (4.21, .0032, 'lid'),
+                    (9, .0034, 'lid'), (18, .0035, 'lid'), (30, .0035, 'lid'), (46, .0033, 'lid'), (64, .0028, 'lid'), (86, .0020, 'lid'), (108, .0005, 'lid')]
+        else:
+            prof = [(6, .0001, 'liner'), (.8, .0002, 'liner'), (-.2, .0006, 'liner'), (.8, .0013, 'liner'), (2.6, .0015, 'liner'), (2.61, .0015, 'lid'),
+                    (8, .0021, 'lid'), (16, .0027, 'lid'), (30, .0032, 'lid'), (48, .0032, 'lid'), (70, .0022, 'lid'), (96, .0008, 'lid')]
+        prof = [(e0 + sg * a, ER + r_, sw) for a, r_, sw in prof]
         vv, uu = [], []
         for ph, r_, sw in prof:
             ph = rad(ph)
@@ -640,7 +646,7 @@ for sx in (-1, 1):                                           # 콧구멍
     tube(det, p + NC, np.array([.0004, .0010, .0012, .0011, .0008, .0003]), 'head', 'nostril')
 # 입: 인중 + 양쪽
 zz = np.linspace(cs.NOSE[2] - .0062, .2495, 7)
-tube(det, np.column_stack([zz * 0, front_y(zz * 0, zz) - .0008, zz]), .00105, 'head', 'mouth')
+tube(det, np.column_stack([zz * 0, front_y(zz * 0, zz) - .0017, zz]), .00105, 'head', 'mouth')
 for s, sx in (('L', 1), ('R', -1)):
     a = np.linspace(0, 1, 13)
     x_ = a * .0310
@@ -886,3 +892,13 @@ if '--final' in ARG:
     bpy.ops.wm.save_as_mainfile(filepath=TMP + '/cat.blend')
     pack(raw, ASSETS + '/cat.glb', 'cat')
     log('내보냄')
+
+if '--measure' in ARG:
+    for nm, (fn_, dur, loop) in CLIPS.items():
+        lo, hi = np.full(3, 9.), np.full(3, -9.)
+        zs = []
+        for i in range(13):
+            Q = fn_(rig, i / 12).deform()
+            lo, hi = np.minimum(lo, Q.min(0)), np.maximum(hi, Q.max(0))
+            zs.append(round(float(Q[:, 2].min()), 3))
+        print(f'{nm:9s} {dur:.2f}s  x {lo[0]:.3f}~{hi[0]:.3f}  y {lo[1]:.3f}~{hi[1]:.3f}  z {lo[2]:.3f}~{hi[2]:.3f}  최저', zs)

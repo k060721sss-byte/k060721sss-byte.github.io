@@ -450,7 +450,7 @@ def write_mp3(x, path, sr, kbps, mono, mode="abr", tmp="/tmp"):
     raw = os.path.join(tmp, "_enc_%d.f32" % os.getpid())
     if mono:
         x = x.mean(0, keepdims=True)
-    x.T.astype("<f4").tofile(raw)
+    (x * 1.05).T.astype("<f4").tofile(raw)  # LAME 이 입력을 0.95 배로 줄이는 만큼 되돌린다
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", str(x.shape[0]), "-i", raw,
            "-af", "aresample=%d:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.97" % sr, "-c:a", "libmp3lame",
            "-compression_level", "0", "-map_metadata", "-1", "-id3v2_version", "0", "-write_xing", "1"]

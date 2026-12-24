@@ -74,7 +74,7 @@ def house():
 
     def put(bus, bar, s, fn, g=1.0, p=0.0, late=0.0, amt=0.06, shape=None):
         for i, (b, n, v, d) in enumerate(P(s)):
-            vv = c.v(v, amt)
+            vv = c.v(v * (0.86 if bar < 4 else 0.8 if bar in (16, 17) else 0.72 + 0.09 * b if bar == 18 else 1.0), amt)
             M.add(bus, c(bar * 4 + b) + late, fn(n, vv, d, i + bar * 17), g, p)
 
     vio = lambda n, v, d, s: pizz(n, v, "violin", 3, seed=s)
@@ -147,7 +147,7 @@ def house():
             b = k * 0.5
             r_, t_, f_, v_ = chord_at(bar, b)
             n = [r_, v_[0], v_[1], v_[2], v_[1], v_[2], v_[0], v_[1]][k] if bar < 12 else [r_, v_[1], v_[0], v_[2], r_, v_[2], v_[1], v_[0]][k]
-            if bar == 15 and k > 4:
+            if bar == 15 and k > 4 or bar < 10 and k % 2:  # 여덟 마디 동안 점점 촘촘하게
                 continue
             M.add("comp", c(bar * 4 + b), pizz(n, c.v(0.46 if k in (0, 4) else 0.32, 0.09), "cello" if k in (0, 4) else "viola", 2, seed=bar * 11 + k), 1, 0.24 if k % 2 else -0.05)
 
@@ -325,6 +325,10 @@ def pad_voices(M, c, chords, kinds, bus="pad", players=6, dyn=None, attack=0.9, 
             i = k + 1
 
 
+def open_pad(M, bus="pad", mid=-3.0, air=2.5):
+    M.b[bus] = shelf(peq(M.b[bus], 310, mid, 0.7), 2600, air)
+
+
 def shift(notes, bar, beats=4):
     return [(bar * beats + b, n, v, d) for b, n, v, d in notes]
 
@@ -355,8 +359,9 @@ def title():
     sympath(M, "pno", -21)
     pads = [("D3", "A3", "E4"), ("G2", "B3", "D4"), ("B2", "A3", "D4"), ("A2", "A3", "D4"), ("D3", "A3", "F#4"), ("E3", "B3", "G4"), ("G2", "B3", "F#4"), ("A2", "A3", "E4")]
     pad_voices(M, c, [(i * 4, 4, n, 0.27 + 0.16 * np.sin(np.pi * i / 7.5)) for i, n in enumerate(pads)], ["cello", "viola", "viola"], players=5, attack=1.1, release=1.3, pre=0.4, loop=L)
+    open_pad(M)
     H = hall()
-    y = mixdown(M, dict(box=-21.5, pno=-21, pad=-28), dict(box=[(H, -9)], pno=[(H, -11), (chamber(), -14)], pad=[(H, -7)]))
+    y = mixdown(M, dict(box=-21, pno=-21.5, pad=-31), dict(box=[(H, -9)], pno=[(H, -11), (chamber(), -14)], pad=[(H, -7)]))
     return y, dict(loop=True, lufs=-19, L=L)
 
 
@@ -391,8 +396,13 @@ def snow():
               "0 F#2 .54 4|.5 C#3 .4 3.5|1 E3 .4 3|1.5 A3 .42 2.5|2 C#4 .38 2|3 A3 .32 1", "0 B1 .52 4|.5 F#2 .38 3.5|1 A2 .36 3|1.5 D3 .4 2.5|2.5 F#3 .32 1.5",
               "0 E2 .5 4|.5 B2 .36 3.5|1 D3 .34 3|1.5 G3 .36 2.5|2.5 B3 .28 1.5", "0 G2 .48 4|.5 D3 .32 3.5|1 Bb3 .34 3|1.5 E4 .32 2.5",
               "0 A1 .44 4|.5 A2 .3 3.5|1 D3 .3 3|1.5 A3 .3 2.5", "0 A1 .42 4|.5 E2 .28 3.5|1 G3 .28 1|2 C#3 .3 2|2.5 G3 .26 1.5"]
+        arc = [0.80, 0.80, 0.84, 0.74, 0.90, 0.92, 0.90, 0.78, 1.0, 1.05, 1.15, 1.02, 0.92, 0.82, 0.76, 0.70]
         for i, s in enumerate(lh):
-            pn += shift(P(s), i)
+            q = shift(P(s), i)
+            if i in (3, 7, 15):  # 악구 끝에서는 왼손도 숨을 쉰다
+                q = [e for e in q if e[0] - i * 4 != 1]
+            pn += [(b, n, v * arc[i], d) for b, n, v, d in q]
+        pn = [(b, n, v * (0.86 if midi(n) >= 70 and b < 28 else 1.0) if b >= 0 else v, d) for b, n, v, d in pn]
         add_piano(M, c, pn)
 
     o = 0
@@ -414,7 +424,7 @@ def snow():
     ch = [("D3", "A3", "E4", "F#4"), ("G2", "B3", "D4", "F#4"), ("B2", "A3", "D4", "F#4"), ("A2", "A3", "D4", "E4"), ("F#2", "A3", "D4", "F#4"), ("G2", "A3", "B3", "F#4"),
           ("E3", "G3", "B3", "F#4"), ("A2", "G3", "D4", "E4"), ("G2", "B3", "D4", "F#4"), ("G2", "A3", "C#4", "E4"), ("F#2", "A3", "C#4", "E4"), ("B2", "A3", "D4", "F#4"),
           ("E3", "G3", "D4", "G4"), ("G2", "Bb3", "D4", "E4"), ("A2", "A3", "D4", "F#4"), ("A2", "G3", "D4", "E4")]
-    dy = [0.30, 0.33, 0.36, 0.34, 0.38, 0.42, 0.42, 0.44, 0.55, 0.62, 0.72, 0.64, 0.52, 0.42, 0.34, 0.28]
+    dy = [0.22, 0.24, 0.27, 0.25, 0.30, 0.34, 0.34, 0.38, 0.54, 0.64, 0.78, 0.66, 0.50, 0.38, 0.28, 0.22]
     seq = []
     for bar, ns_ in enumerate(ch):
         if bar in (3, 7, 15):  # 4-3 계류
@@ -445,6 +455,8 @@ def snow():
         M.add("hum", c(st - 1, 0) - 0.05, robot_hum(ln, 9.6 * bt, v, seed=st), 1, 0.12)
     sympath(M, "pno", -20)
     sympath(I, "pno", -20)
+    open_pad(M)
+    open_pad(I)
     H = hall()
     tg = dict(pno=-21, box=-31, pad=-25.5, hi=-25.5, air=-37, hum=-31.5)
     sd = dict(pno=[(H, -10), (chamber(), -15)], box=[(H, -5)], pad=[(H, -6)], hi=[(H, -5)], air=[(H, -4)], hum=[(H, -7)])
@@ -551,6 +563,7 @@ def morning():
     M.add("perc", c(40, 0), timpani("A2", 0.3, 2.0))
     M.add("perc", c(44, 0), timpani("D2", 0.32, 2.6))
     M.add("perc", c(44, 0), triangle(0.3, 2.0), 1, 0.4)
+    open_pad(M, mid=-2.5, air=2.0)
     H, C2 = hall(), chamber()
     y = mixdown(M, dict(pno=-20.5, hum=-27, pad=-24, hi=-23, horn=-29, bass=-26, pizz=-29, cel=-26.5, brush=-37, perc=-27),
                 dict(pno=[(H, -12), (C2, -14)], hum=[(H, -8)], pad=[(H, -8)], hi=[(H, -7)], horn=[(H, -6)], bass=[(C2, -18)], pizz=[(C2, -9)], cel=[(H, -8)], brush=[(C2, -9)], perc=[(H, -9)]))

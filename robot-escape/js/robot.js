@@ -8,7 +8,7 @@ const PI = Math.PI, R = .176;
 export class Robot {
   async load() {
     const g = await gltf.loadAsync(url('robot.glb')); this.root = new T.Group(); this.body = g.scene; this.root.add(g.scene); this.n = {};
-    g.scene.traverse(o => { this.n[o.name] = o; if (o.isMesh) { const m = o.material; if (m.name === 'screen') { this.eyeInit(o); } else if (m.name === 'led') { this.led = m; m.emissive = new T.Color(.25, .9, 1); m.emissiveIntensity = 2; patchDyn(m); } else { if (m.name === 'crayon') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!m.userData.p) { m.userData.p = 1; patchDyn(m); } } o.castShadow = false; } });
+    g.scene.traverse(o => { this.n[o.name] = o; if (o.isMesh) { const m = o.material; if (m.name === 'screen') { this.eyeInit(o); } else if (m.name === 'led') { this.led = m; m.emissive = new T.Color(.25, .9, 1); m.emissiveIntensity = 2; patchDyn(m, { hero: 1 }); } else { if (m.name === 'crayon') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!m.userData.p) { m.userData.p = 1; patchDyn(m, { hero: 1 }); } } o.castShadow = false; } });
     this.shadow = blob(.47, .47, .85); this.root.add(this.shadow); this.shadow.position.y = .0025;
     const sp = this.lamp = new T.SpotLight(0xcfe8ff, 3.4, 5.5, .62, .75, 1.5); sp.position.set(0, .066, .17); sp.target.position.set(0, .02, 1.6); this.root.add(sp, sp.target); sp.shadow.bias = -.002; sp.shadow.normalBias = .004; sp.shadow.radius = 3; sp.shadow.camera.near = .03; this.lampK = 1;
     this.x = .34; this.z = -1.75; this.y = 0; this.h = PI / 2; this.sp = 0; this.vy = 0; this.tilt = 0; this.roll = 0; this.boostT = 0; this.cool = 0; this.look = { x: 0, y: 0 }; this.mood = 'sleep'; this.blinkAt = 2; this.wob = 0; this.kx = 0; this.kz = 0; this.fall = false; this.last = { x: this.x, z: this.z }; this.spin = 0; this.carry = 0; this.poop = 0; this.act = 0;
@@ -16,7 +16,7 @@ export class Robot {
   setTier(t) { this.lamp.castShadow = !!t.shadow; if (t.shadow) { this.lamp.shadow.mapSize.set(t.shadow, t.shadow); this.lamp.shadow.map && (this.lamp.shadow.map.dispose(), this.lamp.shadow.map = null); } }
   eyeInit(o) {
     const c = document.createElement('canvas'); c.width = 384; c.height = 104; this.ex = c.getContext('2d'); this.et = new T.CanvasTexture(c); this.et.flipY = false; this.et.colorSpace = T.SRGBColorSpace; this.et.anisotropy = 4;
-    o.material = new T.MeshStandardMaterial({ color: 0x050608, roughness: .16, emissive: 0xffffff, emissiveMap: this.et, emissiveIntensity: 2.1 }); patchDyn(o.material); this.eyeKey = '';
+    o.material = new T.MeshStandardMaterial({ color: 0x050608, roughness: .16, emissive: 0xffffff, emissiveMap: this.et, emissiveIntensity: 2.1 }); patchDyn(o.material, { hero: 1 }); this.eyeKey = '';
   }
   // 표정: 픽셀 눈
   eyes() {
@@ -87,9 +87,9 @@ export class Cam {
     const mv = r.real || 0; if (mv > .12 && !this.drag) { this.yaw += wrap(r.h - this.yaw) * (1 - Math.exp(-dt * (1.5 * clamp(mv / .7, 0, 1.3)))) * smooth(2.9, 1.9, Math.abs(wrap(r.h - this.yaw))); this.off = damp(this.off, 0, 1.1, dt); } const yaw = this.yaw + this.off;
     const roof = W.roof ? W.roof(r.x, r.z) : 9, low = roof < .3; let D = (low ? .5 : roof < .9 ? .72 : W.camD || .98) * this.zoom * (this.port ? 1.16 : 1), H = low ? Math.min(.075, roof - .045) : Math.min(roof - .06, (W.camH || .42) + this.pit); const sx = -Math.sin(yaw), sz = -Math.cos(yaw);
     // 벽과 큰 가구에 막히면 당긴다
-    let t = D + .1; if (W.solids) for (const s of W.solids) { if (s.off || s.y1 < Math.min(H, .3) || s.y0 > H + r.y + .05) continue; const h = ray(r.x, r.z, sx, sz, s, .05); if (h < t) t = h; } for (const c of W.camCircles || []) { const h = rayC(r.x, r.z, sx, sz, c); if (h < t) t = h; } t = Math.max(.22, t - .06); const Dc = Math.min(D, t); if (Dc < D) H = lerp(H, Math.min(roof - .06, .62), clamp(1 - Dc / D) * (low ? 0 : .8));
+    let t = D + .1; if (W.solids) for (const s of W.solids) { if (s.off || s.y1 < Math.min(H, .3) || s.y0 > H + r.y + .05) continue; const h = ray(r.x, r.z, sx, sz, s, .05); if (h < t) t = h; } for (const c of W.camCircles || []) { const h = rayC(r.x, r.z, sx, sz, c); if (h < t) t = h; } t = Math.max(.22, t - .06); const Dc = Math.min(D, t); if (Dc < D) H = lerp(H, Math.min(roof - .06, .5), clamp(1 - Dc / D) * (low ? 0 : .8)); const nr = damp(this.nr || 0, clamp(1.15 - Dc / D) * (low ? .3 : 1), 6, dt); this.nr = nr; const ah = lerp(.42, 1.25, nr);
     this.d = Dc < this.d ? damp(this.d, Dc, 16, dt) : damp(this.d, Dc, 3.2, dt); const px = r.x + sx * this.d, pz = r.z + sz * this.d; if (W.roof) { const q = W.roof(px, pz); if (q < 1.2 && q > .16) H = Math.min(H, q - .05); else if (q <= .16) H = Math.min(H, .08); } this.hh = damp(this.hh, H, low ? 9 : 4.5, dt); const y = damp(this.ry ?? r.y, r.y, 7, dt); this.ry = y;
-    if (this.cut) { this.d = Dc; this.hh = H; this.ry = r.y; } const T0 = new T.Vector3(px, y + this.hh, pz), LK = new T.Vector3(r.x + Math.sin(yaw) * .42, y + (low ? .06 : .11 + this.pit * -.2), r.z + Math.cos(yaw) * .42); if (this.port) LK.y -= .02;
+    if (this.cut) { this.d = Dc; this.hh = H; this.ry = r.y; } const T0 = new T.Vector3(px, y + this.hh, pz), LK = new T.Vector3(r.x + Math.sin(yaw) * ah, y + (low ? .06 : .11 + this.pit * -.2 + nr * .09), r.z + Math.cos(yaw) * ah); if (this.port) LK.y -= .02;
     if (this.cut) { this.p.copy(T0); this.l.copy(LK); this.cut = false; } else { this.p.lerp(T0, 1 - Math.exp(-dt * 13)); this.l.lerp(LK, 1 - Math.exp(-dt * 11)); }
     const f = (this.port ? 68 : 56) + clamp(r.sp - .9, 0, 1.2) * 8; this.fov = damp(this.fov, f, 6, dt); this.c.fov = this.fov; this.c.updateProjectionMatrix(); this.c.position.copy(this.p); this.c.lookAt(this.l); this.fdist = damp(this.fdist || 1, Math.hypot(this.p.x - r.x, this.p.z - r.z, this.p.y), 5, dt); this.jolt(dt);
   }
