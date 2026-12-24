@@ -273,6 +273,11 @@ def paint(P, Nn):
     st = np.sin(2 * pi * ph + 1.1 + 1.1 * n1) + n2 * .42
     taper = ss(.06, .24, z_ + n1 * .05)
     body_s = ss(.62 - .62 * taper, 1.12 - .42 * taper, st + n1 * .5) * ss(.085, .19, z_ + n1 * .06)
+    # 엉덩이 뒤쪽은 꼬리 뿌리를 둘러싼 둥근 띠
+    rt = np.hypot(x * 1.0, z_ - .215) + n1 * .022
+    rear = ss(.40, .72, Nn[:, 1]) * tor
+    arcs = ss(.25, .95, np.sin(2 * pi * rt / .050 - 1.2) + n2 * .5 + n1) * ss(.09, .15, z_)
+    body_s = body_s * (1 - rear) + arcs * rear
     # 등 가운데 줄
     spine = (1 - ss(.008, .017, ax + n2 * .010)) * ss(.26, .30, z_)
     body_s = np.maximum(body_s * ss(.004, .03, ax), spine * .9)

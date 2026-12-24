@@ -470,7 +470,7 @@ def bsw(k, n):                               # 범퍼 텍스처 아래쪽 색 �
 # 고무 띠
 pr = [(-1.9, -.4), (-1.6, .7), (-.7, 1.15), (.7, 1.15), (1.6, .7), (1.9, -.4)]
 V = []
-ts = np.linspace(-BUMP + .012, BUMP - .012, 64)
+ts = np.linspace(-BUMP + .012, BUMP - .012, 56)
 for k, t in enumerate(ts):
     e_ = min(1., min(k, len(ts) - 1 - k) / 2)
     e_ = math.sqrt(1 - (1 - e_) ** 2) if e_ < 1 else 1
@@ -526,7 +526,7 @@ tur_o = tu.obj('turret', shell, origin=(TUR[0], TUR[1], ZT))
 
 # ================================================================ LED 고리
 le = B()
-lathe(le, [(14.0, zh + .1)] + arc((12.6, zh + 1.2), (1.4, .9), 0, pi, 7) + [(11.2, zh + .1)], 44, BTN, sw='cream')
+lathe(le, [(14.0, zh + .1)] + arc((12.6, zh + 1.2), (1.4, .9), 0, pi, 6) + [(11.2, zh + .1)], 40, BTN, sw='cream')
 led_o = le.obj('led_ring', led_m, origin=(BTN[0], BTN[1], zh))
 
 # ================================================================ 바퀴

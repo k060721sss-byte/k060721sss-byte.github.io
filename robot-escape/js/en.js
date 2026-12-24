@@ -1,5 +1,6 @@
 // 영어 사전: 키는 한국어 원문 그대로
 window.EN = {
+  "…밟았다.": "…I stepped in it.", "지도가 완성되었습니다.": "Map complete.", "지도 이름을 입력해 주세요.": "Please name this map.", "집.": "Home.",
   "좀 쉬게": "get some rest", "배터리": "battery", "……": "……",
   "로봇청소기 탈출": "Robot Vacuum Escape", "로봇청소기": "Robot Vacuum", "탈출": "Escape", "배터리 5분. 현관문이 열렸다.": "Five minutes of battery. The front door is open.",
   "탈출하기": "Run", "다시 탈출하기": "Run again", "← 5분만": "← 5bunman", "건너뛰기": "Skip", "불러오는 중": "Loading",   "결말": "Endings", "최고 기록": "Best",

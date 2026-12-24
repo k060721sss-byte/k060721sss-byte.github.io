@@ -205,3 +205,13 @@ def add_limbs(ch, hipz, thigh, knee, ankle, toe, sh, el, wr, chest='chest'):
     for S, m in (('_L', A(1, 1, 1)), ('_R', A(-1, 1, 1))):
         r.add('upperarm'+S, chest, sh*m).add('elbow'+S, 'upperarm'+S, el*m).add('forearm'+S, 'upperarm'+S, el*m).add('hand'+S, 'forearm'+S, wr*m)
         r.add('thigh'+S, 'hips', thigh*m).add('knee'+S, 'thigh'+S, knee*m).add('shin'+S, 'thigh'+S, knee*m).add('foot'+S, 'shin'+S, ankle*m).add('toe'+S, 'foot'+S, toe*m)
+
+if __name__ == '__main__':
+    # python people.py [kid mom dad mem]  -> assets/*.glb, memories.bin/json   (환경 변수: PPL_ASSETS, GLTF_TRANSFORM)
+    import sys, subprocess, importlib
+    here = os.path.dirname(os.path.abspath(__file__)); dst = os.environ.get('PPL_ASSETS', os.path.join(here, '..', 'assets')); G = os.environ.get('GLTF_TRANSFORM', '/tmp/claude-0/s/183381342805/scratchpad/web/node_modules/.bin/gltf-transform'); os.makedirs(OUT, exist_ok=True)
+    for n in sys.argv[1:] or ['kid', 'mom', 'dad', 'mem']:
+        if n == 'mem': subprocess.run([sys.executable, os.path.join(here, 'people_mem.py')], check=True); continue
+        raw, a, b = (os.path.join(OUT, n + s) for s in ('_raw.glb', '_a.glb', '_b.glb')); importlib.import_module('people_' + n).build().export(raw)
+        for c in (['resample', raw, a, '--tolerance', '0.0002'], ['webp', a, b, '--quality', '94'], ['meshopt', b, os.path.join(dst, n + '.glb'), '--level', 'medium', '--quantize-position', '14', '--quantize-normal', '8', '--quantize-texcoord', '12', '--quantize-color', '8', '--quantize-weight', '8']): subprocess.run([G] + c, check=True, stdout=subprocess.DEVNULL)
+        print(n, os.path.getsize(os.path.join(dst, n + '.glb')))
