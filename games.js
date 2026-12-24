@@ -8,17 +8,6 @@
 // en: 영어 화면용 { title, desc, tag, thumb(영어 글자가 든 배너) } (없으면 한국어가 그대로 나온다)
 const GAMES = [
   {
-    title: "한국인이면 그려봐",
-    desc: "당신은 과연 한국인이 맞는가?",
-    url: "/draw-korea/",
-    en: { title: "Draw It If You're Korean", desc: "Are you sure you're Korean?", tag: "Korea map", thumb: "assets/draw-korea.en.jpg?v=1" },
-    thumb: "assets/draw-korea.jpg?v=1",
-    emoji: "🗺️",
-    color: "#8ED3E8",
-    tag: "한반도",
-    isNew: true,
-  },
-  {
     title: "그린 대로 굴러감",
     desc: "대충 그렸는데 진짜로 굴러간다.",
     url: "/draw-roll/",
@@ -82,6 +71,17 @@ const GAMES = [
     emoji: "🏰",
     color: "#D9EFC8",
     tag: "영주 놀이",
+    isNew: true,
+  },
+  {
+    title: "한국인이면 그려봐",
+    desc: "당신은 과연 한국인이 맞는가?",
+    url: "/draw-korea/",
+    en: { title: "Draw It If You're Korean", desc: "Are you sure you're Korean?", tag: "Korea map", thumb: "assets/draw-korea.en.jpg?v=1" },
+    thumb: "assets/draw-korea.jpg?v=1",
+    emoji: "🗺️",
+    color: "#8ED3E8",
+    tag: "한반도",
     isNew: true,
   },
 ];
