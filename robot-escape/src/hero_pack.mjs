@@ -14,9 +14,9 @@ await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src);
 const Q = { crayon: 82, shell_color: 84, shell_orm: 78, bumper_color: 82, bumper_orm: 76, cat_color: 86 };
-// 위치를 2^-17 m(7.6마이크로미터) 격자에 맞춰 압축이 잘 되게 한다
+// 위치를 2^-17 m(7.6마이크로미터, 고양이는 2^-15) 격자에 맞춰 압축이 잘 되게 한다
 for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
-  const a = p.getAttribute('POSITION').getArray(), g = 131072;
+  const a = p.getAttribute('POSITION').getArray(), g = kind === 'cat' ? 32768 : 131072;
   for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * g) / g;
 }
 const steps = [fn.dedup(), fn.weld()];
@@ -33,6 +33,19 @@ doc.createExtension(EXTTextureWebP).setRequired(true);
 for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
   const mat = p.getMaterial();
   if (mat && !mat.getBaseColorTexture() && !mat.getEmissiveTexture()) p.setAttribute('TEXCOORD_0', null);
+}
+// 30fps로 딱 떨어지지 않는 길이는 여기서 맞춘다
+const RETIME = { trot: .55 };
+for (const an of doc.getRoot().listAnimations()) if (RETIME[an.getName()]) {
+  const done = new Set();
+  for (const sm of an.listSamplers()) {
+    let inp = sm.getInput();
+    if (inp.listParents().filter(x => x.propertyType === 'AnimationSampler').some(x => !an.listSamplers().includes(x))) { inp = inp.clone(); sm.setInput(inp); }
+    if (done.has(inp)) continue;
+    done.add(inp);
+    sm.setInput(inp); const b = inp.getArray().slice(), k = RETIME[an.getName()] / b[b.length - 1];
+    if (b.length > 1) inp.setArray(b.map(x => x * k));
+  }
 }
 if (kind === 'cat') await doc.transform(fn.resample({ tolerance: 1e-4 }));
 await doc.transform(

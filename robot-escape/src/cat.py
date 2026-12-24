@@ -4,7 +4,7 @@ import sys, os, math, hashlib, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hero_lib import *
 import cat_shape as cs
-from cat_anim import Rig, CLIPS, BONES, FPS
+from cat_anim import Rig, CLIPS, BONES, FPS, LID_TILT, LID_REST, LIDD_REST, LASH_OUT, lid_z, lid_ang, E as euler
 from PIL import Image, ImageDraw
 
 ARG = sys.argv
@@ -14,8 +14,7 @@ log = lambda *a: print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
 rad, pi = math.radians, math.pi
 scene = reset()
 scene.render.fps = FPS
-TRIS = 26800
-EYE_YAW = 13.
+TRIS = 26000
 
 
 # ================================================================ 1. 몸 메시
@@ -35,11 +34,11 @@ def build_mesh():
     o = mesh_obj('hi', v, f)
     # 솎기 비용 = 변 길이 x keep → 변 길이가 1/keep 에 비례한다. 얼굴·발·귀는 촘촘하게
     d = np.linalg.norm(v - [0, -.29, .275], axis=1)
-    e = np.minimum(np.linalg.norm(v - cs.EYE, axis=1), np.linalg.norm(v - cs.EYE * [-1, 1, 1], axis=1))
+    e = np.minimum(np.linalg.norm(v - cs.EYE_P, axis=1), np.linalg.norm(v - cs.EYE_P * [-1, 1, 1], axis=1))
     pt = cs.parts(v)
     keep = np.full(len(v), .37)
     keep = np.maximum(keep, .70 - .30 * smoothstep(.045, .11, d))
-    keep = np.maximum(keep, .80 - .3 * smoothstep(.0235, .034, e))
+    keep = np.maximum(keep, .80 - .3 * smoothstep(.019, .030, e))
     keep = np.maximum(keep, np.where(np.minimum(pt['arm'], pt['leg']) < .004, .74 * (1 - smoothstep(.035, .060, v[:, 2])) * (.55 + .45 * (np.minimum(np.abs(v[:, 1] + .150), np.abs(v[:, 1] - .046)) < .028)), 0))
     keep = np.maximum(keep, .72 * smoothstep(.345, .365, v[:, 2]) * (pt['ear'] < .004))
     keep = np.maximum(keep, .50 * (pt['tail'] < .004))
@@ -80,7 +79,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v22').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v31').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -172,8 +171,8 @@ def clean_labels(T, L, it=30):
     return L
 
 
-def unwrap(V, T, N):
-    L = clean_labels(T, label_faces(V, T, N))
+def unwrap(V, T, N, nb, extra):
+    L = np.concatenate([clean_labels(T[:nb], label_faces(V, T[:nb], N)), extra])
     me = bpy.data.meshes.new('u')
     me.from_pydata(V.tolist(), [], T.tolist())
     me.update()
@@ -215,7 +214,7 @@ def unwrap(V, T, N):
     uv = np.empty(len(me.loops) * 2, np.float32)
     lay.data.foreach_get('uv', uv)
     uv = uv.reshape(-1, 3, 2)
-    for k, sc in ((3, 1.45), (2, .85), (22, .85), (23, .85), (26, .85), (27, .85)):   # 얼굴은 더 또렷하게
+    for k, sc in ((40, 1.2), (41, 1.2), (42, .7), (43, .7), (3, 1.45), (2, .85), (22, .85), (23, .85), (26, .85), (27, .85)):   # 얼굴은 더 또렷하게
         m = L == k
         cc = uv[m].reshape(-1, 2).mean(0)
         uv[m] = (uv[m] - cc) * sc + cc
@@ -239,14 +238,70 @@ def unwrap(V, T, N):
     return uv, L
 
 
+LASH = lambda x: -.0030 - .0046 * (1 - (x / .0122) ** 2)       # 감은 눈 선: 눈 좌표에서 아래로 볼록한 호 ‿
+
+
+def lid_mesh(up):
+    """털이 나는 눈꺼풀 껍질. 묶는 자세의 자리와 법선, 그리고 색을 물어볼 자리(감았을 때 얼굴 위)"""
+    nl, rows = 19, (np.array([.0011, .0016, .0030, .0055, .0085, .0115, .0145, .0175, .0205, .0235, .0270, .0320, .0390]) if up else np.array([.0011, .0018, .0035, .0065, .0100, .0140, .0190]))
+    v, n, q, t, b, fl = [], [], [], [], [], []
+    for k, sx in enumerate((1, -1)):
+        c, M = cs.eye_frame(sx)
+        Rl = M @ euler(0, -LID_TILT * sx, 0)
+        la = np.linspace(-1, 1, nl) * math.asin(1.34 * cs.EYE_A / cs.EYE_R)
+        sg = 1 if up else -1
+        z0 = lid_z(LID_REST if up else LIDD_REST)
+        zc = -1.42 * cs.EYE_A if up else -1.5 * cs.EYE_A
+        a0 = rad(lid_ang(z0))
+        th = .0010 * (1 - smoothstep(.80, 1., np.abs(np.linspace(-1, 1, nl)))) + .0002
+        for d in rows:
+            ph = a0 + sg * d / cs.EYE_R
+            dl = lambda p_: np.column_stack([np.sin(la), -np.cos(la) * math.cos(p_), np.cos(la) * math.sin(p_)])
+            dr_ = dl(ph)
+            v.append((dr_ * (cs.EYE_R + th)[:, None]) @ Rl.T + c)
+            n.append(dr_ @ Rl.T)
+            pc = rad(lid_ang(zc)) + sg * d / cs.EYE_R
+            dc = dl(pc)
+            loc = dc * cs.EYE_R @ (Rl.T @ M)                    # 눈 좌표(옆, 뒤, 위)
+            q.append((loc + [0, 0, .0045 if up else 0]) @ M.T + c)
+            lz = np.abs(loc[:, 2] - LASH(np.clip(loc[:, 0], -.0122, .0122)))
+            fl.append(.15 * smoothstep(.0010, .0050, np.full(nl, d)) * smoothstep(.0012, .0045, lz + 9 * np.clip(np.abs(loc[:, 0]) - .0122, 0, 1)))
+        s_ = k * len(rows) * nl
+        for i in range(len(rows) - 1):
+            for j in range(nl - 1):
+                a, b_, c_, d_ = s_ + i * nl + j, s_ + i * nl + j + 1, s_ + (i + 1) * nl + j + 1, s_ + (i + 1) * nl + j
+                f = [(a, b_, c_), (a, c_, d_)]
+                t += f if (up == (sx * 0 + 1 > 0)) else [x[::-1] for x in f]
+        b += ['lidU_' if up else 'lidD_'] * 0 + [('lidU_' if up else 'lidD_') + ('L' if sx > 0 else 'R')] * (len(rows) * nl)
+    v, n, q, t, fl = np.concatenate(v), np.concatenate(n), np.concatenate(q), np.array(t), np.concatenate(fl)
+    fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    bad = (fn * n[t[:, 0]]).sum(1) < 0
+    t[bad] = t[bad][:, ::-1]
+    return v, n, cs.project(q, 6).astype(float), t, b, fl
+
+
+LIDS = [lid_mesh(True), lid_mesh(False)]
+NL = sum(len(x[0]) for x in LIDS)
 if os.path.exists(cache):
     z = np.load(cache)
     V, T, N, UV, L = z['V'], z['T'], z['N'], z['UV'], z['L']
     log('캐시', len(V), len(T))
 else:
     V, T, N = build_mesh()
-    UV, L = unwrap(V, T, N)
+    vv, tt, nn, ll, k = [V], [T], [N], [], len(V)
+    for i, (v_, n_, q_, t_, b_, f_) in enumerate(LIDS):
+        vv.append(v_)
+        tt.append(t_ + k)
+        nn.append(n_)
+        ll.append(np.where(np.arange(len(t_)) < len(t_) // 2, 40 + 2 * i, 41 + 2 * i))
+        k += len(v_)
+    nb = len(T)
+    V, T, N = np.concatenate(vv).astype(np.float32), np.concatenate(tt), np.concatenate(nn).astype(np.float32)
+    UV, L = unwrap(V, T, N, nb, np.concatenate(ll))
     np.savez(cache, V=V, T=T, N=N, UV=UV, L=L)
+nV, nT = len(V) - NL, len(T) - sum(len(x[3]) for x in LIDS)      # 여기까지가 몸, 그 뒤는 눈꺼풀
+VP = np.concatenate([V[:nV]] + [x[2] for x in LIDS]).astype(np.float32)   # 색을 물어볼 자리
+NP = np.concatenate([N[:nV], cs.normals(VP[nV:])]).astype(np.float32)
 
 
 # ================================================================ 2. 색
@@ -309,8 +364,8 @@ def paint(P, Nn):
     cream = np.zeros(len(P))
     cream = np.maximum(cream, tor * (1 - ss(.075, .135, z_ + n1 * .05)))
     cream = np.maximum(cream, tor * (1 - ss(-.145, -.085, y + n1 * .05)) * (1 - ss(.20, .27, z_)))
-    ed = np.minimum(np.linalg.norm(P - cs.EYE, axis=1), np.linalg.norm(P - cs.EYE * [-1, 1, 1], axis=1))
-    cream = np.maximum(cream, head * (1 - ss(.0255, .0330, ed + n2 * .006)) * .85 * (1 - .9 * ss(.292, .306, z_)))
+    ed = np.minimum(np.linalg.norm(P - cs.EYE_P, axis=1), np.linalg.norm(P - cs.EYE_P * [-1, 1, 1], axis=1))
+    cream = np.maximum(cream, head * (1 - ss(.0190, .0275, ed + n2 * .006)) * .85 * (1 - .9 * ss(.292, .306, z_)))
     cream = np.maximum(cream, hd * (1 - ss(.218, .250, z_ + n1 * .03)) * .9)
     cream = np.maximum(cream, (arm + leg) * (1 - ss(.060, .085, z_ + n2 * .02)))
     cream = np.maximum(cream, tail * ss(.80, .88, tt + n2 * .05))
@@ -341,7 +396,7 @@ def paint(P, Nn):
     for sx in (1, -1):
         b, eu, ef, es = cs.ear_frame(sx)
         w = (P - b)
-        ins = np.maximum(ins, (Nn @ ef > .1) * ss(.10, .45, Nn @ ef) * ear * (np.sign(x) == sx) * ss(.004, .016, w @ eu) * (1 - ss(.026, .036, np.abs(w @ es) + (w @ eu) * .22)))
+        ins = np.maximum(ins, (Nn @ ef > .1) * ss(.10, .45, Nn @ ef) * ear * (np.sign(x) == sx) * ss(.004, .016, w @ eu) * (1 - ss(.031, .043, np.abs(w @ es) + (w @ eu) * .30)))
     pk = PINK * (.93 + .10 * n1[:, None]) * np.array([1.02, 1, .98])
     C = C * (1 - ins[:, None] * .85) + pk * ins[:, None] * .85
     # 발바닥 젤리
@@ -353,9 +408,6 @@ def paint(P, Nn):
             big = np.maximum(big, 1 - ss(.8, 1.15, np.hypot((ax - cx - dx) / .0062, (y - ty - .004 - (.006 if abs(dx) > .02 else 0)) / .0075)))
         pad = np.maximum(pad, big * dn)
     C = C * (1 - pad[:, None] * .9) + np.array([.93, .56, .54]) * pad[:, None] * .9
-    # 눈 둘레 어두운 테, 코 밑
-    rim = 1 - ss(cs.EYE_R + .0002, cs.EYE_R + .0018, ed)
-    C = C * (1 - rim[:, None] * .75) + np.array([.30, .17, .12]) * rim[:, None] * .75
     # 구석 어두움
     ao = np.zeros(len(P))
     for d_ in (.006, .014, .030):
@@ -368,7 +420,7 @@ def paint(P, Nn):
     cheek = hd * ss(.074, .100, ax) * (1 - ss(.285, .315, z_))
     f = np.maximum(f, np.maximum(chest, np.maximum(belly, cheek)))
     f = np.where(ear > .5, .22, f)
-    f *= ss(.0265, .046, ed)
+    f *= ss(.0170, .038, ed)
     f *= .04 + .96 * ss(.0085, .025, np.abs((P - COLLAR_C) @ COLLAR_N))          # 목줄이 털에 묻히지 않게
     f *= ss(.013, .030, np.linalg.norm(P - (cs.NOSE - [0, 0, .003]), axis=1))
     mouth = np.hypot(np.clip(ax - .024, 0, 1), np.hypot(z_ - .248, np.clip(y + .28, 0, 1)))
@@ -412,8 +464,8 @@ def raster(size):
         if not m.any():
             continue
         W = np.stack([w0[m], w1[m], w2[m]], 1)
-        P[y0:y1, x0:x1][m] = W @ V[t]
-        Nn[y0:y1, x0:x1][m] = W @ N[t]
+        P[y0:y1, x0:x1][m] = W @ VP[t]
+        Nn[y0:y1, x0:x1][m] = W @ NP[t]
         cur |= m
     return P, Nn, M
 
@@ -444,7 +496,8 @@ else:
         img[nw] = acc[nw] / cnt[nw][:, None]
         fil |= nw
     img[~fil] = ORANGE
-    _, furlen, _ = paint(V.astype(np.float64), N.astype(np.float64))
+    _, furlen, _ = paint(VP.astype(np.float64), NP.astype(np.float64))
+    furlen[nV:] = np.concatenate([x[5] for x in LIDS])
     np.savez(tcache, img=img, f=furlen)
     log('칠하기 끝')
 
@@ -519,14 +572,16 @@ def weights(P, it=10, tri=None):
     return W / W.sum(1, keepdims=True)
 
 
-Wb = weights(V, 6, T)
+Wb = weights(V[:nV], 6, T[:nT])
+lw = np.zeros((NL, len(BONES)))
+lw[np.arange(NL), [BONES.index(b) for x in LIDS for b in x[4]]] = 1
+Wb = np.concatenate([Wb, lw])
 rig.bind(V, Wb)
 log('가중치')
 
 # ================================================================ 4. 얼굴 부품
-PAL = ['lid', 'liner', 'nose', 'mouth', 'whisker', 'collar', 'collar2', 'nostril']
-PALC = {'lid': '#e6a363', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
-# 눈꺼풀 색은 눈 위 털색에 맞춘다
+PAL = ['lash', 'liner', 'nose', 'mouth', 'whisker', 'collar', 'collar2', 'nostril']
+PALC = {'lash': '#4a2a1c', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
 def pal_uv(name, n):
     i = PAL.index(name)
     return np.tile([(i % 4 + .5) / 4, 1 - (i // 4 + .5) / 2], (n, 1))
@@ -573,7 +628,8 @@ def tube(b, pts, rad_, w, sw, k=6, up=(0, 0, 1)):
 def front_y(x, z_, y0=-.36):
     """얼굴 앞에서 +Y로 쏘아 표면 찾기"""
     x, z_ = np.broadcast_arrays(np.asarray(x, float), np.asarray(z_, float))
-    a, e1, e2 = (V[T[:, 0]].astype(float), (V[T[:, 1]] - V[T[:, 0]]).astype(float), (V[T[:, 2]] - V[T[:, 0]]).astype(float))
+    B_ = T[:nT]
+    a, e1, e2 = (V[B_[:, 0]].astype(float), (V[B_[:, 1]] - V[B_[:, 0]]).astype(float), (V[B_[:, 2]] - V[B_[:, 0]]).astype(float))
     D_ = np.array([0, 1., 0])
     h = np.cross(D_, e2)
     det = (e1 * h).sum(1)
@@ -602,60 +658,53 @@ def csm_open(a):
 det, eyes, bell = Bag(), Bag(), Bag()
 ER = cs.EYE_R
 for s, sx in (('L', 1), ('R', -1)):
-    c = cs.EYE * [sx, 1, 1]
-    # 눈알: 앞쪽 반구. UV는 정면 투영
-    yaw = rad(EYE_YAW) * sx
-    Ry = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
-    nr, ns = 12, 28
+    c, M = cs.eye_frame(sx)
+    # 눈알: 얕게 드러나는 큰 공의 앞부분. UV는 정면 투영
+    nr, ns = 9, 28
     v, uv = [np.array([[0, -1., 0]])], [np.array([[.5, .5]])]
     for i in range(1, nr + 1):
-        a = i / nr * rad(100)
+        a = i / nr * math.asin(1.42 * cs.EYE_A / ER)
         th = np.linspace(0, 2 * pi, ns, endpoint=False)
         v.append(np.column_stack([np.sin(a) * np.cos(th), np.full(ns, -np.cos(a)), np.sin(a) * np.sin(th)]))
-        r_ = min(math.sin(min(a, pi / 2)) * .48 + max(0, a - pi / 2) * .01, .495)
+        r_ = min(math.sin(a) * ER / .0222 * .48, .495)
         uv.append(np.column_stack([.5 + r_ * np.cos(th), .5 + r_ * np.sin(th)]))
     v, uv = np.concatenate(v), np.concatenate(uv)
-    f = [(0, 1 + (j + 1) % ns, 1 + j) for j in range(ns)][:]
-    f = [q[::-1] for q in f]
+    f = [(0, 1 + j, 1 + (j + 1) % ns) for j in range(ns)]
     for i in range(nr - 1):
         for j in range(ns):
             a, b_ = 1 + i * ns + j, 1 + i * ns + (j + 1) % ns
-            f.append((a, a + ns, b_ + ns, b_)[::1])
-    v = (v * ER) @ Ry.T + c
-    nn = (v - c)
+            f.append((a, a + ns, b_ + ns, b_))
+    v = (v * ER) @ M.T + c
     f2 = []
     for q in f:
         a, b_, d_ = v[q[0]], v[q[1]], v[q[2]]
         f2.append(q if np.cross(b_ - a, d_ - a) @ (a - c) > 0 else q[::-1])
     eyes.add(v, f2, uv, 'eye_' + s)
-    # 눈꺼풀: 눈꼬리를 축으로 도는 구 껍질 (묶는 자세 = 반쯤 감은 눈)
-    tilt = rad(5) * sx                                       # 안쪽이 살짝 낮게: 못마땅한 눈
-    Rt = np.array([[math.cos(tilt), 0, -math.sin(tilt)], [0, 1, 0], [math.sin(tilt), 0, math.cos(tilt)]])
-    Rl = Ry @ Rt
-    for up_, e0, e1, bone in ((1, 18, 140, 'lidU_'), (0, -36, -140, 'lidD_')):
-        la = np.radians(np.linspace(-84, 84, 21))
+    # 눈꺼풀 가장자리의 까만 눈선(껍질은 몸 메시에 있다)
+    Rl = M @ euler(0, -LID_TILT * sx, 0)
+    la = np.linspace(-1, 1, 21) * math.asin(1.34 * cs.EYE_A / ER)
+    fall = 1 - ss(.78, 1., np.abs(np.linspace(-1, 1, 21)))
+    for up_, rest, bone in ((1, LID_REST, 'lidU_'), (0, LIDD_REST, 'lidD_')):
         sg = 1 if up_ else -1
-        # (각도, 반지름) 옆모습: 안쪽 가장자리 → 도톰한 끝(어두운 눈선) → 바깥 껍질
-        if up_:
-            prof = [(6, .0003, 'liner'), (.8, .0004, 'liner'), (-.2, .0012, 'liner'), (.5, .0026, 'liner'), (4.2, .0032, 'liner'), (4.21, .0032, 'lid'),
-                    (9, .0034, 'lid'), (18, .0035, 'lid'), (30, .0035, 'lid'), (46, .0033, 'lid'), (64, .0028, 'lid'), (86, .0020, 'lid'), (108, .0005, 'lid')]
-        else:
-            prof = [(6, .0001, 'liner'), (.8, .0002, 'liner'), (-.2, .0006, 'liner'), (.8, .0013, 'liner'), (2.6, .0015, 'liner'), (2.61, .0015, 'lid'),
-                    (8, .0021, 'lid'), (16, .0027, 'lid'), (30, .0032, 'lid'), (48, .0032, 'lid'), (70, .0022, 'lid'), (96, .0008, 'lid')]
-        prof = [(e0 + sg * a, ER + r_, sw) for a, r_, sw in prof]
-        vv, uu = [], []
-        for ph, r_, sw in prof:
-            ph = rad(ph)
-            r2 = ER + (r_ - ER) * (.10 + .90 * np.cos(la) ** .75)
-            p_ = np.column_stack([r2 * np.sin(la), -r2 * np.cos(la) * math.cos(ph), r2 * np.cos(la) * math.sin(ph)])
+        w_ = 1. if up_ else .6
+        prof = [(.0022, .0002), (.0003, .0002), (-.0003 * w_, .0008), (.0002, .0015), (.0008 * w_, .0017), (.0013 * w_, .0015), (.0017 * w_, .0006)]
+        vv = []
+        for d_, h_ in prof:
+            ph = rad(lid_ang(lid_z(rest))) + sg * d_ / ER
+            r2 = ER + .0001 + (h_ - .0001) * fall
+            p_ = np.column_stack([np.sin(la), -np.cos(la) * math.cos(ph), np.cos(la) * math.sin(ph)]) * r2[:, None]
             vv.append(p_ @ Rl.T + c)
-            uu.append(pal_uv(sw, len(la)))
-        vv, uu = np.concatenate(vv), np.concatenate(uu)
+        vv = np.concatenate(vv)
         ff = grid(len(prof), len(la))
-        q = ff[len(ff) // 2 + 10]
+        q = ff[3 * 20 + 10]
         if np.cross(vv[q[1]] - vv[q[0]], vv[q[2]] - vv[q[0]]) @ (vv[q[0]] - c) < 0:
             ff = [x[::-1] for x in ff]
-        det.add(vv, ff, uu, bone + s)
+        det.add(vv, ff, pal_uv('liner', len(vv)), bone + s)
+    # 감은 눈 선 ‿: 평소에는 눈알 속에 숨어 있다
+    x_ = np.linspace(-1, 1, 15) * .0122
+    z2 = LASH(x_) + x_ * -.06 * sx
+    p_ = np.column_stack([x_, -np.sqrt((ER + .0013) ** 2 - x_ ** 2 - z2 ** 2), z2]) @ M.T
+    tube(det, p_ / LASH_OUT + c, (.00082 * (1 - (np.abs(x_) / .0128) ** 3) + .00012) / LASH_OUT, 'lash_' + s, 'lash', 6)
 # 눈 테두리(까만 눈선)
 for s, sx in (('L', 1), ('R', -1)):
     rc, c = cs.rim_curve(sx)
@@ -665,13 +714,13 @@ for s, sx in (('L', 1), ('R', -1)):
     t_ /= np.linalg.norm(t_, axis=1)[:, None]
     o_ = np.cross(t_, n_)
     o_ *= np.sign((o_ * (rc - rc.mean(0))).sum(1))[:, None]
-    pr = [(-.0008, -.0008), (-.0007, .0004), (0, .0008), (.0009, .0006), (.0017, -.0006)]
+    pr = [(-.0011, -.0008), (-.0009, .0004), (-.0001, .0008), (.0009, .0008), (.0017, .0004), (.0022, -.0008)]
     v = np.stack([rc + o_ * a + n_ * b for a, b in pr], 1).reshape(-1, 3)
     ff = grid(len(rc), len(pr), cu=True)
     q = ff[2]
     if np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]) @ (v[q[0]] - c) < 0:
         ff = [x[::-1] for x in ff]
-    det.add(v, ff, pal_uv('liner', len(v)), 'head')
+    det.add(v, ff, pal_uv('liner', len(v)), 'rim_' + s)
 # 코
 th, ph = np.meshgrid(np.linspace(0, 2 * pi, 22, endpoint=False), np.linspace(-pi / 2 + .12, pi / 2 - .12, 11), indexing='ij')
 nx, ny, nz = np.cos(ph) * np.sin(th), -np.cos(ph) * np.cos(th), np.sin(ph)
@@ -749,7 +798,7 @@ ff = grid(len(prof), nS, cv=True)
 q = ff[nS * 3]
 if np.cross(vv[q[1]] - vv[q[0]], vv[q[2]] - vv[q[0]]) @ (vv[q[0]] - CC) < 0:
     ff = [x[::-1] for x in ff]
-cw = Wb[np.argmin(((vv[:, None] - V[None]) ** 2).sum(-1), 1)]
+cw = Wb[np.argmin(((vv[:, None] - V[None, :nV]) ** 2).sum(-1), 1)]
 W2 = cw.reshape(len(prof), nS, -1).mean(0)                    # 띠 폭 방향으로 같은 가중치
 for _ in range(6):
     W2 = (np.roll(W2, 1, 0) + 2 * W2 + np.roll(W2, -1, 0)) / 4
@@ -881,7 +930,7 @@ log('오브젝트')
 # ================================================================ 6. 렌더와 내보내기
 opt = lambda k: [a.split('=')[1] for a in ARG if a.startswith(k + '=')]
 VIEWS = {'front': ((0, -1.45, .34), (0, 0, .2), 28), 'low34': ((-.80, -1.08, .16), (0, .03, .2), 28), 'side': ((1.45, .05, .3), (0, .06, .2), 30),
-         'face': ((.16, -.98, .34), (0, -.2, .285), 17), 'eye': ((.10, -.98, .33), (.012, -.26, .285), 8.5), 'eyeR': ((-.35, -.92, .30), (-.03, -.26, .27), 8.5), 'top': ((0, .06, 1.75), (0, 0.06, 0), 26), 'back': ((.55, 1.40, .5), (0, .05, .2), 28)}
+         'face': ((.16, -.98, .34), (0, -.2, .285), 17), 'eye': ((.10, -.98, .33), (.012, -.26, .285), 8.5), 'side90': ((-1.45, -.05, .27), (0, -.02, .23), 24), 'eyeR': ((-.35, -.92, .30), (-.03, -.26, .27), 8.5), 'top': ((0, .06, 1.75), (0, 0.06, 0), 26), 'back': ((.55, 1.40, .5), (0, .05, .2), 28)}
 sm = 16 if DRAFT else 48
 
 if '--shape' in ARG:
@@ -934,7 +983,7 @@ if '--final' in ARG:
     raw = TMP + '/cat_raw.glb'
     export_glb(raw, OBJS, anim=True, vcol='Color')
     bpy.ops.wm.save_as_mainfile(filepath=TMP + '/cat.blend')
-    pack(raw, ASSETS + '/cat.glb', 'cat')
+    pack(raw, (opt('--out') or [ASSETS + '/cat.glb'])[0], 'cat')
     log('내보냄')
 
 if '--measure' in ARG:
@@ -946,3 +995,19 @@ if '--measure' in ARG:
             lo, hi = np.minimum(lo, Q.min(0)), np.maximum(hi, Q.max(0))
             zs.append(round(float(Q[:, 2].min()), 3))
         print(f'{nm:9s} {dur:.2f}s  x {lo[0]:.3f}~{hi[0]:.3f}  y {lo[1]:.3f}~{hi[1]:.3f}  z {lo[2]:.3f}~{hi[2]:.3f}  최저', zs)
+
+if '--gait' in ARG:                                           # 디딘 발바닥이 실제로 미끄러지는지 잰다
+    from cat_anim import WALK, TROT, gait_speed
+    for nm, g in (('walk', WALK), ('trot', TROT)):
+        sp, n = gait_speed(g), 60
+        Q = np.stack([CLIPS[nm][0](rig, i / n).deform() for i in range(n)])
+        out = []
+        for sd in 'LR':
+            for bn in ('paw_', 'foot_'):
+                sel = np.nonzero((Wb[:, BONES.index(bn + sd)] > .97) & (V[:, 2] < .003))[0]
+                z_ = Q[:, sel, 2].mean(1)
+                on = z_ < z_.min() + .0012
+                vy = (np.roll(Q[:, sel, 1].mean(1), -1) - Q[:, sel, 1].mean(1)) * n / g['dur']
+                k = on & np.roll(on, -1)
+                out.append((bn + sd, round(float(vy[k].mean()), 3), round(float(np.abs(vy[k] - sp).max()), 3), int(on.sum())))
+        print(nm, '미끄럼 없는 속도', round(sp, 3), 'm/s', out)

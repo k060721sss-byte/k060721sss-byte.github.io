@@ -4,8 +4,9 @@ import { V } from './house.js';
 export const A = { ctx: null, buf: {}, meta: {}, loops: {}, muted: false, lineEnd: 0 };
 try { A.muted = localStorage.getItem('5bunman.robot-escape.mute') === '1'; } catch (e) {}
 const raw = {};
-export async function preload(onp) {
-  try { A.meta = await fetch('audio/index.json' + V).then(r => r.json()); } catch (e) { return; } if (A.meta.files) A.meta = A.meta.files; const names = Object.keys(A.meta); await Promise.all(names.map(async n => { try { raw[n] = await fetch('audio/' + (A.meta[n].file || n + '.mp3') + V).then(r => r.arrayBuffer()); } catch (e) {} onp && onp(1 / names.length); })); if (A.ctx) decode();
+const FIRST = ['title', 'ui', 'ui_ok', 'tick', 'jingle_start', 'jingle_error', 'mumble_dad', 'mumble_mom', 'door_creak', 'motor', 'suction', 'bump_soft', 'bump_hard', 'boost', 'voice_blip', 'memory_in', 'blocks'];
+export async function preload(first, onp) {
+  if (first) try { A.meta = await fetch('audio/index.json' + V).then(r => r.json()); if (A.meta.files) A.meta = A.meta.files; } catch (e) { return; } const names = Object.keys(A.meta).filter(n => FIRST.includes(n) === first); await Promise.all(names.map(async n => { try { raw[n] = await fetch('audio/' + (A.meta[n].file || n + '.mp3') + V).then(r => r.arrayBuffer()); } catch (e) {} onp && onp(1 / names.length); if (A.ctx) decode(); }));
 }
 function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; A.ctx.decodeAudioData(b, d => { A.buf[n] = d; const w = A.want && A.want[n]; if (w) { delete A.want[n]; w(); } }, () => {}); } }
 export function unlock() {
@@ -19,7 +20,7 @@ export function loop(n, vol, rate = 1, bus = 'sfx') {   // 0이면 잦아들어 
 }
 export function stop(n, f = .5) { const L = A.loops[n]; if (A.want) delete A.want[n]; if (!L) return; delete A.loops[n]; const t = A.ctx.currentTime; L.g.gain.cancelScheduledValues(t); L.g.gain.setTargetAtTime(0, t, f / 3); L.s.onended = null; try { L.s.stop(t + f * 1.5); } catch (e) {} }
 const MUS = ['title', 'house', 'house_tense', 'memory', 'threshold', 'snow', 'morning', 'disaster'];
-export function music(n, vol = 1, f = 1.2) { if (A.cur === n) return; A.cur = n; MUS.forEach(m => m !== n && !(n === 'house' && m === 'house_tense') && stop(m, f)); if (!n) return; if (n === 'house') { const b = A.buf.house, c = A.buf.house_tense; if (b && c) { loop('house', vol, 1, 'mus'); loop('house_tense', .0011, 1, 'mus'); A.loops.house_tense && A.loops.house_tense.g.gain.setTargetAtTime(0, A.ctx.currentTime, .01); return; } } loop(n, vol, 1, 'mus'); }
+export function music(n, vol = 1, f = 1.2) { if (A.cur === n) return; A.cur = n; MUS.forEach(m => m !== n && !(n === 'house' && m === 'house_tense') && stop(m, f)); if (!n) return; if (n === 'house') { const b = A.buf.house, c = A.buf.house_tense; if (!(b && c) && A.ctx && A.want) { const go = () => { if (A.cur === 'house' && A.buf.house && A.buf.house_tense) { A.cur = null; music('house', vol, f); } }; A.want.house = A.want.house_tense = go; return; } if (b && c) { loop('house', vol, 1, 'mus'); loop('house_tense', .0011, 1, 'mus'); A.loops.house_tense && A.loops.house_tense.g.gain.setTargetAtTime(0, A.ctx.currentTime, .01); return; } } loop(n, vol, 1, 'mus'); }
 export function tense(v) { const L = A.loops.house_tense; if (L) L.g.gain.setTargetAtTime(v * L.k, A.ctx.currentTime, 1); }
 export function duck(v, s = .25) { if (A.mus) A.mus.gain.setTargetAtTime(v * .8, A.ctx.currentTime, s); }
 // 안내 음성

@@ -18,13 +18,13 @@ export function big(t, s) { el.big.classList.toggle('on', !!t); if (t) { el.big.
 export function eye(v, look) { const on = v > .01 || look; el.eye.classList.toggle('on', !!on); el.eye.classList.toggle('hot', v > .45); el.eyeB.style.width = clamp(v) * 100 + '%'; }
 export const cls = (c, v) => document.body.classList.toggle(c, !!v);
 export const mode = m => { G.mode = m; document.body.dataset.mode = m; };
-export const fmt = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+export const fmt = s => { s = Math.max(0, s); if (s >= 3600) return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60 % 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 let mk = null; export function mark(p, label) { mk = p ? { p: new T.Vector3(...p), label } : null; el.mark.classList.toggle('on', !!mk); if (mk) el.mark.lastElementChild.textContent = label ? tr(label) : ''; }
 export function askBox(q, y, n) { const a = $('#ask'); a.classList.add('on'); a.firstElementChild.textContent = tr(q); $('#askY').textContent = tr(y); $('#askN').textContent = tr(n); return new Promise(r => { const f = v => { a.classList.remove('on'); G.asking = false; r(v); }; G.asking = f; $('#askY').onclick = () => f(true); $('#askN').onclick = () => f(false); }); }
 let lastB = ''; const v = new T.Vector3();
 export function update(cam) {
   for (let i = subs.length - 1; i >= 0; i--) if (G.t > subs[i].at) { subs[i].p.remove(); subs.splice(i, 1); }
-  const t = fmt(Math.ceil(G.battery)); if (t !== lastB) { lastB = t; el.batT.textContent = t; const k = clamp(G.battery / 300); el.bat.style.transform = `scaleY(${k})`; cls('warn', k < .4 && k >= .2); cls('crit', k < .2); }
+  const t = fmt(Math.ceil(G.battery)), tk = t + (G.batMax || ''); if (tk !== lastB) { lastB = tk; el.batT.textContent = t; const k = clamp(G.battery / (G.batMax || 300)); el.bat.style.transform = `scaleY(${k})`; cls('warn', k < .4 && k >= .2); cls('crit', k < .2 && !G.batMax); }
   el.mems.forEach((m, i) => m.classList.toggle('on', i < G.mem.size));
   if (mk) { v.copy(mk.p).project(cam); let x = (v.x * .5 + .5) * innerWidth, y = (-v.y * .5 + .5) * innerHeight; if (v.z > 1) { x = innerWidth - x; y = innerHeight * .8; } const px = clamp(x, 60, innerWidth - 60), py = clamp(y, 110, innerHeight - (touch ? 210 : 120)); el.mark.style.transform = `translate(${px}px, ${py}px)`; }
 }

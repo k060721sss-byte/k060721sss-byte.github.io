@@ -51,11 +51,11 @@ def rotz(a):
 
 
 # ---------------------------------------------------------------- 치수
-EYE = V3(.0412, -.2640, .2965)       # 왼눈(+X) 중심
-EYE_R = .0225
+EYE_AT = (.0442, .3003)              # 왼눈(+X)이 얼굴에 드러나는 자리(x, z)
+EYE_A, EYE_H, EYE_R = .0150, .0023, .0440   # 드러난 눈의 반지름, 얼굴 면에서 나온 높이, 눈알(큰 공) 반지름
 NOSE = V3(0, -.3085, .2750)
 HEAD_C = V3(0, -.205, .285)
-EAR = dict(base=V3(.0600, -.192, .3440), up=np.array([.40, .02, 1.]), H=.074, W=.0425, T=.0175)
+EAR = dict(base=V3(.0630, -.190, .3420), up=np.array([.50, .03, 1.]), H=.074, W=.0530, T=.0290)
 ARM = [V3(.082, -.082, .160), V3(.082, -.074, .100), V3(.080, -.092, .048), V3(.080, -.122, .024)]   # 어깨 팔꿈치 손목 앞발
 LEG = [V3(.098, .095, .150), V3(.112, .062, .100), V3(.102, .125, .050), V3(.102, .080, .023)]       # 골반 무릎 발목 발
 TAIL = [V3(0, .190, .205), V3(0, .243, .240), V3(0, .294, .277), V3(0, .345, .314), V3(0, .396, .350), V3(0, .440, .383)]
@@ -65,7 +65,7 @@ TAIL_R = [.036, .033, .031, .030, .029, .025]
 def ear_frame(sx):
     up = EAR['up'] * [sx, 1, 1]
     up = up / np.linalg.norm(up)
-    fr = np.array([sx * .42, -1., .10])
+    fr = np.array([sx * .80, -1., .10])
     fr = fr - up * (fr @ up)
     fr /= np.linalg.norm(fr)
     sd = np.cross(up, fr)
@@ -96,7 +96,7 @@ def d_ear(p, sx):
     d = smax(d, -di, .005)
     if sx > 0:                                           # 왼귀 끝 바깥쪽에 옛날 싸움 자국
         c = b + up * (H * .66) + sd * (W * .575)
-        d = smax(d, -(np.sqrt(((p - c.astype(F)) ** 2).sum(-1)) - .0098), .0025)
+        d = smax(d, -(np.sqrt(((p - c.astype(F)) ** 2).sum(-1)) - .0112), .0025)
     return d
 
 
@@ -106,29 +106,6 @@ def d_paw(p, c, r, toe_y, toe_r, k=.0052):
         y = toe_y + (.006 if abs(dx) > .02 else 0)
         d = smin(d, ell(p, (c[0] + dx, y, toe_r * 1.05), (toe_r * .80, toe_r * 1.45, toe_r * 1.04)), k)
     return d
-
-
-SOCK = EYE_R + .0002
-
-
-def rim_curve(sx, n=40, yaw=13.):
-    """눈 테두리 곡선: 얼굴 표면과 눈구멍 구가 만나는 선"""
-    c = (EYE * V3(sx, 1, 1)).astype(float)
-    a = np.radians(yaw) * sx
-    f = np.array([np.sin(a), -np.cos(a), 0])
-    s = np.array([np.cos(a), np.sin(a), 0])
-    u = np.array([0, 0, 1.])
-    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    d = np.cos(th)[:, None] * s + np.sin(th)[:, None] * u
-    lo, hi = np.zeros(n), np.full(n, np.pi * .8)
-    for _ in range(26):
-        m = (lo + hi) / 2
-        p = c + (np.cos(m)[:, None] * f + np.sin(m)[:, None] * d) * SOCK
-        out = sdf(p) > 0
-        lo, hi = np.where(out, m, lo), np.where(out, hi, m)
-    for _ in range(2):
-        lo = (np.roll(lo, 1) + 2 * lo + np.roll(lo, -1)) / 4
-    return c + (np.cos(lo)[:, None] * f + np.sin(lo)[:, None] * d) * SOCK, c
 
 
 def parts(p):
@@ -184,6 +161,51 @@ def sdf(p):
     d = smin(d, o['leg'], .030)
     d = smin(d, o['tail'], .030)
     return smax(d, -p[..., 2], .008)            # 발바닥은 평평하게
+
+
+def eye_frame(sx):
+    """눈의 중심과 축. 열: 옆(+X 쪽), 뒤, 위"""
+    M = EYE_M.copy()
+    if sx < 0:
+        M = np.diag([-1., 1, 1]) @ M @ np.diag([-1., 1, 1])
+    return (EYE * V3(sx, 1, 1)).astype(float), M
+
+
+def rim_curve(sx, n=48):
+    """눈 테두리 곡선: 얼굴 표면과 눈알이 만나는 선"""
+    c, M = eye_frame(sx)
+    s, f, u = M[:, 0], -M[:, 1], M[:, 2]
+    r0 = EYE_R + .0002
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    d = np.cos(th)[:, None] * s + np.sin(th)[:, None] * u
+    lo, hi = np.zeros(n), np.full(n, 1.2)
+    for _ in range(26):
+        m = (lo + hi) / 2
+        p = c + (np.cos(m)[:, None] * f + np.sin(m)[:, None] * d) * r0
+        out = sdf(p) > 0
+        lo, hi = np.where(out, m, lo), np.where(out, hi, m)
+    for _ in range(3):
+        lo = (np.roll(lo, 1) + 2 * lo + np.roll(lo, -1)) / 4
+    return c + (np.cos(lo)[:, None] * f + np.sin(lo)[:, None] * d) * r0, c
+
+
+def _place_eye():
+    """얼굴 면 위 한 점에서 안쪽으로 큰 공을 묻어 얕은 눈을 만든다"""
+    x, z = EYE_AT
+    y = np.linspace(-.34, -.18, 3000)
+    q = np.column_stack([np.full_like(y, x), y, np.full_like(y, z)])
+    i = int(np.argmax(sdf(q) < 0))
+    P = q[i]
+    a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    ring = P + np.column_stack([np.cos(a) * EYE_A, a * 0, np.sin(a) * EYE_A])
+    n = normals(np.concatenate([project(ring, 6), P[None].astype(F)])).astype(float).mean(0)
+    n /= np.linalg.norm(n)
+    s = np.cross([0, 0, 1.], -n)
+    s = s if s[0] > 0 else -s
+    s /= np.linalg.norm(s)
+    u = np.cross(s, -n)
+    u = u if u[2] > 0 else -u
+    return (P - n * (EYE_R - EYE_H)).astype(F), np.column_stack([s, -n, u]), P
 
 
 def grad(p, e=6e-4):
@@ -272,3 +294,6 @@ def surface_nets(h=.0036, lo=(-.215, -.345, -.012), hi=(.215, .485, .455)):
         q[fl] = q[fl][:, ::-1]
         F_.append(q)
     return v, np.concatenate(F_)
+
+
+EYE, EYE_M, EYE_P = _place_eye()          # 눈알 중심, 축, 얼굴 면 위의 자리

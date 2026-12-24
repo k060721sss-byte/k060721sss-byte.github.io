@@ -79,7 +79,7 @@ export function patchDyn(m, o = {}) {
       #endif
       #endif`);
     if (o.frag) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag);
-    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .85;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
+    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero && o.key !== 'fur' ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .32;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'dyn' + (o.key || '') + (o.hero ? 'h' : '');
   return m;
