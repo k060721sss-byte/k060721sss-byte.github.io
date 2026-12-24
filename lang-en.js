@@ -9,7 +9,7 @@ Object.assign(EN, {
   "쓸데없는 것 또 만드는 중…": "Making more useless things…",
   "(아마도)": "(maybe)",
   // 읽을거리 (글 본문은 한국어만 있다)
-  "만들면서 있었던 이야기": "Stories from making these, in Korean",
+  "만들면서 있었던 이야기": "Dev stories, in Korean",
   "글 전체 보기 →": "All notes →",
   "5분만 이야기": "About 5분만",
   "퇴근하고 릴스만 보다가 게임 사이트를 만들었습니다": "I kept scrolling Reels after work, so I made a game site",
