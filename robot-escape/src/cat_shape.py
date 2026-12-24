@@ -125,14 +125,39 @@ def open_sockets(V, T):
         e = np.sort(np.concatenate([T[near][:, [0, 1]], T[near][:, [1, 2]], T[near][:, [2, 0]]]), 1)
         u, n = np.unique(e, axis=0, return_counts=True)
         b = np.unique(u[n == 1])
-        b = b[np.linalg.norm(V[b] - c, axis=1) < SOCK + .0045]
-        q = V[b].copy()
-        for _ in range(25):
-            q -= sdf(q)[:, None] * grad(q) * .8
-            e = q - c
-            l = np.linalg.norm(e, axis=1, keepdims=True)
-            q = c + e * (1 + (SOCK / l - 1) * .8)
-        V[b] = q
+        b = b[np.linalg.norm(V[b] - c, axis=1) < SOCK + .011]
+        def rim(q, n=6):
+            for _ in range(n):
+                q = q - sdf(q)[:, None] * grad(q) * .9
+                e = q - c
+                l = np.linalg.norm(e, axis=1, keepdims=True)
+                q = c + e * (1 + (SOCK / l - 1) * .9)
+            return q
+        V[b] = rim(V[b], 20)
+        # 테두리 점은 테두리를 따라, 둘레 점은 표면을 따라 고르게 편다(접힌 삼각형 없애기)
+        loop = u[n == 1]
+        loop = loop[np.isin(loop, b).all(1)]
+        ea = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0)
+        dc = np.linalg.norm(V - c, axis=1)
+        ea = ea[(dc[ea] < SOCK + .022).all(1)]
+        mv = np.setdiff1d(np.unique(ea), b)
+        mv = mv[dc[mv] < SOCK + .017]
+
+        def avg(ed):
+            A, k = np.zeros_like(V), np.zeros(len(V))
+            np.add.at(A, ed[:, 0], V[ed[:, 1]])
+            np.add.at(A, ed[:, 1], V[ed[:, 0]])
+            np.add.at(k, ed.ravel(), 1)
+            return A / np.maximum(k, 1)[:, None], k
+        for it in range(40):
+            A, k = avg(loop)
+            g = b[k[b] == 2]
+            V[g] = rim(V[g] + (A[g] - V[g]) * .5, 4)
+            A, k = avg(ea)
+            t = V[mv] + (A[mv] - V[mv]) * .6
+            for _ in range(2):
+                t -= sdf(t)[:, None] * grad(t) * .9
+            V[mv] = t
     CARVE[0] = True
     used = np.unique(T)
     m = np.full(len(V), -1)

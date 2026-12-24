@@ -81,10 +81,10 @@ def build(anim=True):
         for b, w in AW.items(): W[b + '_L'] = w * ta * (sd > 0); W[b + '_R'] = w * ta * (sd <= 0)
         return W
     def uv_robe(P, N):
-        c = P.mean(1); q = c * 1; q[:, 0] = np.abs(q[:, 0]); isa = ARM(q) < RB(q)
+        c = P.mean(1); q = c * 1; q[:, 0] = np.abs(q[:, 0]); isa = ARM(q) < RB(q); top = (isa & (ARM.coord(q)[1] < .06)) | (~isa & (c[:, 2] > 1.17))
         fb = lambda p: (RB.ang(p) / (2*PI) * 7, p[:, 2] / .17)
         def fa(p): q = p * 1; q[:, 0] = np.abs(q[:, 0]); d, s, a, rr = ARM.coord(q); return a / (2*PI) * 3, s / .155
-        return np.where(isa[:, None, None], uv_wrap(fa, 3)(P.copy(), N), uv_wrap(fb, 7)(P.copy(), N))
+        return np.where(top[:, None, None], uv_box(.155)(P, N), np.where(isa[:, None, None], uv_wrap(fa, 3)(P.copy(), N), uv_wrap(fb, 7)(P.copy(), N)))
     fl = lambda p: .0085 * sstep(.56, .42, p[:, 2]) * sstep(-.012, .0, RB(p)) * (np.abs(p[:, 0]) < .3)
     ch.add('robe', 'robe', robe, .0085, 4000, w_robe, lambda p, n: CREAM * mix(.94, 1.02, sstep(.3, 1.2, p[:, 2]))[:, None], uv=uv_robe, box=((-.6, -.35, .2), (.6, .35, 1.36)), aotint=hexc('#a8714d'), ne=.003, dens=lambda p: np.where((p[:, 2] < .5) | (p[:, 2] > 1.13) & (np.abs(p[:, 0]) < .24), .7, 1), factor=1.5, shells=dict(n=2, len=fl, mat='fur', droop=.8, root=.86, tip=1.06))
     # 깃 (숄칼라), 소매 접단

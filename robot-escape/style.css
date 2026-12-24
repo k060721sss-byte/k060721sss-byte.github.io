@@ -69,7 +69,8 @@ h1 { margin: 0; font: 400 clamp(56px, 9.2vw, 138px)/.98 "Bagel Fat One", Jua, sa
 
 @media (max-aspect-ratio: 4/5) {
   .tt { left: 0; right: 0; top: max(13vh, 92px); transform: none; text-align: center; max-width: none; padding: 0 20px; } h1 { font-size: clamp(58px, 18.5vw, 118px); } .copy { margin: 14px 0 0; } #start { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(104px, calc(env(safe-area-inset-bottom) + 92px)); min-width: 250px; } #start:active { transform: translateX(-50%) scale(.96); } .keys { position: fixed; left: 0; right: 0; bottom: max(66px, calc(env(safe-area-inset-bottom) + 58px)); margin: 0; font-size: 15px; } #ends { left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
-  .cwrap { flex-direction: column; padding: 22px 20px 40px; gap: 22px; justify-content: flex-start; } #photo canvas { height: auto; width: min(76vw, 400px); } .cinfo { text-align: center; } #cS { justify-content: center; text-align: left; } .row, .cinfo .el { justify-content: center; }
+  .cwrap { flex-direction: column; padding: 66px 20px 40px; gap: 22px; justify-content: flex-start; } #photo canvas { height: auto; width: min(76vw, 400px); } .cinfo { text-align: center; } #cS { justify-content: center; text-align: left; } .row, .cinfo .el { justify-content: center; }
+  body:not(.hud) #sub { bottom: 13vh; } .cwrap { padding-top: max(66px, calc(env(safe-area-inset-top) + 58px)); }
   #goal { top: calc(max(14px, env(safe-area-inset-top)) + 84px); width: 88vw; } #eye { top: 25%; } #bat b { font-size: 30px; }
 }
 @media (max-height: 480px) { h1 { font-size: clamp(44px, 15vh, 74px); } .copy { margin: 10px 0 12px; font-size: 18px; } .btn.main { min-height: 52px; font-size: 21px; } .keys { margin-top: 10px; } .touch.hud #sub { bottom: 22px; width: 52vw; } #photo canvas { height: 84vh; } #btns #bBoost { width: 84px; height: 84px; } #sub p { font-size: 18px; } }

@@ -186,6 +186,8 @@ def smoothstep(a, b, x):
 # ---------------------------------------------------------------- 미리보기
 def studio(target=(0, 0, .05), size=.4, ground=True, ground_z=0., world=(.010, .016, .040)):
     s = bpy.context.scene
+    for o in [o for o in s.objects if o.get('studio') and o.name != '_cam']:
+        bpy.data.objects.remove(o)
     s.render.engine = 'CYCLES'
     s.cycles.device = 'CPU'
     s.render.threads_mode = 'FIXED'

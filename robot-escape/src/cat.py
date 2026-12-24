@@ -13,6 +13,7 @@ T0 = time.time()
 log = lambda *a: print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
 rad, pi = math.radians, math.pi
 scene = reset()
+scene.render.fps = FPS
 TRIS = 26800
 EYE_YAW = 13.
 
@@ -73,6 +74,9 @@ def build_mesh():
     cs.CARVE[0] = False
     N = cs.normals(V)
     cs.CARVE[0] = True
+    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    bad = (fn * N[T].mean(1)).sum(1) < 0
+    log('눈 다듬은 뒤 뒤집힘', bad.sum(), V[T[bad]].mean(1).round(3)[:6].tolist())
     # 뒤집힌 삼각형 정리: 법선과 반대인 삼각형 수
     fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     bad = (fn * N[T].mean(1)).sum(1) < 0
@@ -80,7 +84,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v14').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v18').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -304,7 +308,7 @@ def paint(P, Nn):
     cream = np.maximum(cream, tor * (1 - ss(.075, .135, z_ + n1 * .05)))
     cream = np.maximum(cream, tor * (1 - ss(-.145, -.085, y + n1 * .05)) * (1 - ss(.20, .27, z_)))
     ed = np.minimum(np.linalg.norm(P - cs.EYE, axis=1), np.linalg.norm(P - cs.EYE * [-1, 1, 1], axis=1))
-    cream = np.maximum(cream, head * (1 - ss(.0255, .0330, ed + n2 * .006)) * .85)
+    cream = np.maximum(cream, head * (1 - ss(.0255, .0330, ed + n2 * .006)) * .85 * (1 - .9 * ss(.292, .306, z_)))
     cream = np.maximum(cream, hd * (1 - ss(.218, .250, z_ + n1 * .03)) * .9)
     cream = np.maximum(cream, (arm + leg) * (1 - ss(.060, .085, z_ + n2 * .02)))
     cream = np.maximum(cream, tail * ss(.80, .88, tt + n2 * .05))
@@ -518,7 +522,7 @@ log('가중치')
 
 # ================================================================ 4. 얼굴 부품
 PAL = ['lid', 'liner', 'nose', 'mouth', 'whisker', 'collar', 'collar2', 'nostril']
-PALC = {'lid': '#e29c5a', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
+PALC = {'lid': '#e6a363', 'liner': '#3a2018', 'nose': '#e98a86', 'mouth': '#6b382c', 'whisker': '#fffaf0', 'collar': '#c62f2f', 'collar2': '#8f1f24', 'nostril': '#7c2f35'}
 # 눈꺼풀 색은 눈 위 털색에 맞춘다
 def pal_uv(name, n):
     i = PAL.index(name)
@@ -620,7 +624,7 @@ for s, sx in (('L', 1), ('R', -1)):
         vv, uu = [], []
         for ph, r_, sw in prof:
             ph = rad(ph)
-            r2 = ER + (r_ - ER) * (.62 + .38 * np.cos(la) ** .6)
+            r2 = ER + (r_ - ER) * (.10 + .90 * np.cos(la) ** .75)
             p_ = np.column_stack([r2 * np.sin(la), -r2 * np.cos(la) * math.cos(ph), r2 * np.cos(la) * math.sin(ph)])
             vv.append(p_ @ Rl.T + c)
             uu.append(pal_uv(sw, len(la)))
@@ -646,7 +650,7 @@ for sx in (-1, 1):                                           # 콧구멍
     tube(det, p + NC, np.array([.0004, .0010, .0012, .0011, .0008, .0003]), 'head', 'nostril')
 # 입: 인중 + 양쪽
 zz = np.linspace(cs.NOSE[2] - .0062, .2495, 7)
-tube(det, np.column_stack([zz * 0, front_y(zz * 0, zz) - .0017, zz]), .00105, 'head', 'mouth')
+tube(det, np.column_stack([zz * 0, np.polyval(np.polyfit(zz, front_y(zz * 0, zz), 2), zz) - .0012, zz]), .00085, 'head', 'mouth')
 for s, sx in (('L', 1), ('R', -1)):
     a = np.linspace(0, 1, 13)
     x_ = a * .0310
@@ -658,7 +662,7 @@ rng = np.random.default_rng(4)
 for sx in (-1, 1):
     for k, (z0, el, ln) in enumerate(((.2610, 12, .098), (.2545, 1, .106), (.2480, -11, .092))):
         x0 = .0310 + .0012 * k
-        b0 = np.array([x0, float(front_y(x0, z0)) + .001, z0])
+        b0 = np.array([x0 - .002, float(front_y(x0 - .002, z0)) + .0045, z0])
         d_ = np.array([math.cos(rad(el)) * .93, -.12 + .10 * k * .3, math.sin(rad(el))])
         a = np.linspace(0, 1, 8)
         p = b0 + d_ * (a * ln)[:, None] + np.array([0, .034, -.022]) * (a ** 2)[:, None]
@@ -735,7 +739,7 @@ det.add(np.column_stack([np.array([-.0016, .0016, .0016, -.0016]) * 1., [-1.02 *
 log('부품', det.n, eyes.n, bell.n)
 
 # ================================================================ 5. 재질과 오브젝트
-fur_m = material('cat_fur', (1, 1, 1, 1), .78, spec=.35)
+fur_m = material('cat_fur', (1, 1, 1, 1), .78)
 use_base_tex(fur_m, image_from(img, 'cat_color'))
 
 
@@ -764,7 +768,7 @@ def eye_tex(n=256):
     return c
 
 
-eye_m = material('cat_eye', (1, 1, 1, 1), .06, spec=.6)
+eye_m = material('cat_eye', (1, 1, 1, 1), .06)
 use_base_tex(eye_m, image_from(eye_tex(), 'cat_eye_tex'))
 pal = np.zeros((32, 64, 3))
 for i, k in enumerate(PAL):
@@ -837,7 +841,7 @@ log('오브젝트')
 # ================================================================ 6. 렌더와 내보내기
 opt = lambda k: [a.split('=')[1] for a in ARG if a.startswith(k + '=')]
 VIEWS = {'front': ((0, -1.45, .34), (0, 0, .2), 28), 'low34': ((-.80, -1.08, .16), (0, .03, .2), 28), 'side': ((1.45, .05, .3), (0, .06, .2), 30),
-         'face': ((.16, -.98, .34), (0, -.2, .285), 17), 'top': ((0, .06, 1.75), (0, 0.06, 0), 26), 'back': ((.55, 1.40, .5), (0, .05, .2), 28)}
+         'face': ((.16, -.98, .34), (0, -.2, .285), 17), 'eye': ((.10, -.98, .33), (.012, -.26, .285), 8.5), 'eyeR': ((-.35, -.92, .30), (-.03, -.26, .27), 8.5), 'top': ((0, .06, 1.75), (0, 0.06, 0), 26), 'back': ((.55, 1.40, .5), (0, .05, .2), 28)}
 sm = 16 if DRAFT else 48
 
 if '--shape' in ARG:

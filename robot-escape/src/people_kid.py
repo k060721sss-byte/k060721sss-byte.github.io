@@ -101,7 +101,7 @@ def build(anim=True):
         for b, w in AW.items(): W[b + '_L'] = w * ta * (sd > 0); W[b + '_R'] = w * ta * (sd <= 0)
         return W
     def uv_coat(P, N):
-        c = P.mean(1); q = c * 1; q[:, 0] = np.abs(q[:, 0]); isa = (ARM(q) < B(q)); d0, dq = bodyq(q); pl, pk = trim(q, d0); ist = (np.minimum(pl, pk) < dq + .0015) & ~isa | (c[:, 1] > .09) & (c[:, 2] > .685) & ~isa
+        c = P.mean(1); q = c * 1; q[:, 0] = np.abs(q[:, 0]); isa = (ARM(q) < B(q)); top = isa & (ARM.coord(q)[1] < .042); isa &= ~top; d0, dq = bodyq(q); pl, pk = trim(q, d0); ist = (np.minimum(pl, pk) < dq + .0015) & ~isa | (c[:, 1] > .09) & (c[:, 2] > .685) & ~isa | top
         def fb(p): return B.ang(p) / (2*PI) * 5, (p[:, 2] - Z0) / RB
         def fa(p): q = p * 1; q[:, 0] = np.abs(q[:, 0]); d, s, a, rr = ARM.coord(q); return a / (2*PI) * 2, s / RA
         o = np.where(isa[:, None, None], uv_wrap(fa, 2)(P.copy(), N), uv_wrap(fb, 5)(P.copy(), N)); return np.where(ist[:, None, None], np.stack([P[:, :, 0] / .3, .5 + (P[:, :, 2] - c[:, None, 2]) * 3 + c[:, None, 2] * 0], -1), o)
