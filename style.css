@@ -221,6 +221,18 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .soon-ico { display: inline-block; }
 .soon.peek .soon-ico { animation: dizzy .5s ease-in-out 2; }
 
+/* ── 읽을거리 ── */
+.reads { padding-top: 64px; }
+.reads-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.reads-list a { display: block; padding-top: 14px; border-top: 2.5px solid var(--ink); }
+.reads-list small, .reads-list b, .reads-list span { display: block; word-break: keep-all; overflow-wrap: anywhere; }
+.reads-list small { font-size: 13px; color: var(--muted); }
+.reads-list b { margin-top: 2px; font-weight: 700; font-size: 17px; line-height: 1.45; transition: color .15s; }
+.reads-list span { margin-top: 6px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.reads-list a:hover b { color: var(--accent); }
+.reads-all { margin: 20px 0 0; font-weight: 700; font-size: 15px; }
+.reads-all a:hover { color: var(--accent); }
+
 /* ── 연락하기 ── */
 .contact { padding-top: 64px; scroll-margin-top: 16px; }
 .mailbox {
@@ -306,6 +318,8 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
   .logo-wrap { padding-top: 56px; }
   .sec-title { font-size: 26px; }
   .contact { padding-top: 48px; }
+  .reads { padding-top: 48px; }
+  .reads-list { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .mailbox { padding: 20px 18px; box-shadow: 4px 4px 0 var(--ink); border-width: 2px; }
   .mail-lead { font-size: 19px; }
   .mail-sub { font-size: 16px; }
