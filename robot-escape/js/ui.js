@@ -1,0 +1,38 @@
+// 화면 위 글자들
+import * as T from '../vendor/lib.js';
+import { G, $, clamp, wait, save } from './core.js';
+import { say, sfx } from './audio.js';
+const el = { sub: $('#sub'), goal: $('#goal'), gT: $('#goalT'), gS: $('#goalS'), rec: $('#rec'), big: $('#big'), eye: $('#eye'), eyeB: $('#eyeB'), mark: $('#mark'), bat: $('#batBar'), batT: $('#batT'), mems: [...document.querySelectorAll('#mems i')] };
+export const touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', touch);
+const subs = [];
+// kind: say(사람 말) bot(안내 음성) in(속마음) loud
+export function line(kind, text, o = {}) {
+  const p = document.createElement('p'); p.className = kind; const s = tr(text); if (o.who) { const b = document.createElement('b'); b.textContent = tr(o.who); p.append(b); }
+  if (o.em) { const [a, ...r] = s.split(tr(o.em)); p.append(a); const e = document.createElement('em'); e.textContent = tr(o.em); p.append(e, r.join(tr(o.em))); } else p.append(s);
+  if (o.solo !== false) while (el.sub.children.length > (o.stack || 0)) { el.sub.firstChild.remove(); subs.shift(); } el.sub.append(p); if (el.sub.children.length > 2) { el.sub.firstChild.remove(); subs.shift(); } const d = o.d || clamp(1.1 + s.length * .075, 1.7, 4); subs.push({ p, at: G.t + d }); if (kind === 'bot' && !o.mute) say(s); if (o.snd) sfx(o.snd, .8); return d;
+}
+export const clearLines = () => { el.sub.textContent = ''; subs.length = 0; };
+let gKey = ''; export function goal(t, s = '') { const k = t + s + LANG; if (k === gKey) return; gKey = k; el.gT.textContent = t ? tr(t) : ''; el.gS.textContent = s ? tr(s) : ''; el.goal.classList.remove('pop'); void el.goal.offsetWidth; t && el.goal.classList.add('pop'); }
+export function rec(t) { el.rec.classList.toggle('on', !!t); if (t) el.rec.textContent = tr(t); }
+export function big(t, s) { el.big.classList.toggle('on', !!t); if (t) { el.big.textContent = tr(t); if (s) { const m = document.createElement('small'); m.textContent = tr(s); el.big.append(m); } } }
+export function eye(v, look) { const on = v > .01 || look; el.eye.classList.toggle('on', !!on); el.eye.classList.toggle('hot', v > .45); el.eyeB.style.width = clamp(v) * 100 + '%'; }
+export const cls = (c, v) => document.body.classList.toggle(c, !!v);
+export const mode = m => { G.mode = m; document.body.dataset.mode = m; };
+export const fmt = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+let mk = null; export function mark(p, label) { mk = p ? { p: new T.Vector3(...p), label } : null; el.mark.classList.toggle('on', !!mk); if (mk) el.mark.lastElementChild.textContent = label ? tr(label) : ''; }
+export function askBox(q, y, n) { const a = $('#ask'); a.classList.add('on'); a.firstElementChild.textContent = tr(q); $('#askY').textContent = tr(y); $('#askN').textContent = tr(n); return new Promise(r => { const f = v => { a.classList.remove('on'); G.asking = false; r(v); }; G.asking = f; $('#askY').onclick = () => f(true); $('#askN').onclick = () => f(false); }); }
+let lastB = ''; const v = new T.Vector3();
+export function update(cam) {
+  for (let i = subs.length - 1; i >= 0; i--) if (G.t > subs[i].at) { subs[i].p.remove(); subs.splice(i, 1); }
+  const t = fmt(Math.ceil(G.battery)); if (t !== lastB) { lastB = t; el.batT.textContent = t; const k = clamp(G.battery / 300); el.bat.style.transform = `scaleY(${k})`; cls('warn', k < .4 && k >= .2); cls('crit', k < .2); }
+  el.mems.forEach((m, i) => m.classList.toggle('on', i < G.mem.size));
+  if (mk) { v.copy(mk.p).project(cam); let x = (v.x * .5 + .5) * innerWidth, y = (-v.y * .5 + .5) * innerHeight; if (v.z > 1) { x = innerWidth - x; y = innerHeight * .8; } const px = clamp(x, 60, innerWidth - 60), py = clamp(y, 110, innerHeight - (touch ? 210 : 120)); el.mark.style.transform = `translate(${px}px, ${py}px)`; }
+}
+export const ENDS = [
+  null, ['세상에서 제일 큰 먼지', '눈밭까지 나갔다.', '눈밭으로 나간다'], ['공범', '사장님과 함께 나갔다.', '사장님을 태운 채 나간다'], ['집으로 가는 지도', '기억 다섯 개를 전부 가지고 나갔다.', '기억 다섯 개를 모아 나간다'],
+  ['5분이 지났다', '집 안에서 멈췄다.', '배터리가 다 된다'], ['참사', '고양이가 남긴 것을 온 집에 발랐다.', '밟으면 안 되는 것을 밟는다'], ['퇴근', '스스로 충전대로 돌아왔다.', '충전대로 돌아간다'],
+];
+export function endList(box, cur) {
+  box.textContent = ''; const d = document.createElement('div'); d.className = 'el'; const s = document.createElement('span'); s.textContent = `${tr('결말')} ${save.ends.length}/6`; d.append(s); for (let i = 1; i <= 6; i++) { const e = document.createElement('i'), on = save.ends.includes(i); e.textContent = on ? i : '?'; e.classList.toggle('on', on); e.title = on ? tr(ENDS[i][0]) : '?'; d.append(e); } box.append(d);
+  if (cur) { const nx = [1, 2, 3, 6, 5, 4].find(i => !save.ends.includes(i)); if (nx) { const p = document.createElement('p'); p.style.cssText = 'margin:10px 0 0;font-size:16px;color:#a9b6d6'; p.textContent = `${tr('다음엔')}: ${tr(ENDS[nx][2])}`; box.append(p); } }
+}

@@ -1,0 +1,10 @@
+{
+ "title": {"file": "title.mp3", "dur": 24.45, "loop": true, "loopStart": 0.2, "loopEnd": 24.2, "gain": 0.8},
+ "house": {"file": "house.mp3", "dur": 52.62, "loop": true, "loopStart": 0.2, "loopEnd": 52.37, "gain": 0.75},
+ "house_tense": {"file": "house_tense.mp3", "dur": 52.62, "loop": true, "loopStart": 0.2, "loopEnd": 52.37, "gain": 0.75},
+ "memory": {"file": "memory.mp3", "dur": 14.3, "loop": false, "loopStart": 0, "loopEnd": 14.3, "gain": 0.9},
+ "threshold": {"file": "threshold.mp3", "dur": 7.2, "loop": false, "loopStart": 0, "loopEnd": 7.2, "gain": 0.95},
+ "snow": {"file": "snow.mp3", "dur": 75.25, "loop": true, "loopStart": 15.0, "loopEnd": 75.0, "gain": 0.9},
+ "morning": {"file": "morning.mp3", "dur": 46.0, "loop": false, "loopStart": 0, "loopEnd": 46.0, "gain": 0.95},
+ "disaster": {"file": "disaster.mp3", "dur": 10.6, "loop": false, "loopStart": 0, "loopEnd": 10.6, "gain": 0.85}
+}

@@ -1,0 +1,99 @@
+// 먼지: 모델, 눈, 전조등, 주행, 카메라
+import * as T from '../vendor/lib.js';
+import { G, clamp, lerp, damp, wrap, smooth, rnd } from './core.js';
+import { U, patchDyn, blob } from './shade.js';
+import { gltf, url } from './house.js';
+const PI = Math.PI, R = .176;
+
+export class Robot {
+  async load() {
+    const g = await gltf.loadAsync(url('robot.glb')); this.root = new T.Group(); this.body = g.scene; this.root.add(g.scene); this.n = {};
+    g.scene.traverse(o => { this.n[o.name] = o; if (o.isMesh) { const m = o.material; if (m.name === 'screen') { this.eyeInit(o); } else if (m.name === 'led') { this.led = m; m.emissive = new T.Color(.25, .9, 1); m.emissiveIntensity = 2; patchDyn(m); } else { if (m.name === 'crayon') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!m.userData.p) { m.userData.p = 1; patchDyn(m); } } o.castShadow = false; } });
+    this.shadow = blob(.47, .47, .85); this.root.add(this.shadow); this.shadow.position.y = .0025;
+    const sp = this.lamp = new T.SpotLight(0xcfe8ff, 3.4, 5.5, .62, .75, 1.5); sp.position.set(0, .066, .17); sp.target.position.set(0, .02, 1.6); this.root.add(sp, sp.target); sp.shadow.bias = -.002; sp.shadow.normalBias = .004; sp.shadow.radius = 3; sp.shadow.camera.near = .03; this.lampK = 1;
+    this.x = .34; this.z = -1.75; this.y = 0; this.h = PI / 2; this.sp = 0; this.vy = 0; this.tilt = 0; this.roll = 0; this.boostT = 0; this.cool = 0; this.look = { x: 0, y: 0 }; this.mood = 'sleep'; this.blinkAt = 2; this.wob = 0; this.kx = 0; this.kz = 0; this.fall = false; this.last = { x: this.x, z: this.z }; this.spin = 0; this.carry = 0; this.poop = 0; this.act = 0;
+  }
+  setTier(t) { this.lamp.castShadow = !!t.shadow; if (t.shadow) { this.lamp.shadow.mapSize.set(t.shadow, t.shadow); this.lamp.shadow.map && (this.lamp.shadow.map.dispose(), this.lamp.shadow.map = null); } }
+  eyeInit(o) {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 104; this.ex = c.getContext('2d'); this.et = new T.CanvasTexture(c); this.et.flipY = false; this.et.colorSpace = T.SRGBColorSpace; this.et.anisotropy = 4;
+    o.material = new T.MeshStandardMaterial({ color: 0x050608, roughness: .16, emissive: 0xffffff, emissiveMap: this.et, emissiveIntensity: 2.1 }); patchDyn(o.material); this.eyeKey = '';
+  }
+  // 표정: 픽셀 눈
+  eyes() {
+    const t = G.t; let bl = 1; if (t > this.blinkAt) { const k = (t - this.blinkAt) / .16; bl = Math.abs(k * 2 - 1); if (k > 1) { this.blinkAt = t + rnd(1.6, 5); bl = 1; } }
+    const m = this.mood, lx = Math.round(clamp(this.look.x, -1, 1) * 9) * 3, ly = Math.round(clamp(this.look.y, -1, 1) * 4) * 3, sh = m === 'scared' ? Math.round(Math.sin(t * 50) * 1.5) * 2 : 0, key = [m, lx, ly, sh, Math.round(bl * 6), m === 'warn' || m === 'dizzy' ? Math.floor(t * 6) : 0, this.txt || ''].join(); if (key === this.eyeKey) return; this.eyeKey = key;
+    const x = this.ex, W = 384, H = 104; x.fillStyle = '#04060a'; x.fillRect(0, 0, W, H); const col = { warn: '#ff5a3c', sad: '#6fb7ff', love: '#ffb36b', determined: '#ffc861' }[m] || '#8ff0ff'; x.fillStyle = x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 15;
+    if (this.txt) { x.font = '62px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(this.txt, W / 2, H / 2 + 4); this.et.needsUpdate = true; return; }
+    for (const s of [-1, 1]) {
+      const cx = W / 2 + s * 78 + lx + sh, cy = H / 2 + ly; x.beginPath();
+      if (m === 'sleep') { x.moveTo(cx - 26, cy + 6); x.quadraticCurveTo(cx, cy + 20, cx + 26, cy + 6); x.stroke(); }
+      else if (m === 'happy' || m === 'love') { x.moveTo(cx - 25, cy + 14); x.quadraticCurveTo(cx, cy - 30, cx + 25, cy + 14); x.stroke(); }
+      else if (m === 'dizzy') { x.moveTo(cx - 19, cy - 19); x.lineTo(cx + 19, cy + 19); x.moveTo(cx + 19, cy - 19); x.lineTo(cx - 19, cy + 19); x.stroke(); }
+      else if (m === 'warn') { if (Math.floor(t * 6) % 2) { x.roundRect(cx - 8, cy - 34, 16, 42, 7); x.fill(); x.beginPath(); x.arc(cx, cy + 26, 9, 0, 7); x.fill(); } }
+      else { const w = m === 'scared' ? 40 : 34, h = (m === 'scared' ? 66 : m === 'sad' ? 40 : 52) * Math.max(.1, bl); x.roundRect(cx - w / 2, cy - h / 2, w, h, Math.min(13, h / 2)); x.fill();
+        if (m === 'determined' || m === 'sad') { x.fillStyle = '#04060a'; x.beginPath(); const q = m === 'sad' ? -s : s; x.moveTo(cx - 40, cy - 44); x.lineTo(cx + 40, cy - 44); x.lineTo(cx + 40, cy - 12 - q * 13); x.lineTo(cx - 40, cy - 12 + q * 13); x.fill(); x.fillStyle = col; } else { x.fillStyle = 'rgba(255,255,255,.9)'; if (h > 20) { x.beginPath(); x.arc(cx + 7, cy - h * .22, 5.5, 0, 7); x.fill(); } x.fillStyle = col; } }
+    }
+    this.et.needsUpdate = true;
+  }
+  place(x, z, h, y = 0) { this.x = x; this.z = z; if (h !== undefined) this.h = h; this.y = y; this.vy = 0; this.sp = 0; this.kx = this.kz = 0; this.last.x = x; this.last.z = z; }
+  kick(x, z) { this.kx += x; this.kz += z; }
+  // 원 하나를 가구·벽·의자다리에서 밀어낸다. 가장 센 충돌을 돌려준다
+  collide(W) {
+    let hit = null; const top = this.y + .1, bot = this.y + .024;
+    for (let it = 0; it < 3; it++) {
+      for (const s of W.solids || []) { if (s.off || s.y0 > top || s.y1 < bot) continue; const cx = clamp(this.x, s.x0, s.x1), cz = clamp(this.z, s.z0, s.z1); let dx = this.x - cx, dz = this.z - cz, d = Math.hypot(dx, dz); if (d >= R) continue;
+        if (d < 1e-5) { const a = [this.x - s.x0, s.x1 - this.x, this.z - s.z0, s.z1 - this.z], i = a.indexOf(Math.min(...a)); dx = [-1, 1, 0, 0][i]; dz = [0, 0, -1, 1][i]; this.x += dx * (a[i] + R); this.z += dz * (a[i] + R); d = 1; } else { dx /= d; dz /= d; this.x += dx * (R - d); this.z += dz * (R - d); }
+        hit = { nx: dx, nz: dz, tag: s.tag, s }; }
+      for (const c of W.circles || []) { if (c.off || c.y0 > top || c.y1 < bot) continue; let dx = this.x - c.x, dz = this.z - c.z; const d = Math.hypot(dx, dz) || 1e-5, q = R + c.r; if (d >= q) continue; dx /= d; dz /= d; this.x += dx * (q - d); this.z += dz * (q - d); hit = { nx: dx, nz: dz, tag: c.tag, c }; }
+      if (W.kd) { const k = W.kd, a = k.a, hx = 3.84, hz = -3.24, ex = Math.sin(a), ez = Math.cos(a), L = .79; const px = this.x - hx, pz = this.z - hz, t = clamp(px * ex + pz * ez, 0, L); let dx = px - ex * t, dz = pz - ez * t; const d = Math.hypot(dx, dz), q = R + .02; if (d < q && d > 1e-5) { dx /= d; dz /= d; const side = dx * ez - dz * ex; this.x += dx * (q - d); this.z += dz * (q - d); hit = { nx: dx, nz: dz, tag: 'kidDoor', side, t }; } }
+    }
+    return hit;
+  }
+  update(dt, W, cam) {
+    const I = G.input; let mag = 0, want = this.h; this.cool -= dt; const riding = this.carry; const boosted = this.boostT > 0;
+    if (this.auto) { const dx = this.auto.x - this.x, dz = this.auto.z - this.z, d = Math.hypot(dx, dz); if (d > .03) { want = Math.atan2(dx, dz); mag = Math.min(this.auto.v || .5, d * 3 + .12) / .82; } else { const r = this.auto.r; this.auto = null; r && r(); } }
+    else if (G.control && this.act <= 0) { mag = Math.min(1, Math.hypot(I.x, I.y)); if (mag > .08) { const a = cam.yaw; want = Math.atan2(Math.sin(a) * I.y - Math.cos(a) * I.x, Math.cos(a) * I.y + Math.sin(a) * I.x); } else mag = 0; }
+    if (I.boost && this.cool <= 0 && G.control && this.act <= 0) { this.boostT = .42; this.cool = .95; I.boost = false; if (mag > .08) this.h = this.h + wrap(want - this.h) * .5; this.onBoost && this.onBoost(); } I.boost = false;
+    const da = wrap(want - this.h); if (mag > 0) this.h += clamp(da, -dt * (boosted ? 2.6 : 6.2), dt * (boosted ? 2.6 : 6.2));
+    const slow = this.slow || 1, max = (riding ? .74 : .84) * slow; let tgt = mag * max * clamp(Math.cos(da) * 1.25, 0, 1); if (this.boostT > 0) { this.boostT -= dt; tgt = Math.max(tgt, (riding ? 1.85 : 2.05) * slow); }
+    this.sp = damp(this.sp, tgt, this.boostT > 0 ? 16 : tgt > this.sp ? 6 : 8, dt); if (this.act > 0) { this.act -= dt; this.h += dt * 5.6; this.sp = damp(this.sp, 0, 8, dt); }
+    const ox = this.x, oz = this.z; this.kx *= Math.exp(-5 * dt); this.kz *= Math.exp(-5 * dt); let vx = Math.sin(this.h) * this.sp + this.kx, vz = Math.cos(this.h) * this.sp + this.kz;
+    const n = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / .06)); let hit = null; for (let i = 0; i < n; i++) { this.x += vx * dt / n; this.z += vz * dt / n; const k = this.collide(W); if (k) hit = k; if (W.limit) { const e = W.limit(this); if (e) hit = e; } }
+    if (hit) { const into = -(vx * hit.nx + vz * hit.nz); if (into > .25) { hit.v = into; if (hit.tag !== this.lastTag || G.t - (this.hitAt || 0) > .35) { this.hitAt = G.t; this.lastTag = hit.tag; this.onHit && this.onHit(hit, this.boostT > 0); } if (this.boostT > 0 && into > 1 && !hit.soft) { this.kx += hit.nx * .75; this.kz += hit.nz * .75; this.boostT = 0; this.sp *= .2; this.tilt = -.12; } } }
+    // 높이
+    const fy = W.floorY(this.x, this.z); if (this.y > fy + .025 || this.vy > 0) { this.vy -= 5.5 * dt; this.y += this.vy * dt; if (this.y <= fy) { this.y = fy; const v = -this.vy; this.vy = 0; if (v > .3) { this.tilt = .16; this.onLand && this.onLand(v); } } } else { this.y = damp(this.y, fy, 26, dt); this.vy = 0; }
+    const real = Math.hypot(this.x - ox, this.z - oz) / Math.max(dt, 1e-4); this.real = real; G.stats.dist += real * dt;
+    this.tilt = damp(this.tilt, clamp((tgt - this.sp) * -.05, -.05, .05), 7, dt); this.roll = damp(this.roll, mag > 0 ? clamp(-da * .05, -.06, .06) : 0, 6, dt);
+    const o = this.root, wb = riding ? Math.sin(G.t * 7) * .012 * clamp(real, 0, 1) : 0; o.position.set(this.x, this.y + (real > .05 ? Math.sin(G.t * 60) * .0006 : 0), this.z); o.rotation.set(0, this.h, 0); this.body.rotation.set(this.tilt, 0, this.roll + wb); this.shadow.visible = this.vy === 0;
+    const N = this.n; N.turret && (N.turret.rotation.y += dt * (G.battery > 0 && this.mood !== 'sleep' ? 9 : 0)); N.brush_side && (N.brush_side.rotation.y -= dt * (2 + this.sp * 16) * (this.mood === 'sleep' ? 0 : 1)); ['wheel_L', 'wheel_R'].forEach(w => N[w] && (N[w].rotation.x += this.sp * dt / .034));
+    if (mag > 0 && !this.lookLock) { this.look.x = damp(this.look.x, clamp(da * 1.2, -1, 1), 8, dt); this.look.y = damp(this.look.y, -.15, 5, dt); } else if (!this.lookLock) { this.look.x = damp(this.look.x, Math.sin(G.t * .7) * .5, 2, dt); this.look.y = damp(this.look.y, 0, 3, dt); } this.eyes();
+    this.lamp.intensity = damp(this.lamp.intensity, 3.4 * this.lampK * (G.battery < 20 && G.running ? .5 + .5 * Math.sin(G.t * 9) : 1), 6, dt); if (this.led) { const b = clamp(G.battery / 300); this.led.emissive.setRGB(lerp(1, .25, smooth(.15, .4, b)), lerp(.2, .9, smooth(.15, .4, b)), lerp(.1, 1, smooth(.15, .4, b))); this.led.emissiveIntensity = (this.mood === 'sleep' ? .7 + .6 * Math.sin(G.t * 2) : 1.9); }
+    // 자국
+    const L = this.last, d = Math.hypot(this.x - L.x, this.z - L.z); if (W.trail && this.y <= fy + .03 && d > .02 && this.mood !== 'sleep') { if (d < 1) W.trail.stamp(L.x, L.z, this.x, this.z, this.poop); const P = G.path, q = P[P.length - 1]; if (!q || Math.hypot(this.x - q[0], this.z - q[1]) > .07) { P.push([+this.x.toFixed(3), +this.z.toFixed(3), G.scene === 'yard' ? 1 : 0, this.poop ? 1 : 0]); G.stats.cleaned += .07; } L.x = this.x; L.z = this.z; }
+  }
+}
+
+export class Cam {
+  constructor() { this.c = new T.PerspectiveCamera(56, 1, .025, 90); this.yaw = PI / 2; this.off = 0; this.pit = 0; this.d = .95; this.hh = .42; this.p = new T.Vector3(1, .5, -1); this.l = new T.Vector3(); this.shake = 0; this.mode = 'follow'; this.fov = 56; this.zoom = 1; }
+  size(a) { this.c.aspect = a; this.port = a < .8; this.c.updateProjectionMatrix(); }
+  // 연출 숏: from→to를 d초에 걸쳐
+  shot(o) { this.mode = 'shot'; this.s = { t: 0, d: o.d || 1, p0: new T.Vector3(...o.p0), p1: new T.Vector3(...(o.p1 || o.p0)), l0: new T.Vector3(...o.l0), l1: new T.Vector3(...(o.l1 || o.l0)), f0: o.f0 || 50, f1: o.f1 || o.f0 || 50, e: o.e, hand: o.hand ?? .004, look: o.look }; this.apply(0); }
+  follow(cut) { this.mode = 'follow'; this.cut = cut; }
+  apply(dt) {
+    const s = this.s; s.t += dt; let k = clamp(s.t / s.d); k = s.e === 'lin' ? k : s.e === 'out' ? 1 - (1 - k) ** 3 : k * k * (3 - 2 * k); this.p.lerpVectors(s.p0, s.p1, k); this.l.lerpVectors(s.l0, s.l1, k); if (s.look) this.l.copy(s.look()); this.fovT = lerp(s.f0, s.f1, k); if (this.port) this.fovT = Math.min(86, this.fovT * 1.32); const h = s.hand; this.c.position.set(this.p.x + Math.sin(G.t * 1.1) * h, this.p.y + Math.sin(G.t * 1.7) * h * .7, this.p.z + Math.cos(G.t * .9) * h); this.c.fov = this.fovT; this.c.updateProjectionMatrix(); this.c.lookAt(this.l); this.fdist = this.c.position.distanceTo(s.focus || this.l);
+  }
+  update(dt, r, W) {
+    if (this.mode === 'shot') { this.apply(dt); this.jolt(dt); return; }
+    const mv = r.real || 0; if (mv > .12 && !this.drag) { this.yaw += wrap(r.h - this.yaw) * (1 - Math.exp(-dt * (1.5 * clamp(mv / .7, 0, 1.3)))) * smooth(2.9, 1.9, Math.abs(wrap(r.h - this.yaw))); this.off = damp(this.off, 0, 1.1, dt); } const yaw = this.yaw + this.off;
+    const roof = W.roof ? W.roof(r.x, r.z) : 9, low = roof < .3; let D = (low ? .5 : roof < .9 ? .72 : W.camD || .98) * this.zoom * (this.port ? 1.16 : 1), H = low ? Math.min(.075, roof - .045) : Math.min(roof - .06, (W.camH || .42) + this.pit); const sx = -Math.sin(yaw), sz = -Math.cos(yaw);
+    // 벽과 큰 가구에 막히면 당긴다
+    let t = D + .1; if (W.solids) for (const s of W.solids) { if (s.off || s.y1 < Math.min(H, .3) || s.y0 > H + r.y + .05) continue; const h = ray(r.x, r.z, sx, sz, s, .05); if (h < t) t = h; } for (const c of W.camCircles || []) { const h = rayC(r.x, r.z, sx, sz, c); if (h < t) t = h; } t = Math.max(.22, t - .06); const Dc = Math.min(D, t); if (Dc < D) H = lerp(H, Math.min(roof - .06, .62), clamp(1 - Dc / D) * (low ? 0 : .8));
+    this.d = Dc < this.d ? damp(this.d, Dc, 16, dt) : damp(this.d, Dc, 3.2, dt); const px = r.x + sx * this.d, pz = r.z + sz * this.d; if (W.roof) { const q = W.roof(px, pz); if (q < 1.2 && q > .16) H = Math.min(H, q - .05); else if (q <= .16) H = Math.min(H, .08); } this.hh = damp(this.hh, H, low ? 9 : 4.5, dt); const y = damp(this.ry ?? r.y, r.y, 7, dt); this.ry = y;
+    if (this.cut) { this.d = Dc; this.hh = H; this.ry = r.y; } const T0 = new T.Vector3(px, y + this.hh, pz), LK = new T.Vector3(r.x + Math.sin(yaw) * .42, y + (low ? .06 : .11 + this.pit * -.2), r.z + Math.cos(yaw) * .42); if (this.port) LK.y -= .02;
+    if (this.cut) { this.p.copy(T0); this.l.copy(LK); this.cut = false; } else { this.p.lerp(T0, 1 - Math.exp(-dt * 13)); this.l.lerp(LK, 1 - Math.exp(-dt * 11)); }
+    const f = (this.port ? 68 : 56) + clamp(r.sp - .9, 0, 1.2) * 8; this.fov = damp(this.fov, f, 6, dt); this.c.fov = this.fov; this.c.updateProjectionMatrix(); this.c.position.copy(this.p); this.c.lookAt(this.l); this.fdist = damp(this.fdist || 1, Math.hypot(this.p.x - r.x, this.p.z - r.z, this.p.y), 5, dt); this.jolt(dt);
+  }
+  jolt(dt) { this.shake = damp(this.shake, 0, 5.5, dt); if (this.shake > .0005) { this.c.position.x += rnd(-1, 1) * this.shake; this.c.position.y += rnd(-1, 1) * this.shake; this.c.rotation.z += rnd(-1, 1) * this.shake * .6; } this.c.updateMatrixWorld(); }
+}
+function ray(ox, oz, dx, dz, s, pad) { let a = 0, b = 9; for (const [o, d, lo, hi] of [[ox, dx, s.x0 - pad, s.x1 + pad], [oz, dz, s.z0 - pad, s.z1 + pad]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return 9; continue; } let p = (lo - o) / d, q = (hi - o) / d; if (p > q) [p, q] = [q, p]; a = Math.max(a, p); b = Math.min(b, q); } return a <= b && a > 0.001 ? a : 9; }
+function rayC(ox, oz, dx, dz, c) { const px = c.x - ox, pz = c.z - oz, t = px * dx + pz * dz; if (t < 0) return 9; const q = px * px + pz * pz - t * t, r = c.r + .06; return q > r * r ? 9 : Math.max(.1, t - Math.sqrt(r * r - q)); }

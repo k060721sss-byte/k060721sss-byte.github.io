@@ -1,0 +1,54 @@
+// 사장님(고양이), 엄마, 아빠, 아이. 그리고 라이다 기억
+import * as T from '../vendor/lib.js';
+import { G, clamp, lerp, damp, wrap, rnd, pick, smooth } from './core.js';
+import { U, patchDyn, blob } from './shade.js';
+import { gltf, url } from './house.js';
+const PI = Math.PI;
+
+export class Actor {
+  constructor(g, patch = true) {
+    this.root = new T.Group(); this.m = g.scene; this.root.add(this.m); this.mx = new T.AnimationMixer(this.m); this.clips = {}; g.animations.forEach(c => this.clips[c.name] = c); this.cur = null; this.n = {}; this.y = 0;
+    this.m.traverse(o => { this.n[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; const m = o.material; if (patch && !m.userData.p) { m.userData.p = 1; if (m.vertexColors) m.vertexColors = false; patchDyn(m); } } });
+  }
+  play(n, o = {}) { const c = this.clips[n]; if (!c || (this.curN === n && !o.again)) return this.act; const a = this.mx.clipAction(c); a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.speed || 1; if (this.act && this.act !== a) { a.crossFadeFrom(this.act, o.fade ?? .25, false); } a.play(); this.act = a; this.curN = n; return a; }
+  dur(n) { return this.clips[n] ? this.clips[n].duration : 1; }
+  at(x, z, h, y = 0) { this.root.position.set(x, y, z); if (h !== undefined) this.root.rotation.y = h; }
+  update(dt) { this.mx.update(dt); }
+}
+
+export class Cat extends Actor {
+  static async load(house, furN) { const g = await gltf.loadAsync(url('cat.glb')); const c = new Cat(g); c.fur(furN); c.house = house; c.init(); return c; }
+  fur(N) {   // 털: 몸통을 겹겹이 부풀린 껍질
+    const b = this.body = this.n.cat_body; if (!b) return; const list = b.isSkinnedMesh ? [b] : b.children.filter(o => o.isSkinnedMesh); this.shells = []; if (!list.length) return;
+    for (const src of list) { const hasCol = !!src.geometry.attributes.color; for (let i = 1; i <= N; i++) {
+      const m = src.material.clone(); m.vertexColors = false; m.userData = {}; m.normalMap = null; m.roughness = .95; const k = i / N;
+      patchDyn(m, { key: 'fur', uniforms: { sh: { value: k }, flen: { value: .02 } }, vpars: `uniform float sh, flen; varying vec3 vR; ${hasCol ? 'attribute vec4 color;' : ''}`, vert: `vR = position; { float L = ${hasCol ? 'color.r' : '.8'}; vec3 nn = normalize(objectNormal); transformed += nn * flen * L * sh; transformed.y -= flen * L * sh * sh * .35; }`,
+        fpars: `varying vec3 vR; uniform float sh; float h3(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }`,
+        frag: `{ vec3 q = vR * 520.; vec3 i = floor(q); vec3 f = fract(q) - .5; float h = h3(i); float r = length(f); if (h < sh * .92 || r > .62 * (1.15 - sh)) discard; diffuseColor.rgb *= mix(.62, 1.14, sh); }` });
+      const s = src.clone(); s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
+    } }
+  }
+  init() { if (this.bl) return; this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }
+  // 폴짝: a에서 b로 포물선
+  leap(tx, ty, tz, h, d = .55, up = .32) { const p = this.root.position; this.jump = { t: 0, d, a: p.clone(), b: new T.Vector3(tx, ty, tz), h0: this.root.rotation.y, h1: h, up }; this.play('jump', { once: true, again: true, speed: this.dur('jump') / d, fade: .08 }); return new Promise(r => this.jump.r = r); }
+  update(dt, rob) {
+    super.update(dt); this.t += dt; const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
+    else if (this.state === 'ride') { p.set(rob.x, rob.y + .094, rob.z); this.root.rotation.y = rob.h; this.root.rotation.z = rob.roll * 1.5; this.root.rotation.x = rob.tilt * .8; }
+    this.bl.visible = this.state !== 'ride' && !J;
+  }
+}
+
+// 라이다 기억: 점으로 스캔된 옛 장면
+export class Memory {
+  async load() { const [j, b] = await Promise.all([fetch(url('memories.json')).then(r => r.json()), fetch(url('memories.bin')).then(r => r.arrayBuffer())]); this.j = j; this.b = b; }
+  make(name) {
+    const j = this.j.scenes ? (Array.isArray(this.j.scenes) ? this.j.scenes.find(s => s.name === name) : this.j.scenes[name]) : this.j[name]; if (!j) return new T.Group(); const n = j.count, st = this.j.stride || 8, dv = new DataView(this.b, j.offset, n * st), p = new Float32Array(n * 3), k = new Float32Array(n * 2), sc = j.scale || this.j.scale || .001;
+    for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) p[i * 3 + q] = dv.getInt16(i * st + q * 2, true) * sc; k[i * 2] = dv.getUint8(i * st + 6); k[i * 2 + 1] = dv.getUint8(i * st + 7) / 255; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2));
+    const m = this.m = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, h: { value: 800 }, time: U.time }, vertexShader: `attribute vec2 k; uniform float t, h, time; varying vec3 c; varying float al;
+      float hh(float n){ return fract(sin(n) * 43758.5); }
+      void main(){ vec3 p = position; float r = hh(dot(position, vec3(12.98, 78.2, 37.7))); float ap = smoothstep(r * .5 + p.y * .35, r * .5 + p.y * .35 + .35, t * 1.5); p += (vec3(hh(r * 91.), hh(r * 57.) + .3, hh(r * 23.)) - .5) * (1. - ap) * 1.6; float ds = smoothstep(1., 1.35, t + r * .35 - .0); p += (vec3(hh(r * 31.), hh(r * 17.) + .6, hh(r * 77.)) - .5) * ds * 1.4; p += sin(time * 2. + position.yzx * 14.) * .0022;
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float kd = k.x; c = kd < .5 ? vec3(1., .74, .45) : kd < 1.5 ? vec3(.5, 1., 1.) : kd < 2.5 ? vec3(.12, .34, .55) : vec3(1., .93, .5) * 1.8; c *= .35 + .85 * k.y; float sw = smoothstep(.06, 0., abs(p.y - mod(time * .55, 1.9))); c += vec3(.3, .9, 1.) * sw * .7; al = ap * (1. - ds); gl_PointSize = h * (kd > 2.5 ? .0052 : .0036) / -mv.z; }`, fragmentShader: 'varying vec3 c; varying float al; uniform float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(c * smoothstep(.5, .2, d) * al * a * 1.1, 1.); }' });
+    const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 20; return o;
+  }
+}

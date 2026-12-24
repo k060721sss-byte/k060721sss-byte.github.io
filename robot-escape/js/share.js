@@ -1,0 +1,26 @@
+// 눈밭 그림 카드와, 그림이 든 링크 (서버 없이 주소에 길을 담는다)
+import { G, $, clamp } from './core.js';
+import { fmt } from './ui.js';
+const URL0 = 'https://5bunman.kr/robot-escape/';
+export function encode(path, meta = {}) {   // 점 최대 110개, 좌표 하나에 1바이트
+  let p = path.map(a => [a[0], a[1]]); const total = p.reduce((s, a, i) => i ? s + Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) : 0, 0), step = Math.max(.09, total / 108); const q = [p[0]]; let acc = 0;
+  for (let i = 1; i < p.length; i++) { acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc >= step || i === p.length - 1) { q.push(p[i]); acc = 0; } }
+  const b = new Uint8Array(3 + q.length * 2); b[0] = 1 | (meta.cat ? 2 : 0) | (meta.all ? 4 : 0); b[1] = clamp(Math.round(meta.time || 0), 0, 300) >> 8; b[2] = clamp(Math.round(meta.time || 0), 0, 300) & 255; q.forEach((a, i) => { b[3 + i * 2] = clamp(Math.round((a[0] + 9.6) / 19.2 * 255), 0, 255); b[4 + i * 2] = clamp(Math.round((a[1] + 9.6) / 19.2 * 255), 0, 255); });
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function decode(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (!(b[0] & 1) || b.length < 9) return null; const p = []; for (let i = 3; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 19.2 - 9.6, b[i + 1] / 255 * 19.2 - 9.6]); return { cat: !!(b[0] & 2), all: !!(b[0] & 4), time: (b[1] << 8) | b[2], path: p }; } catch (e) { return null; } }
+export const link = (path, meta) => URL0 + '?snow=' + encode(path, meta);
+
+const yl = path => path.reduce((s, a, i) => i ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : 0, 0);
+export const lengthOf = yl;
+// 폴라로이드 한 장
+export function polaroid(cv, img, o) {
+  const x = cv.getContext('2d'), W = 1080, H = 1350; x.fillStyle = '#fdf6e8'; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(48, 48, 984, 960); x.clip(); x.fillStyle = '#0a1020'; x.fillRect(48, 48, 984, 960); if (img) x.drawImage(img, 0, 0, img.width, img.height, 48, 48, 984, 960); if (o.over) o.over(x); const g = x.createLinearGradient(0, 48, 0, 1008); g.addColorStop(0, 'rgba(255,190,110,.05)'); g.addColorStop(1, 'rgba(10,16,40,.14)'); x.fillStyle = g; x.fillRect(48, 48, 984, 960); x.restore();
+  x.textAlign = 'left'; x.fillStyle = '#b34a20'; let fs = 84; do { x.font = `${fs}px "Bagel Fat One", Jua, sans-serif`; fs -= 3; } while (x.measureText(o.title).width > 960 && fs > 40); x.fillText(o.title, 54, 1112); x.fillStyle = '#4a3d33'; x.font = '38px Jua, sans-serif'; x.fillText(o.copy, 56, 1178); x.fillStyle = '#8a7a6a'; x.font = '34px Jua, sans-serif'; x.fillText(o.stat, 56, 1238); x.fillStyle = '#d9622f'; x.font = '34px Jua, sans-serif'; x.fillText('5bunman.kr', 56, 1302); x.textAlign = 'right'; x.fillStyle = '#8a7a6a'; x.fillText(tr('로봇청소기 탈출'), 1026, 1302); x.textAlign = 'left';
+}
+const blobOf = cv => new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+export async function savePic(cv) { const b = await blobOf(cv), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'robot-escape.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+export async function share(cv, text, url) {
+  const b = await blobOf(cv), f = new File([b], 'robot-escape.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + '\n' + url }); return 'shared'; } if (navigator.share) { await navigator.share({ title: tr('로봇청소기 탈출'), text, url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); return 'copied'; } catch (e) { return 'fail'; }
+}

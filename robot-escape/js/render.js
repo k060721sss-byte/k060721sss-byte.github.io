@@ -1,0 +1,85 @@
+// 그리기: 장면 → 번짐(블룸) → 초점 흐림·색보정까지 한 번에
+import * as T from '../vendor/lib.js';
+import { clamp, G } from './core.js';
+
+const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const pass = (fs, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
+
+export const TIERS = [
+  { name: 'low', dpr: 1, msaa: 0, bloom: 3, refl: 0, shadow: 0, dof: 0, fur: 6 },
+  { name: 'mid', dpr: 1.4, msaa: 4, bloom: 4, refl: 0, shadow: 512, dof: 0, fur: 9 },
+  { name: 'high', dpr: 1.75, msaa: 4, bloom: 5, refl: .5, shadow: 1024, dof: 1, fur: 15 },
+];
+export const isTouch = matchMedia('(pointer: coarse)').matches;
+
+export class Render {
+  constructor(canvas) {
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = false;
+    const q = /[?&]q=(low|mid|high)/.exec(location.search);
+    this.fixed = !!q; this.tier = q ? TIERS.find(t => t.name === q[1]) : isTouch ? TIERS[1] : TIERS[2];
+    this.down = pass(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
+      vec3 s(vec2 o){ vec3 c = min(texture2D(t, vUv + o * px).rgb, vec3(24.)); if (first > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.75, 2.2, l); } return c; }
+      void main(){ vec3 c = s(vec2(0.)) * .25; c += (s(vec2(-1., -1.)) + s(vec2(1., -1.)) + s(vec2(-1., 1.)) + s(vec2(1., 1.))) * .125; c += (s(vec2(-2., 0.)) + s(vec2(2., 0.)) + s(vec2(0., -2.)) + s(vec2(0., 2.))) * .0625; gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, first: { value: 0 } });
+    this.up = pass(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k;
+      void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.); c += texture2D(t, vUv + d * px).rgb * 2.; vec2 e = vec2(i < 2 ? -1. : 1., mod(float(i), 2.) * 2. - 1.); c += texture2D(t, vUv + e * px).rgb; } gl_FragColor = vec4(c / 16. * k, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
+    this.up.blending = T.AdditiveBlending; this.up.transparent = true;
+    const u = this.u = { tC: { value: null }, tB: { value: null }, tD: { value: null }, asp: { value: 1 }, res: { value: new T.Vector2() }, near: { value: .02 }, far: { value: 60 }, time: { value: 0 }, toneMappingExposure: { value: 1 },
+      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .55 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .035 }, slow: { value: 0 }, bars: { value: 0 } };
+    this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars; uniform vec3 fadeC;
+      #include <common>
+      #include <tonemapping_pars_fragment>
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float lin(float d){ float z = d * 2. - 1.; return 2. * near * far / (far + near - z * (far - near)); }
+      void main(){
+        vec2 uv = vUv;
+        if (glitch > .001) { float b = floor(uv.y * 26.); float n = h(vec2(b, floor(time * 17.))); if (n > 1. - glitch * .45) uv.x += (h(vec2(b, floor(time * 23.))) - .5) * .13 * glitch; uv.y += (h(vec2(floor(time * 11.), 3.)) - .5) * .012 * glitch; }
+        vec3 c;
+        #ifdef DOF
+          float z = lin(texture2D(tD, uv).r); float coc = clamp(abs(z - focus) / max(z, .05) * dof, 0., 1.);
+          if (z < focus) coc *= .8;
+          if (coc > .06) { c = vec3(0.); float a0 = h(uv * res) * 6.283; float w = 0.; for (int i = 0; i < 9; i++) { float a = a0 + float(i) * 2.399963; float rr = sqrt((float(i) + .5) / 9.); vec2 o = vec2(cos(a) / asp, sin(a)) * rr * coc * .017; float z2 = lin(texture2D(tD, uv + o).r); float k = z2 < focus * .97 || z2 > z - .3 ? 1. : .12; c += min(textureLod(tC, uv + o, coc * 2.2).rgb, vec3(9.)) * k; w += k; } c /= w; }
+          else c = texture2D(tC, uv).rgb;
+        #else
+          c = textureLod(tC, uv, 0.).rgb;
+        #endif
+        if (glitch > .001) { c.r = textureLod(tC, uv + vec2(.006 * glitch, 0.), 0.).r; c.b = textureLod(tC, uv - vec2(.006 * glitch, 0.), 0.).b; }
+        c += texture2D(tB, uv).rgb * bloom;
+        vec2 q = (uv - .5) * vec2(mix(1., asp, .35), 1.); float v = dot(q, q); c *= 1. - vig * smoothstep(.12, .85, v * 1.7);
+        if (mem > 0.) { float l = dot(c, vec3(.3, .55, .15)); c = mix(c, vec3(.018, .05, .085) * (.25 + l * 1.6) , mem * .88); }
+        c = AgXToneMapping(c);
+        float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, sat), 0.);
+        c = pow(c, vec3(1.14)); c *= 1.16;                                   // AgX의 물 빠진 느낌을 조인다
+        c = mix(c, c * vec3(1.07, 1., .9), warm); c = mix(c, c * c * (3. - 2. * c), .16);
+        c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(vec3(.0031308), c));
+        c += (h(uv * res + fract(time) * 91.) - .5) * grain;
+        c = mix(c, fadeC, fade); if (bars > 0. && abs(vUv.y - .5) > .5 - bars * .085) c = vec3(0.);
+        gl_FragColor = vec4(c, 1.);
+      }`, u);
+    this.make();
+  }
+  make() {
+    const t = this.tier; this.rt && this.rt.dispose(); (this.bl || []).forEach(x => x.dispose());
+    const rt = this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: t.msaa, minFilter: t.dof ? T.LinearMipmapLinearFilter : T.LinearFilter, generateMipmaps: !!t.dof, depthTexture: t.dof ? new T.DepthTexture(4, 4, T.UnsignedIntType) : null });
+    this.bl = Array.from({ length: t.bloom }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
+    this.fin.defines = t.dof ? { DOF: 1 } : {}; this.fin.needsUpdate = true;
+    this.u.tC.value = rt.texture; this.u.tB.value = this.bl[0].texture; this.u.tD.value = t.dof ? rt.depthTexture : null;
+    this.size();
+  }
+  setTier(i) { this.tier = TIERS[clamp(i, 0, 2)]; this.make(); this.onTier && this.onTier(this.tier); }
+  size() {
+    const w = innerWidth, h = innerHeight, d = this.dprForce || Math.min(devicePixelRatio || 1, this.tier.dpr); this.r.setPixelRatio(d); this.r.setSize(w, h, false);
+    const W = this.W = Math.max(2, Math.floor(w * d)), H = this.H = Math.max(2, Math.floor(h * d)); this.rt.setSize(W, H); let a = W >> 1, b = H >> 1; for (const x of this.bl) { x.setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; }
+    this.u.res.value.set(W, H); this.u.asp.value = w / h;
+  }
+  full(m, rt) { quad.material = m; this.r.setRenderTarget(rt); this.r.render(qs, qc); }
+  frame(scene, cam, target = null) {
+    const r = this.r; r.info.reset(); if (this.pre) this.pre(scene, cam);
+    r.setRenderTarget(this.rt); r.setClearColor(0x05070d, 1); r.clear(); r.render(scene, cam);
+    let src = this.rt; const D = this.down.uniforms, U = this.up.uniforms;
+    this.bl.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); D.first.value = i ? 0 : 1; this.full(this.down, b); src = b; });
+    r.autoClear = false; for (let i = this.bl.length - 1; i > 0; i--) { const b = this.bl[i]; U.t.value = b.texture; U.px.value.set(1 / b.width, 1 / b.height); U.k.value = .85; this.full(this.up, this.bl[i - 1]); } r.autoClear = true;
+    this.u.near.value = cam.near; this.u.far.value = cam.far; this.u.time.value = G.t % 100; this.full(this.fin, target); r.setRenderTarget(null);
+  }
+}
