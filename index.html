@@ -40,6 +40,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css?v=d3eb3d93">
+<!-- 연말 장식: 12월 24일~1월 1일에만 (?season=on / off 로 미리 보기) -->
+<script>
+  (function () {
+    var d = new Date(), m = d.getMonth(), n = d.getDate(), q = /[?&]season=(on|off)/.exec(location.search);
+    if (q ? q[1] === 'on' : (m === 11 && n >= 24) || (m === 0 && n === 1)) document.documentElement.classList.add('season');
+  })();
+</script>
+<link rel="stylesheet" href="season.css?v=955d54fc">
 </head>
 <body>
 
@@ -140,8 +148,9 @@
 
 <script src="lang.js?v=abaa04e3"></script>
 <script src="lang-en.js?v=13d0ac6b"></script>
+<script src="season.js?v=73026d0f"></script>
 <script src="games.js?v=b60c5135"></script>
 <script src="main.js?v=f26fba3b"></script>
-<script src="eggs.js?v=c912c2af"></script>
+<script src="eggs.js?v=40d5c0e3"></script>
 </body>
 </html>
