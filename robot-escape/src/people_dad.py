@@ -61,7 +61,7 @@ def build(anim=True):
         q = p * 1; q[:, 0] = np.abs(q[:, 0]); d0, d = bodyq(q); da = armq(q); pl, wl = trim(q, d0); d = np.minimum(d, pl); d = smin(d, wl, .003); y_ = q[:, 1]
         roll = torus(q - A(0, .024, 1.342) + q[:, 1:2] * A(0, 0, .20)[None], (0, 0, 0), .118, .030, sq=(1, .92), rz=.044); hood = smin(ell(q, (0, .165, 1.235), (.118, .058, .100)), smax(roll, -.02 - y_, .03), .05); hood -= .004 * np.sin(q[:, 2] * 78 + 1.8 * np.cos(q[:, 0] * 14)) * sstep(1.38, 1.28, q[:, 2]); d = smin(d, hood, .016)
         col = smax(smax(np.abs(B(q) - .000) - .016, 1.30 - q[:, 2], .012), q[:, 2] - 1.402 - .010 * (y_ > 0), .014); d = smin(d, col, .010); d = smin(d, da, .040) + wrk(p)
-        inner = B(q) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); return smax(d, -smax(smax(q[:, 0] - (.004 + .030 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)
+        qi = q * 1; qi[:, 2] = np.maximum(qi[:, 2], HEM + .07); inner = B(qi) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); return smax(d, -smax(smax(q[:, 0] - (.0125 + .026 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)
     def w_coat(p):
         q = p * 1; sd = np.sign(q[:, 0]); q[:, 0] = np.abs(q[:, 0]); da = ARM(q); db = B(q); s = (q - SH) @ D; ta = sstep(.034, -.034, da - db) * sstep(-.03, .06, s) * (p[:, 2] > .8)
         T = chain_w(p, [(0, 0, .87), (0, 0, .98), (0, 0, 1.13), (0, 0, 1.4)], ['hips', 'spine', 'chest'], .06); W = {'spine': T['spine'], 'chest': T['chest']}
@@ -108,7 +108,7 @@ def build(anim=True):
         q = p - G; z = q[:, 2] + .30; t = np.clip((z + .19) / .40, 0, 1); hx_ = mix(.142, .178, t); hy = mix(.098, .116, t); u = np.stack([np.abs(q[:, 0]) - hx_ + .045, np.abs(q[:, 1]) - hy + .045], 1); sd = np.linalg.norm(np.maximum(u, 0), axis=1) + np.minimum(u.max(1), 0) - .045
         sd = sd + noise(q * A(9, 9, 11) + 3) * .017 + np.abs(noise(q * A(15, 15, 8) + 7)) * .011 - .004; zt = .185 + .012 * np.sin(q[:, 0] * 30 + 1) + .008 * np.sin(q[:, 1] * 44); return smax(smax(smax(sd, -z - .205, .05), z - zt, .006), -smax(sd + .013, .14 - z, .02), .005)
     ch.add('bag', 'bag', bag, .009, 1150, rigid('bag'), lambda p, n: BLUE * mix(.75, 1.08, sstep(-.5, -.1, p[:, 2] - gz))[:, None], uv=uv_box(.05), box=((G[0]-.26, -.2, gz-.58), (G[0]+.26, .2, gz+.02)), node='trash', aotint=hexc('#0a2a78'))
-    hs = [Tube([G + A(-.10, s_ * .100, -.13), G + A(-.075, s_ * .085, -.05), G + A(-.030, s_ * .020, -.004), G + A(.030, s_ * .020, -.004), G + A(.075, s_ * .085, -.05), G + A(.10, s_ * .100, -.13)], [.0095] * 6, 3) for s_ in (1, -1)]
+    hs = [Tube([G + A(-.10, s_ * .090, -.13), G + A(-.075, s_ * .085, -.05), G + A(-.030, s_ * .020, -.004), G + A(.030, s_ * .020, -.004), G + A(.075, s_ * .085, -.05), G + A(.10, s_ * .090, -.13)], [.0095] * 6, 3) for s_ in (1, -1)]
     ch.add('handle', 'bag', lambda p: np.minimum(hs[0](p), hs[1](p)), .0065, 300, rigid('bag'), hexc('#f4f4f0'), uv=uv_box(.05), box=((G[0]-.16, -.16, gz-.2), (G[0]+.16, .16, gz+.04)), node='trash')
     # 가방 위로 삐져나온 페트병과 종이 상자
     bt = G + A(-.055, .010, -.075); ax = norm(A(-.22, .05, 1)); pr = [(-.09, .001), (-.09, .030), (-.03, .034), (.02, .033), (.052, .016), (.066, .0125), (.068, .016), (.084, .016), (.086, .001)]
@@ -133,7 +133,7 @@ def clips(ch):
     def bagarm(po, dx=0, dy=0, dz=0, sw=0, sx=0):
         armC(po, -1, (.325 + dx, -.030 + dy, .860 + dz), (.45, 1, 0), (.06, -.02, -1), (-1, .0, -.05)); po.R['bag'] = RY(sx) @ RX(sw) @ RZ(80)
     def boxarm(po, d=0):
-        armC(po, 1, (.345, -.075, .905 + d), (.55, 1, -.2), (-.10, -.12, -1), (-1, .0, -.12)); po.R['box'] = po.rot('chest')
+        armC(po, 1, (.366, -.075, .905 + d), (.55, 1, -.2), (-.10, -.12, -1), (-1, .0, -.12)); po.R['box'] = po.rot('chest')
     def idle(po, ph):
         s = S2(ph); b = S2(2 * ph); body(po, hx=.016 * s, hz=-.006 - .003 * abs(s), hip=RY(-1.4 * s), lean=3 + 1. * b, side=2.4 * s, twist=2 * S2(ph + .1), head=RX(5 + 1.2 * b) @ RZ(6 * S2(ph + .2)) @ RY(2 * s), tuft=2 * b)
         for sd in (1, -1): ch.foot(po, sd, .008, 0, 0, 0, yaw=10)

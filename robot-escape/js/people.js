@@ -17,15 +17,17 @@ export class Actor {
 }
 
 export class Cat extends Actor {
-  static async load(house, furN) { const g = await gltf.loadAsync(url('cat.glb')); const c = new Cat(g); c.fur(furN); c.house = house; c.init(); return c; }
+  static async load(house, furN) { const [g, lod] = await Promise.all([gltf.loadAsync(url('cat.glb')), fetch(url('cat_lod.bin')).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]); const c = new Cat(g); c.lod = lod; c.fur(furN); c.house = house; c.init(); return c; }
   fur(N) {   // 털: 몸통을 겹겹이 부풀린 껍질
     const b = this.body = this.n.cat_body; if (!b) return; const list = b.isSkinnedMesh ? [b] : b.children.filter(o => o.isSkinnedMesh); this.shells = []; if (!list.length) return; for (const o of list) { o.material.vertexColors = false; o.material.needsUpdate = true; } // 꼭짓점 색은 털 길이라 색으로 쓰지 않는다
-    for (const src of list) { const hasCol = !!src.geometry.attributes.color; for (let i = 1; i <= N; i++) {
+    for (const src of list) { const hasCol = !!src.geometry.attributes.color; let geo = src.geometry;
+      if (this.lod) { const h = new Uint32Array(this.lod, 0, 2); if (h[0] === geo.attributes.position.count) { const a = geo; geo = new T.BufferGeometry(); for (const k in a.attributes) geo.setAttribute(k, a.attributes[k]); geo.setIndex(new T.BufferAttribute(new Uint16Array(this.lod, 8, h[1]), 1)); geo.boundingSphere = a.boundingSphere; } }
+     for (let i = 1; i <= N; i++) {
       const m = src.material.clone(); m.vertexColors = false; m.userData = {}; m.normalMap = null; m.roughness = .95; const k = i / N;
       patchDyn(m, { key: 'fur', hero: 1, uniforms: { sh: { value: k }, flen: { value: .02 } }, vpars: `uniform float sh, flen; varying vec3 vR; ${hasCol ? 'attribute vec4 color;' : ''}`, vert: `vR = position; { float L = ${hasCol ? 'color.r' : '.8'}; vec3 nn = normalize(objectNormal); transformed += nn * flen * L * sh; transformed.y -= flen * L * sh * sh * .35; }`,
         fpars: `varying vec3 vR; uniform float sh; float h3(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }`,
         frag: `{ vec3 q = vR * 520.; vec3 i = floor(q); vec3 f = fract(q) - .5; float h = h3(i); float r = length(f); if (h < sh * .92 || r > .62 * (1.15 - sh)) discard; diffuseColor.rgb *= mix(.62, 1.14, sh); }` });
-      const s = src.clone(); s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
+      const s = src.clone(); s.geometry = geo; s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
     } }
   }
   init() { if (this.bl) return; this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }

@@ -133,7 +133,41 @@ def city():
             for x in range(bx+10, bx+bw-12, 24):
                 if R.random() < .42: d.rectangle([x, y, x+13, y+11], fill=R.choice(((255, 214, 140), (255, 236, 200), (190, 214, 255), (255, 190, 110))))
     im.filter(ImageFilter.GaussianBlur(3.2)).save(O+'city.png')
-for f in (growth, family, photos, blocks, label, book, notice, rug, tent, blanket, city): f()
+
+# 벽에 크레파스로 그린 낙서 (흰 바탕 = 벽 그대로, 화면에서 곱하기로 얹는다)
+def wax(im, name, sd):
+    import numpy as np
+    r = np.random.default_rng(sd); a = np.asarray(im.convert('RGB')).astype('f4')/255; h, w = a.shape[:2]
+    n = np.asarray(Image.fromarray((r.random((h//2+1, w//2+1))*255).astype('u1')).resize((w, h), Image.BILINEAR)).astype('f4')/255
+    k = np.clip((n-.18)*2.6, 0, 1)[:, :, None]*.92; Image.fromarray(((1-(1-a)*k)*255).astype('u1')).save(O+name+'.png')
+def crayons():
+    im = Image.new('RGB', (900, 640), '#fff'); d = ImageDraw.Draw(im); O1, B1, G1 = '#e2603c', '#3a7fb5', '#4e9a5b'   # 충전대 위 '먼지 집'
+    wob(d, [(120, 610), (120, 300), (450, 70), (780, 300), (780, 610)], O1, 15); wob(d, [(80, 330), (450, 60), (820, 330)], O1, 15)
+    circ(d, 450, 250, 44, 44, '#e28a2b', 11); wob(d, [(450, 208), (450, 294)], '#e28a2b', 8); wob(d, [(408, 250), (492, 250)], '#e28a2b', 8)
+    d.text((450, 420), '먼지 집', font=gae(170), fill=B1, anchor='mm'); wob(d, [(250, 505), (650, 500)], '#ecb535', 13)
+    for x, c in ((40, '#d9617c'), (860, '#8a5bb5')): wob(d, [(x, 620), (x, 520)], G1, 9); [circ(d, x+19*math.cos(a*1.257), 500+19*math.sin(a*1.257), 11, 11, c, 8) for a in range(5)]
+    wax(im, 'crayon_home', 1)
+    W, H = 2000, 500; im = Image.new('RGB', (W, H), '#fff'); d = ImageDraw.Draw(im)      # 복도: 현관까지 가는 길 (왼쪽이 현관)
+    robot_doodle(d, 1830, 370, 112); d.text((1830, 262), '먼지', font=gae(86), fill=O1, anchor='mm')
+    q = [(1690, 390)]; q += [(1690-t*7.6, 370+60*math.sin(t*.075)) for t in range(1, 60)]; x0, y0 = q[-1]
+    q += [(x0-14-t*3.0+78*math.sin(t*.21), y0-88+88*math.cos(t*.21)) for t in range(1, 30)]; x0, y0 = q[-1]; q += [(x0-t*8, y0+(360-y0)*min(1, t/30)+34*math.sin(t*.12)) for t in range(1, 62)]
+    wob(d, q, B1, 13, 1.6, 3); x0, y0 = q[-1]; wob(d, [(x0+52, y0-46), (x0-8, y0), (x0+54, y0+44)], B1, 14)
+    person(d, 1480, 300, 230, '#ecb535', '#3a2c22'); cat(d, 1180, 170, 48)
+    circ(d, 300, 330, 122, 112, '#6f9fc4', 13); circ(d, 300, 160, 82, 76, '#6f9fc4', 13); [d.ellipse([x-8, 142, x+8, 160], fill='#33281f') for x in (272, 326)]; d.polygon([(298, 166), (298, 188), (226, 180)], fill='#f0883a'); wob(d, [(262, 200), (300, 214), (336, 198)], '#33281f', 7)
+    wob(d, [(180, 300), (90, 220)], '#7a5a44', 10); wob(d, [(420, 300), (500, 226)], '#7a5a44', 10); wob(d, [(232, 100), (368, 100)], O1, 16); wob(d, [(258, 100), (262, 40), (340, 40), (344, 100)], O1, 16)
+    for x, y, r_ in ((70, 90, 34), (560, 70, 30), (480, 420, 26), (96, 420, 28), (900, 50, 24)):
+        for a in (0, 1.047, 2.094): wob(d, [(x-r_*math.cos(a), y-r_*math.sin(a)), (x+r_*math.cos(a), y+r_*math.sin(a))], '#6f9fc4', 8, 1, 2)
+    d.text((820, 158), '눈 오면', font=gae(120), fill='#4e9a5b', anchor='mm'); d.text((790, 268), '같이 나가자', font=gae(120), fill='#4e9a5b', anchor='mm')
+    wax(im, 'crayon_map', 2)
+    im = Image.new('RGB', (900, 460), '#fff'); d = ImageDraw.Draw(im); cat(d, 240, 300, 96); d.text((590, 150), '사장님', font=gae(140), fill='#c0702a', anchor='mm'); d.text((590, 270), '화장실', font=gae(140), fill='#c0702a', anchor='mm')
+    wob(d, [(590, 350), (590, 440)], '#d9543a', 13); wob(d, [(555, 405), (590, 444), (628, 404)], '#d9543a', 13); wax(im, 'crayon_cat', 3)
+def runner():
+    W, H = 1600, 340; im = Image.new('RGB', (W, H), '#b8482f'); d = ImageDraw.Draw(im)
+    for i, (c, w) in enumerate((('#f0e2c8', 10), ('#2f4a66', 26), ('#f0e2c8', 8))): m = 16+i*30; d.rectangle([m, m, W-m, H-m], outline=c, width=w)
+    for i in range(12):
+        x = 150+i*118; c = ('#f0e2c8', '#ecb535')[i % 2]; d.polygon([(x, 110), (x+42, 170), (x, 230), (x-42, 170)], fill=c); d.polygon([(x, 140), (x+21, 170), (x, 200), (x-21, 170)], fill='#2f4a66')
+    grain(im, 18).save(O+'runner.png')
+for f in (crayons, runner, growth, family, photos, blocks, label, book, notice, rug, tent, blanket, city): f()
 W = 8
 fs = sorted(x for x in os.listdir(O) if x != 'sheet.png'); sh = Image.new('RGB', (1400, 700), '#333')
 for i, f in enumerate(fs):

@@ -392,6 +392,9 @@ def slerpR(Ra, Rb, t):
 def frame(d, pole):
     d = norm(d); p = pole - d * (d @ pole); p = norm(p); return np.stack([d, p, np.cross(d, p)], 1)
 def aim(d0, p0, d1, p1): return frame(A(*d1), A(*p1)) @ frame(A(*d0), A(*p0)).T
+def hinge(H, E, pole):
+    """굽힘 평면의 법선. 비틀림을 여기서 얻으면 뼈가 pole 방향을 지나가도 뒤집히지 않는다."""
+    d = norm(E - H); p = A(*pole); return norm(np.cross(d, p - d * (d @ p)))
 def ik2(H, T, l1, l2, pole):
     """두 마디 관절. (무릎 위치, 실제 끝 위치)"""
     v = T - H; L = np.linalg.norm(v); d = v / max(L, 1e-6); L = min(max(L, abs(l1-l2) + .004), (l1+l2) * .9995)

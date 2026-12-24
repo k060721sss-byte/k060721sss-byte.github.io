@@ -44,6 +44,13 @@ export class Render {
         #else
           c = textureLod(tC, uv, 0.).rgb;
         #endif
+        #ifdef FXAA
+          { vec2 px = 1. / res; vec3 LW = vec3(.3, .59, .11); 
+            #define TL(o) dot(sqrt(min(textureLod(tC, uv + (o) * px, 0.).rgb, vec3(4.))), LW)
+            float lm = dot(sqrt(min(c, vec3(4.))), LW), a = TL(vec2(-1., -1.)), b = TL(vec2(1., -1.)), d = TL(vec2(-1., 1.)), e = TL(vec2(1., 1.)); float mn = min(lm, min(min(a, b), min(d, e))), mx = max(lm, max(max(a, b), max(d, e)));
+            if (mx - mn > max(.03, mx * .12)) { vec2 g = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); g = clamp(g / (min(abs(g.x), abs(g.y)) + max((a + b + d + e) * .03, .008)), -8., 8.) * px;
+              vec3 A = .5 * (min(textureLod(tC, uv + g * (1. / 3. - .5), 0.).rgb, vec3(4.)) + min(textureLod(tC, uv + g * (2. / 3. - .5), 0.).rgb, vec3(4.))); vec3 B = A * .5 + .25 * (min(textureLod(tC, uv - g * .5, 0.).rgb, vec3(4.)) + min(textureLod(tC, uv + g * .5, 0.).rgb, vec3(4.))); float lb = dot(sqrt(B), LW); c = lb < mn || lb > mx ? A : B; } }
+        #endif
         if (glitch > .001) { c.r = textureLod(tC, uv + vec2(.006 * glitch, 0.), 0.).r; c.b = textureLod(tC, uv - vec2(.006 * glitch, 0.), 0.).b; }
         c += texture2D(tB, uv).rgb * bloom;
         vec2 q = (uv - .5) * vec2(mix(1., asp, .35), 1.); float v = dot(q, q); c *= 1. - vig * smoothstep(.12, .85, v * 1.7);
@@ -63,7 +70,7 @@ export class Render {
     const t = this.tier; this.rt && this.rt.dispose(); (this.bl || []).forEach(x => x.dispose());
     const rt = this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: t.msaa, minFilter: t.dof ? T.LinearMipmapLinearFilter : T.LinearFilter, generateMipmaps: !!t.dof, depthTexture: t.dof ? new T.DepthTexture(4, 4, T.UnsignedIntType) : null });
     this.bl = Array.from({ length: t.bloom }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
-    this.fin.defines = t.dof ? { DOF: 1 } : {}; this.fin.needsUpdate = true;
+    this.fin.defines = Object.assign({}, t.dof && { DOF: 1 }, !t.msaa && { FXAA: 1 }); this.fin.needsUpdate = true;
     this.u.tC.value = rt.texture; this.u.tB.value = this.bl[0].texture; this.u.tD.value = t.dof ? rt.depthTexture : null;
     this.size();
   }

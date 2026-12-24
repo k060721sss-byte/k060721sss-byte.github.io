@@ -143,7 +143,9 @@ def curtain(xa, xb, y, z0, z1, m, g, f=9, amp=.035, ax='x'):
     grid(int(f*10), 8, fn, m, g, .7, thick=.006, name='curtain')
 curtain(.55, .92, .07, .72, 2.1, must, K, 5); curtain(2.48, 2.85, .07, .72, 2.1, must, K, 5); tube([(.5, .07, 2.12), (2.9, .07, 2.12)], .012, brass, K)
 # 액자 대신 아이 그림
-decal((.012, 2.35, 1.1), (0, -.62, 0), (0, 0, .44), famM, K, 'family2', 1)
+decal((.012, 1.73, 1.1), (0, .62, 0), (0, 0, .44), famM, K, 'family2', 1)
+CR = {n: mat('crayon_'+n, '#ffffff', .9, img=D+f'crayon_{n}.png') for n in ('home', 'map', 'cat')}
+decal((.004, 1.39, .3), (0, .72, 0), (0, 0, .512), CR['home'], 'free', 'cr'); decal((3.884, 3.72, .3), (0, .86, 0), (0, 0, .44), CR['cat'], 'free', 'cr'); decal((13.1, 5.204, .085), (-1.96, 0, 0), (0, 0, .49), CR['map'], 'free', 'cr')
 
 # ───────── 거실
 def sofa(x0, x1, y0, y1):
@@ -242,6 +244,8 @@ def fakedoor(xc, y, out, g):
 fakedoor(12.3, 6.5, -1, H); fakedoor(10.6, 5.2, 1, H); box(11.85, 12.75, 6.485, 6.5, 0, .012, strip, H, 0, w=.3)
 box(10.14, 10.2, 6.478, 6.5, .22, .3, white, H, .006); box(10.148, 10.192, 6.462, 6.48, .3, .36, warm, H, .008, w=.4)  # 콘센트 취침등
 for i, (x, z, w, h) in enumerate(((11.6, .95, .3, .375), (12.0, 1.12, .26, .325))): box(x-w/2-.025, x+w/2+.025, 5.195, 5.222, z-.025, z+h+.025, (oak, walnut)[i], H, .006); decal((x+w/2, 5.224, z), (-w, 0, 0), (0, 0, h), ph[i], H, 'ph', 1.2)
+runM = mat('runner', '#ffffff', .95, img=D+'runner.png', nor='curly_teddy_natural', uv=1)
+grid(48, 10, lambda u, v: (10.05+2.75*u, 5.56+.584*v, .007+.0012*sin(u*40+v*3)), runM, H, 1.6, thick=.006, name='runner', uvs=True); LV['rugs'].append(dict(x0=10.05, x1=12.8, z0=-6.144, z1=-5.56, h=.01))
 box(13.18, 13.32, 5.2, 6.5, -.001, .02, metal, H, .006, 3, 2, 'sill')
 box(13.21, 13.29, 5.2, 6.5, 2.0, 2.1, black, H, .006); box(13.2, 13.3, 5.2, 6.5, 2.1, ZH, wallH, H, 0, w=.4)
 for y in (5.2, 5.84, 6.47): box(13.24, 13.285, y, y+.03, .02, 2.0, black, H, .003) if y > 5.3 else None
@@ -273,6 +277,12 @@ for i in range(74):
     t = (i+.5)/74; a = i*2.39996; z = .34+t*1.28; r = (1-(z-.24)/1.48)*.6*.96; p = (TX2+r*cos(a), TY2+r*sin(a), z); c = ('#ffb45a', '#ffcf87', '#ffa24a')[i % 3]
     if i % 3: o = ball(*p, .0105, mat('bulb%d' % (i % 3), c, .5, emit=c, estr=9), 'free', 8); LAMPS.append(p)
     else: o = ball(p[0], p[1], p[2]-.02, rr.uniform(.026, .036), (red, brass, cream, knitN)[i//3 % 4] if i//3 % 4 != 3 else blue, 'free', 16)
+for yy, x0, x1 in ((6.482, 10.3, 11.8), (6.482, 12.85, 13.15), (5.218, 11.15, 13.1)):
+    n = int((x1-x0)/.17); pts = []
+    for i in range(n+1):
+        u = i/n; sg = abs(sin(u*pi*max(1, round((x1-x0)/.8)))); p = (x0+(x1-x0)*u, yy, 1.42-.13*sg); pts.append(p); c = ('#ffb45a', '#ffcf87', '#ffa24a')[i % 3]; ball(p[0], p[1], p[2]-.02, .0115, mat('bulb%d' % (i % 3), c, .5, emit=c, estr=9), 'free', 8)
+        if i % 2 == 0: LAMPS += [(p[0], yy+(-.05 if yy > 6 else .05), p[2]-.03)]
+    tube(pts, .003, green, 'free', 5)
 def star(x, y, z, r):
     bm = bmesh.new(); c1, c2 = bm.verts.new((0, -.022, 0)), bm.verts.new((0, .022, 0)); v = [bm.verts.new((r*(1 if k % 2 == 0 else .45)*sin(k*pi/5), 0, r*(1 if k % 2 == 0 else .45)*cos(k*pi/5))) for k in range(10)]
     for k in range(10): bm.faces.new((c1, v[k], v[(k+1) % 10])); bm.faces.new((c2, v[(k+1) % 10], v[k]))

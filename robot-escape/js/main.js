@@ -65,6 +65,7 @@ function step(dt) {
 }
 function sound() { if (!AU.A.ctx) return; const on = G.mode === 'play' || (S && S.phase === 'snow'), v = clamp(rob.real || 0, 0, 2), y = G.scene === 'yard'; AU.loop('motor', on && rob.mood !== 'sleep' ? .16 + v * .2 : 0, .85 + v * .35); AU.loop('suction', on && !y ? .05 + v * .07 : 0, .95 + v * .1); AU.loop('snow_glide', on && y ? clamp(v * .6, 0, .6) : 0, .9 + v * .2); }
 const draw = () => R.frame(G.scene === 'yard' ? yard.scene : house.scene, cam.c);
+addEventListener('unhandledrejection', e => { track('escape_err', { m: String(e.reason && e.reason.message || e.reason).slice(0, 80) }); if (S) setTimeout(() => S.recover(), 1200); });
 let last = 0, acc = [], chk = 0;
 function loop(t) {
   requestAnimationFrame(loop); let dt = Math.min(.05, (t - last) / 1000 || .016); const raw = (t - last) / 1000; last = t; if (document.hidden || G.mode === 'card' && !G.dirty) return; step(dt); draw();

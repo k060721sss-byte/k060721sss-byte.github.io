@@ -80,7 +80,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v21').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v22').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -252,6 +252,7 @@ else:
 # ================================================================ 2. 색
 ORANGE, DEEP, CREAM, WHITE, PINK = map(np.array, ([.925, .640, .365], [.775, .405, .165], [.970, .850, .690], [.992, .965, .920], [.930, .620, .575]))
 ss = smoothstep
+COLLAR_C, COLLAR_N = np.array([0, -.1640, .2560]), np.array([0, -.86, .51]) / math.hypot(.86, .51)
 
 
 def paint(P, Nn):
@@ -362,7 +363,8 @@ def paint(P, Nn):
     cheek = hd * ss(.074, .100, ax) * (1 - ss(.285, .315, z_))
     f = np.maximum(f, np.maximum(chest, np.maximum(belly, cheek)))
     f = np.where(ear > .5, .22, f)
-    f *= ss(.0235, .036, ed)
+    f *= ss(.0265, .046, ed)
+    f *= .15 + .85 * ss(.009, .026, np.abs((P - COLLAR_C) @ COLLAR_N))          # 목줄이 털에 묻히지 않게
     f *= ss(.013, .030, np.linalg.norm(P - (cs.NOSE - [0, 0, .003]), axis=1))
     mouth = np.hypot(np.clip(ax - .024, 0, 1), np.hypot(z_ - .248, np.clip(y + .28, 0, 1)))
     f *= .25 + .75 * ss(.004, .022, mouth)
@@ -625,7 +627,7 @@ for s, sx in (('L', 1), ('R', -1)):
     tilt = rad(5) * sx                                       # 안쪽이 살짝 낮게: 못마땅한 눈
     Rt = np.array([[math.cos(tilt), 0, -math.sin(tilt)], [0, 1, 0], [math.sin(tilt), 0, math.cos(tilt)]])
     Rl = Ry @ Rt
-    for up_, e0, e1, bone in ((1, 14, 140, 'lidU_'), (0, -36, -140, 'lidD_')):
+    for up_, e0, e1, bone in ((1, 18, 140, 'lidU_'), (0, -36, -140, 'lidD_')):
         la = np.radians(np.linspace(-84, 84, 21))
         sg = 1 if up_ else -1
         # (각도, 반지름) 옆모습: 안쪽 가장자리 → 도톰한 끝(어두운 눈선) → 바깥 껍질
@@ -681,7 +683,7 @@ for sx in (-1, 1):                                           # 콧구멍
     tube(det, p + NC, np.array([.0004, .0010, .0012, .0011, .0008, .0003]), 'head', 'nostril')
 # 입: 인중 + 양쪽
 zz = np.linspace(cs.NOSE[2] - .0062, .2490, 9)
-tube(det, np.column_stack([zz * 0, csm_open(front_y(zz * 0, zz)) - .0004, zz]), .0010, 'head', 'mouth')
+tube(det, np.column_stack([zz * 0, csm_open(front_y(zz * 0, zz)) - .0004, zz]), .0010, 'head', 'mouth', up=(0, 1, 0))
 for s, sx in (('L', 1), ('R', -1)):
     a = np.linspace(0, 1, 13)
     x_ = a * .0310
@@ -707,8 +709,7 @@ for sx in (-1, 1):
         p = b0 + np.array([.35, -.35, .8]) * (a * .034)[:, None] + np.array([.012, .012, -.004]) * (a ** 2)[:, None]
         tube(det, p * [sx, 1, 1], .0006 * (1 - .85 * a) + .00008, 'head', 'whisker', 3)
 # 목줄: 머리와 몸 사이 골을 따라
-CC, CN = np.array([0, -.1640, .2560]), np.array([0, -.86, .51])
-CN = CN / np.linalg.norm(CN)
+CC, CN = COLLAR_C, COLLAR_N
 e1, e2 = np.array([1., 0, 0]), np.cross(CN, [1., 0, 0])
 nS = 56
 fi = np.linspace(0, 2 * pi, nS, endpoint=False)
@@ -791,7 +792,7 @@ def eye_tex(n=256):
     c = c * (1 - ss(.74, .97, k)[..., None]) + D_ * ss(.74, .97, k)[..., None]
     c *= (.84 + .30 * fib)[..., None]
     c *= (1.0 + .22 * ss(-.1, .32, yy) - .10 * ss(.0, -.3, yy))[..., None]         # 아래쪽이 환하다
-    pw, ph_ = .092, .245
+    pw, ph_ = .080, .235
     d = np.hypot(xx / pw, yy / ph_) ** 1.0
     pu = 1 - ss(.92, 1.06, d)
     c = c * (1 - pu[..., None]) + np.array([.035, .022, .02]) * pu[..., None]

@@ -132,7 +132,7 @@ class Char:
     def leg(s, po, sd, ankle, Rf, pole=(0, -1, 0), toe=None):
         r = s.rig; S = '_L' if sd > 0 else '_R'; H = po.at('thigh' + S); a, b, c = r.pos['thigh'+S], r.pos['shin'+S], r.pos['foot'+S]; l1 = np.linalg.norm(b-a); l2 = np.linalg.norm(c-b)
         K, E = ik2(H, A(*ankle), l1, l2, A(*pole)); fwd = A(0, -1, 0)
-        po.R['thigh'+S] = aim(b-a, fwd, K-H, pole); po.R['shin'+S] = aim(c-b, fwd, E-K, pole); po.R['knee'+S] = slerpR(po.R['thigh'+S], po.R['shin'+S], .5)
+        N = hinge(H, E, pole); po.R['thigh'+S] = aim(b-a, fwd, K-H, np.cross(N, K-H)); po.R['shin'+S] = aim(c-b, fwd, E-K, np.cross(N, E-K)); po.R['knee'+S] = slerpR(po.R['thigh'+S], po.R['shin'+S], .5)
         po.R['foot'+S] = Rf
         if 'toe'+S in r.pos: po.R['toe'+S] = Rf if toe is None else toe
     def foot(s, po, sd, x, y, heel=0., lift=0., yaw=0., pole=None, zrot=0.):
@@ -144,14 +144,14 @@ class Char:
     def arm(s, po, sd, wrist, pole, fing=None, palm=None, tw=.5, hand_rel=None):
         """wrist: 세계 위치, pole: 팔꿈치 방향, fing/palm: 손끝/손바닥 방향"""
         r = s.rig; S = '_L' if sd > 0 else '_R'; a, b, c = r.pos['upperarm'+S], r.pos['forearm'+S], r.pos['hand'+S]; H = po.at('upperarm'+S); l1 = np.linalg.norm(b-a); l2 = np.linalg.norm(c-b)
-        K, E = ik2(H, A(*wrist), l1, l2, A(*pole)); back = A(0, 1, 0); po.R['upperarm'+S] = aim(b-a, back, K-H, pole); Rf = aim(c-b, back, E-K, pole)
+        K, E = ik2(H, A(*wrist), l1, l2, A(*pole)); back = A(0, 1, 0); N = hinge(H, E, pole); po.R['upperarm'+S] = aim(b-a, back, K-H, np.cross(N, K-H)); Rf = aim(c-b, back, E-K, np.cross(N, E-K))
         d0 = norm(c-b); n0 = norm(np.cross(d0, A(0, -1, 0))) * sd                                                # 쉬는 자세 손끝, 손바닥
         if fing is not None: Rh = aim(d0, n0, fing, palm)
         else: Rh = Rf @ (hand_rel if hand_rel is not None else np.eye(3))
         # 손목 비틀림의 일부를 아래팔이 나눠 갖는다
         q = quat(Rf.T @ Rh); ax = q[:3] @ d0; tw_a = 2 * math.degrees(math.atan2(ax, q[3])); tw_a = (tw_a + 180) % 360 - 180
         Rf = Rf @ rot(d0, tw_a * tw); po.R['forearm'+S] = Rf; po.R['hand'+S] = Rh
-        Rb = aim(c-b, back, E-K, pole); po.R['elbow'+S] = slerpR(po.R['upperarm'+S], Rb, .5)
+        Rb = aim(c-b, back, E-K, np.cross(N, E-K)); po.R['elbow'+S] = slerpR(po.R['upperarm'+S], Rb, .5)
         return E
 
 CH = [('FL', 28), ('SL', 90), ('BL', 150), ('BR', -150), ('SR', -90), ('FR', -28)]
@@ -179,7 +179,7 @@ def skirt_pose(ch, po, flare=0., lagx=0., lagy=0., legw=(1., 1.), floor=.012, st
         elif n[0] == 'B': u = min(t * 1.0, t2 * .4, 5); w = min(s * .95, u * .8, 6)
         else: u = t * .80; w = s * .62 if s > 0 else s * .45; w = mix(w, u * .30, sstep(15, 55, u))
         if n[0] in 'FS' and t > 4:                                          # 허벅지가 들리면 자락의 시작점도 허벅지 둘레로 함께 돈다
-            q = P[0] - r.pos['thigh'+S]; Rh = po.rot('hips'); kk = .95 if n[0] == 'F' else .6; po.off['sk1_' + n] = RX(-u * kk) @ q - Rh @ q + (A(sx * .034, 0, .01) * sstep(15, 55, u) if n[0] == 'S' else 0)
+            q = P[0] - r.pos['thigh'+S]; Rh = po.rot('hips'); kk = .95 if n[0] == 'F' else .6; po.off['sk1_' + n] = RX(-u * kk) @ q - Rh @ q + (A(sx * .046, -.012, .030) * sstep(15, 55, u) if n[0] == 'S' else A(sx * .012, -.020, .034) * sstep(25, 60, u))
         u = u * (1 - stiff) + flare * (1 if n[0] == 'F' else -1 if n[0] == 'B' else 0) + lagy; w = w * (1 - stiff) + lagy * 1.8 + flare * (1 if n[0] == 'F' else -1 if n[0] == 'B' else 0)
         lift = sstep(15, 55, u) if n[0] == 'S' else 0.; out = sx * ((flare + max(0, sp) * .8 + 13 * lift) if n[0] == 'S' else max(0, sp) * .95) + lagx; par = po.at('sk1_' + n); D0 = [norm(P[1] - P[0]), norm(P[2] - P[1])]; L = [np.linalg.norm(P[1] - P[0]), np.linalg.norm(P[2] - P[1])]
         for i, (b, ang, ln) in enumerate((('sk1_' + n, u, L[0]), ('sk2_' + n, w, L[1]))):
