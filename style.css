@@ -319,7 +319,12 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
   .sec-title { font-size: 26px; }
   .contact { padding-top: 48px; }
   .reads { padding-top: 48px; }
-  .reads-list { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .reads .sec-title { margin-bottom: 14px; }
+  .reads-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .reads-list a { padding-top: 10px; border-top-width: 2px; }
+  .reads-list b { margin-top: 0; font-size: 15px; letter-spacing: -.02em; }
+  .reads-list span { margin-top: 1px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 폰에선 한 줄만 */
+  .reads-all { margin-top: 14px; }
   .mailbox { padding: 20px 18px; box-shadow: 4px 4px 0 var(--ink); border-width: 2px; }
   .mail-lead { font-size: 19px; }
   .mail-sub { font-size: 16px; }
