@@ -10,7 +10,8 @@ export const url = f => `assets/${f}${V}`;
 // glz = gzip으로 한 번 더 누른 glb
 const tries = async (f, n = 3) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i >= n - 1) throw e; console.warn('다시'); await new Promise(r => setTimeout(r, 700 * (i + 1))); } };   // 한 번 끊겼다고 멈추지 않는다
 export const glb = n => tries(() => glb1(n));
-const glb1 = async n => { const r = await fetch(url(n + '.glz')); if (!r.ok) throw new Error(n + ' ' + r.status); const b = window.DecompressionStream ? await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : (await import('../vendor/gunzip.js')).gunzip(new Uint8Array(await r.arrayBuffer())).buffer; return gltf.parseAsync(b, ''); };
+const PRE = {}; export const pre = n => { PRE[n] = fetch(url(n + '.glz')).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); };   // 준비하는 동안 받아 두기만 한다
+const glb1 = async n => { let r = null; if (PRE[n]) { const b = await PRE[n]; PRE[n] = null; if (b) r = new Response(b); } if (!r) r = await fetch(url(n + '.glz')); if (!r.ok) throw new Error(n + ' ' + r.status); const b = window.DecompressionStream ? await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : (await import('../vendor/gunzip.js')).gunzip(new Uint8Array(await r.arrayBuffer())).buffer; return gltf.parseAsync(b, ''); };
 
 // 소품과 마당이 집과 똑같은 그림을 쓰면 파일에서 빼 두었다 (src/share.py). 집 것을 이어 붙인다
 const SH0 = {}; export const shareTex = root => { const d = new Set(); root.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) { if (d.has(m) || !m.userData.share) continue; d.add(m); for (const [k, n, q, s] of m.userData.share) if (SH0[n]) { m[k] = SH0[n][q]; if (k === 'normalMap') m.normalScale.multiplyScalar(s); } m.needsUpdate = true; } }); };

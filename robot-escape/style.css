@@ -148,3 +148,14 @@ body:not(.touch) :is(#bTop, #bUndo, #btns button) { position: relative; } body:n
 .nobat #bat { opacity: 0 !important; } .epi #bat { transition: opacity .5s; }
 @media (min-aspect-ratio: 4/5) { .epi #bat { left: max(3.4vw, env(safe-area-inset-left)); top: 11vh; transform: none; } .epi #bat b { font-size: clamp(34px, 4.8vw, 62px); } .epi.batr #bat { left: auto; right: 5vw; top: 13vh; } }   /* 벽의 그림과 고양이를 가리지 않는 자리 */
 @media (max-aspect-ratio: 4/5) and (max-width: 520px) and (max-height: 600px) { #photo:not(:has(#pt button)) :is(#pc, #pi) { height: 31vh; } #photo:has(#pt button) :is(#pc, #pi) { height: 32vh; } #photo:has(#pt button) #pb { height: 28vh; } }
+body:not(.hud) #mark { visibility: hidden; }   /* 장면이 흐르는 동안 길 안내는 없다 */
+.copy { word-break: keep-all; white-space: pre-line; text-wrap: balance; } @media (max-aspect-ratio: 4/5) and (max-height: 700px) { .tt { top: 70px; } h1 { font-size: clamp(50px, 16.5vw, 96px); } .copy { margin-top: 8px; } }
+/* 하얀 눈 위의 글씨에는 어두운 바탕을 깐다 */
+.shared.snowy #ends, .touch.shared.snowy #keys { background: rgba(12, 22, 52, .56); border-radius: 12px; padding: 5px 12px; } .touch.shared.snowy #keys { width: fit-content; }
+@media (max-aspect-ratio: 4/5) { .shared.snowy #ends { left: 50%; right: auto; transform: translateX(-50%); width: max-content; } .touch.shared.snowy #keys { margin-inline: auto; } }
+@media (max-aspect-ratio: 4/5) { .touch.relay.insnow:has(#pad.hint) #sub, .touch.insnow.top #sub { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 172px); } }
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) { .touch.hud:not(.memo) #sub { left: 112px; right: 206px; width: auto; transform: none; } .touch.hud:not(.insnow) #goal { width: min(62vw, calc(100vw - 372px)); } .touch.hud:not(.insnow) #goal p { font-size: 16px; } .touch.hud:not(.insnow) #goal small { font-size: 13px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) { .touch.insnow:has(#pad.hint) #sub { bottom: 8px; } .insnow:has(#pad.hint):has(#sub p) #pad small { opacity: 0; } }
+@media (max-aspect-ratio: 4/5) and (max-height: 700px) { [lang="en"] body:not(.shared) h1 { font-size: 13.2vw; } }
+@media (max-height: 400px) and (min-aspect-ratio: 4/5) { h1, [lang="en"] h1 { font-size: 40px; } }
+@media (max-aspect-ratio: 4/5) and (max-height: 660px) { .cwrap { padding-bottom: 8px; } }
