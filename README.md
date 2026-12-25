@@ -13,6 +13,13 @@
 - 고정 문구는 `data-t` 속성을 달면 자동으로 바뀐다. 게임 카드 영어는 `games.js`의 `en: { title, desc, tag }`.
 - 한국어 원문을 고치면 `lang-en.js` 키도 같이 고칠 것 (안 고치면 한국어로 보인다). 대표이미지(`thumb`)의 글자는 그림이라 영어판은 따로 만들어야 한다.
 
+## 로그인·기록 연동
+- `account.js`: 구글 로그인과 기록 맞추기. 홈과 게임들이 이 파일 하나를 같이 쓴다. 고치면 로그인한 모든 게임에 바로 영향이 간다. 새 게임 붙이는 법은 파일 맨 위에.
+- `account-ui.js`: 홈 오른쪽 위 버튼과 창. `login/`: 구글에서 돌아오는 페이지(토큰이 주소에 붙어 오므로 집계·광고 스크립트를 넣지 말 것).
+- 서버는 `supabase/account.sql`. `account.js`의 `CLIENT_ID`가 비어 있으면 버튼이 숨고 전부 꺼진다.
+- 구글 콘솔: OAuth 클라이언트(웹), 승인된 리디렉션 URI `https://5bunman.kr/login/`. Supabase: Authentication → Providers → Google 켜고 Client IDs에 같은 ID. 비밀키는 이 방식에서 쓰지 않는다.
+- 받는 정보나 저장 내용이 바뀌면 `privacy/`도 고칠 것.
+
 ## 연말 장식
 - `season.js`·`season.css`: 12월 24일~1월 1일(보는 사람 시계)에만 켜지고 저절로 꺼진다. 기간은 `index.html` 머리의 작은 스크립트에서 정한다.
 - 평소에 미리 보기: 주소 뒤에 `?season=on` (끄기 `?season=off`). 콘솔에서 `SEASON.jump(300)`을 치면 5분 뒤 모습.

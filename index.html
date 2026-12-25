@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6fe17140">
+<link rel="stylesheet" href="style.css?v=26e88f98">
 <!-- 연말 장식: 12월 24일~1월 1일에만 (?season=on / off 로 미리 보기) -->
 <script>
   (function () {
@@ -47,7 +47,7 @@
     if (q ? q[1] === 'on' : (m === 11 && n >= 24) || (m === 0 && n === 1)) document.documentElement.classList.add('season');
   })();
 </script>
-<link rel="stylesheet" href="season.css?v=24f1dd5b">
+<link rel="stylesheet" href="season.css?v=9cf3794a">
 </head>
 <body>
 
@@ -65,6 +65,8 @@
     <button type="button" data-lang="ko" lang="ko" aria-label="한국어">KR</button>
     <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
   </div>
+  <button class="acct-btn" id="acctBtn" type="button" aria-expanded="false" aria-controls="acctBox" hidden>로그인</button>
+  <div class="acct-box" id="acctBox" hidden></div>
 </header>
 
 <main>
@@ -147,10 +149,12 @@
 <div class="fx" id="fx" aria-hidden="true"></div>
 
 <script src="lang.js?v=abaa04e3"></script>
-<script src="lang-en.js?v=37032d00"></script>
+<script src="lang-en.js?v=ca7e3178"></script>
 <script src="season.js?v=75dc1205"></script>
 <script src="games.js?v=22a80f9e"></script>
 <script src="main.js?v=f7969532"></script>
+<script src="account.js?v=00532dbd"></script>
+<script src="account-ui.js?v=1a7c813b"></script>
 <script src="eggs.js?v=40d5c0e3"></script>
 </body>
 </html>

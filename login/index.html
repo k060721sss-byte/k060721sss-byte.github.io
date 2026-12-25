@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 구글 로그인이 끝나고 돌아오는 곳. 주소에 로그인 토큰이 붙어 오므로 방문자 집계·광고 스크립트를 넣지 않는다 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>로그인 · 5분만</title>
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="stylesheet" href="/style.css?v=26e88f98">
+</head>
+<body class="login-page">
+<main>
+  <p class="login-msg" id="msg" role="status">기록을 불러오는 중…</p>
+  <a class="acct-go" id="back" href="/" hidden>돌아가기</a>
+</main>
+<script src="/lang.js?v=abaa04e3"></script>
+<script src="/lang-en.js?v=ca7e3178"></script>
+<script src="/account.js?v=00532dbd"></script>
+<script>
+  (function () {
+    var msg = document.getElementById("msg"), back = document.getElementById("back");
+    document.title = tr(document.title);
+    msg.textContent = tr("기록을 불러오는 중…"); back.textContent = tr("돌아가기");
+    ACCT.finish().then(function (r) {
+      if (r.ok || r.why === "cancel") { location.replace(r.back); return; }
+      msg.textContent = tr("로그인이 안 됐어요. 돌아가서 다시 해 주세요.");
+      back.href = r.back; back.hidden = false;
+    });
+  })();
+</script>
+</body>
+</html>
