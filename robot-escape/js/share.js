@@ -1,6 +1,7 @@
 // 눈밭 그림 카드와, 그림이 든 링크 (서버 없이 주소에 길을 담는다)
 import { G, $, clamp } from './core.js';
 import { fmt } from './ui.js';
+export { decode, decodeMess } from './path.js';
 const URL0 = 'https://5bunman.kr/robot-escape/';
 export const en = () => LANG === 'en' ? '-en' : '';   // 미리보기 글과 그림도 보내는 사람 말로
 export function encode(path, meta = {}, raw) {   // 점 최대 110개(이어 그린 그림은 200개), 좌표 하나에 1바이트
@@ -12,16 +13,30 @@ export function encode(path, meta = {}, raw) {   // 점 최대 110개(이어 그
   return b64(b);
 }
 const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const jumpy = p => p.some((a, i) => i && !a[2] && Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) > 3.4);   // 망가진 주소는 점이 멀리 튄다
 
-export function decode(s) { try { s = /^[\w-]*/.exec(s)[0]; s = s.slice(0, s.length - (s.length % 4 === 1)); const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (!(b[0] & 1) || b.length < 9) return null; const p = []; let cut = 0; for (let i = 3; i + 1 < b.length; i += 2) { if (!b[i]) { cut = !p.length ? 0 : b[i + 1] === 1 ? 2 : 1; continue; } p.push([b[i] / 255 * 19.2 - 9.6, b[i + 1] / 255 * 19.2 - 9.6, cut]); cut = 0; } if (p.length < 3 || jumpy(p)) return null; for (let r = 0; r < 2; r++) { const o = p.map(a => [a[0], a[1]]); for (let i = 1; i < p.length - 1; i++) if (!p[i][2] && !p[i + 1][2] && Math.abs(Math.atan2((o[i][0] - o[i - 1][0]) * (o[i + 1][1] - o[i][1]) - (o[i][1] - o[i - 1][1]) * (o[i + 1][0] - o[i][0]), (o[i][0] - o[i - 1][0]) * (o[i + 1][0] - o[i][0]) + (o[i][1] - o[i - 1][1]) * (o[i + 1][1] - o[i][1]))) < .75) for (const k of [0, 1]) p[i][k] = o[i][k] * .5 + (o[i - 1][k] + o[i + 1][k]) * .25; }   /* 1바이트로 줄이며 생긴 잔떨림을 편다. 별 모서리처럼 크게 꺾이는 곳은 그대로 둔다 */ const t = (b[1] << 8) | b[2]; return { raw: b.slice(3, 3 + (b.length - 3 >> 1) * 2), n: (b[0] >> 3) + 1, cat: !!(b[0] & 2), all: !!(b[0] & 4), time: t >= 10 && t < 3600 ? t : 0, path: p }; } catch (e) { return null; } }
 // 집 안에서 저지른 참사: 지나온 길과, 몇 번째부터 묻히고 다녔는지
 export function messLink(path) {
   const k0 = path.findIndex(p => p[3]), step = Math.max(.12, yl(path) / 104), q = []; let acc = 9, k = 0; path.forEach((p, i) => { if (i) acc += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]); if (acc >= step || i === k0 || i === path.length - 1) { if (i === k0) k = q.length; q.push(p); acc = 0; } }); if (q.length < 4) return URL0;
   const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/mess' + en() + '/?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-export function decodeMess(s) { try { s = /^[\w-]*/.exec(s)[0]; s = s.slice(0, s.length - (s.length % 4 === 1)); const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (b[0] !== 1 || b.length < 10) return null; const p = []; for (let i = 2; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 15.8, b[i + 1] / 255 * 8.2 - 8.1]); if (jumpy(p)) return null; return { mess: true, k: b[1], path: p }; } catch (e) { return null; } }
-export const link = (path, meta, raw) => URL0 + (meta && meta.cat ? 's/cat' : 's/snow') + en() + '/?snow=' + encode(path, meta, raw);
+// 무엇을 그렸는지 알아보면 그 모양의 미리보기를 붙인다. 서버가 없으니 미리 그려 둔 그림 가운데 가장 닮은 것을 고른다
+const arc = (x, y, r, a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + Math.cos(t) * r, y + Math.sin(t) * r]; }), TP = Math.PI * 2;
+export const SHAPES = {
+  heart: [Array.from({ length: 41 }, (_, i) => { const a = i / 40 * TP; return [16 * Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; })],
+  star: [Array.from({ length: 6 }, (_, i) => [Math.sin(i * TP * .4), -Math.cos(i * TP * .4)])], circle: [arc(0, 0, 1, 0, TP)], spiral: [Array.from({ length: 70 }, (_, i) => { const t = i / 69; return [Math.cos(t * TP * 2.6) * (.08 + t * .92), Math.sin(t * TP * 2.6) * (.08 + t * .92)]; })],
+  smile: [arc(0, 0, 1, 0, TP), arc(-.36, -.28, .07, 0, TP, 8), arc(.36, -.28, .07, 0, TP, 8), arc(0, .08, .52, .35, 2.79)], eight: [Array.from({ length: 97 }, (_, i) => { const t = i / 96 * TP; return [Math.sin(t) * 1.15, Math.sin(t) * Math.cos(t) * 1.15]; })],
+  house: [[[-.75, 1], [-.75, -.1], [0, -.95], [.75, -.1], [.75, 1], [-.75, 1]]], tree: [[[0, -1], [.8, .7], [-.8, .7], [0, -1]]] };
+function sig(S) {   // 획들을 14x14 칸에 흐리게 찍는다
+  const P = []; let L = 0; S.forEach(s => s.forEach((p, i) => i && (L += Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1])))); S.forEach(s => { for (let i = 1; i < s.length; i++) { const a = s[i - 1], b = s[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / L * 260)); for (let k = 0; k < n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } });
+  let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } const z = Math.max(b - a, d - c) || 1, N = 14, g = new Float32Array(N * N); for (const [x, y] of P) { const u = ((x - (a + b) / 2) / z + .5) * 10 + 1.5, v = ((y - (c + d) / 2) / z + .5) * 10 + 1.5; for (let j = Math.max(0, Math.floor(v - 2)); j < Math.min(N, v + 3); j++) for (let i = Math.max(0, Math.floor(u - 2)); i < Math.min(N, u + 3); i++) g[j * N + i] = Math.max(g[j * N + i], Math.exp(-((i - u) ** 2 + (j - v) ** 2) / 1.5)); }
+  const m = Math.hypot(...g) || 1; return g.map(q => q / m);
+}
+let SIG = null;
+export function shapeOf(path) {
+  const S = []; path.forEach((p, i) => { if (!i || (p[2] && p.length === 3)) S.push([]); S[S.length - 1].push(p); }); if (yl(path) < 3) return ''; if (!SIG) { SIG = []; for (const k in SHAPES) for (const r of k === 'circle' ? [0] : k === 'spiral' ? [0, 1.57, 3.14, 4.71] : k === 'eight' ? [0, 1.57, .3, -.3] : [0, .28, -.28]) for (const f of k === 'spiral' ? [1, -1] : [1]) SIG.push([k, sig(SHAPES[k].map(s => s.map(([x, y]) => [(x * Math.cos(r) - y * Math.sin(r)) * f, x * Math.sin(r) + y * Math.cos(r)])))]); }
+  const g = sig(S), B = {}; for (const [k, t] of SIG) { let d = 0; for (let i = 0; i < g.length; i++) d += g[i] * t[i]; B[k] = Math.max(B[k] || 0, d); } if (S.length < 3) delete B.smile; else delete B.spiral; const o = Object.entries(B).sort((a, b) => b[1] - a[1]); shapeOf.o = o; return o[0][1] > .84 && o[0][1] - o[1][1] > .02 ? o[0][0] : '';
+}
+export const link = (path, meta, raw) => URL0 + 's/' + (shapeOf(path) || (meta && meta.cat ? 'cat' : 'snow')) + en() + '/?snow=' + encode(path, meta, raw);
 
 const yl = path => path.reduce((s, a, i) => i && !(a[2] && a.length === 3) ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : s, 0);
 export const lengthOf = yl;

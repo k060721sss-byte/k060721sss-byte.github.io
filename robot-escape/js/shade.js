@@ -11,7 +11,9 @@ export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처
 const SCAN_F = `
   uniform vec4 scan, occ, chr[2]; uniform float scanA;
   // 카메라와 먼지 사이를 가리는 의자 다리나 문틀은 점점이 비운다. 깔개(1.7cm)는 바닥이다
-  void seeThrough(vec3 wp){ for (int i = 0; i < 2; i++) { vec4 c = chr[i]; if (c.w > .01 && wp.y > .004 && abs(wp.x - c.x) < c.z && abs(wp.z - c.y) < c.z && !(wp.y > .55 && wp.x > 4.95 && wp.x < 6.8 && wp.z > -6.4 && wp.z < -5.4) && c.w > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }   // 화면 바로 앞 의자는 통째로 비킨다
+  // 식탁과 의자, 건조대, 탁자, 책상처럼 다리만 있는 가구에서만. 소파나 문짝처럼 속이 찬 것은 뚫지 않고 카메라가 비켜 간다
+  bool legs(vec3 p){ return (p.x > 4.9 && p.x < 6.9 && p.z > -6.9 && p.z < -4.8) || (p.x > 7.1 && p.x < 8.4 && p.z > -5.45 && p.z < -4.55) || (p.x > .1 && p.x < 1.36 && p.z < -2.95 && p.z > -3.6 && p.y < .57); }
+  void seeThrough(vec3 wp){ if (occ.w < .02 || !legs(wp)) return; for (int i = 0; i < 2; i++) { vec4 c = chr[i]; if (c.w > .01 && wp.y > (c.z > .4 ? .019 : .004) && abs(wp.x - c.x) < c.z && abs(wp.z - c.y) < c.z && !(wp.y > .55 && wp.x > 4.95 && wp.x < 6.8 && wp.z > -6.4 && wp.z < -5.4) && c.w > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }   // 화면 바로 앞 의자는 통째로 비킨다
     if (occ.w < .02 || wp.y < .019 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; vec3 od = q - a * max(t, 0.); if (od.y < 0.) od.y *= .08; float r = length(od), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.32, w * 1.16, r) * smoothstep(.84, .77, t) * 1.02; float ql = length(q); k = max(k, smoothstep(.34, .27, ql) * smoothstep(.66, .80, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
   vec3 scanLight(vec3 wp, vec3 wn){
     if (scanA < .002) return vec3(0.);
@@ -30,12 +32,12 @@ const CLOTH_V = `{ vec3 q = (modelMatrix * vec4(transformed, 1.)).xyz; if (rack(
 `;
 export function patchEnv(m, L, kind) {
   (L.ms = L.ms || []).push(m); m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
-  const floor = kind === 'floor';
+  const floor = kind === 'floor', rug = kind === 'rug' || kind === 'rugk';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { dyn: L.ud = L.ud || { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, occ: U.occ, chr: U.chr, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + (kind === 'cloth' ? '\n' + RACK : '')).replace('#include <project_vertex>', (kind === 'cloth' ? CLOTH_V : '') + '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB, low; uniform float base, envK, time, key; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop; vec3 gN;' : ''}
+      varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB, low; uniform float base, envK, time, key; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop; vec3 gN;' : rug ? 'uniform sampler2D trail;' : ''}
       float hh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
       ${floor ? 'float ph(vec2 p, float b){ vec2 q = mat2(.8, .6, -.6, .8) * p; return b * (.62 + .76 * (vn(q * 19.) * .66 + vn(q.yx * 47. + 7.) * .28 + vn(q * 120.) * .06)); }' : ''}
@@ -51,6 +53,10 @@ export function patchEnv(m, L, kind) {
     if (kind === 'rug') f = f.replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 p = vWP.xz / vec2(.0125, .0072); float fw = max(fwidth(p.x), fwidth(p.y)), k = smoothstep(.95, .30, fw), w = floor(p.y); vec2 c = vec2(fract(p.x + .5 * mod(w, 2.)) - .5, fract(p.y) - .5); float h = 1. - dot(c * c, vec2(2.0, 3.0)), n = hh(vec2(w, floor(p.x + .5 * mod(w, 2.)))), b = vn(vWP.xz * 26.) * .6 + vn(vWP.xz * 70.) * .4;
         diffuseColor.rgb *= mix(.94, (.50 + .56 * h + .16 * (c.x * .6 - c.y)) * (.93 + .14 * n), k) * (.94 + .10 * b); }`);
+    // 러그에도 지나간 자국이 남는다: 밀고 간 자리는 털이 밝게 눕고, 참사는 실에 배어든다
+    if (rug) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if (rP > .01) normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), rP * .6));`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .42, rP);`).replace('#include <color_fragment>', `#include <color_fragment>
+      float rP = 0.; { vec4 tr = texture2D(trail, vec2((vWP.x - ${HOUSE.x.toFixed(2)}) / ${HOUSE.w.toFixed(2)}, (vWP.z - ${HOUSE.z.toFixed(2)}) / ${HOUSE.h.toFixed(2)})); diffuseColor.rgb *= mix(.93, 1.05, tr.r);
+        if (tr.b > .004) { vec2 q = mat2(.8, .6, -.6, .8) * vWP.xz; float n = vn(q * 19.) * .5 + vn(q.yx * 60. + 7.) * .5, h = tr.b * (.55 + .9 * n), tk = smoothstep(.30, .85, h); rP = smoothstep(.17, .36, h); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.19, .092, .036), vec3(.070, .030, .012), tk) * (.55 + .9 * dot(diffuseColor.rgb, vec3(.33)) * (1. - tk) + .35 * n), rP * .94); } }`);
     if (!floor && kind !== 'wall') f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nseeThrough(vWP);');
     if (floor) {
       f = f.replace('#include <map_fragment>', `#include <map_fragment>

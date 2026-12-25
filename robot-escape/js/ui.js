@@ -18,7 +18,7 @@ let gKey = ''; export function goal(t, s = '') { const k = t + s + LANG; if (k =
 export function rec(t) { el.rec.classList.toggle('on', !!t); if (t) el.rec.textContent = tr(t); }
 export function big(t, s, hi) { el.big.classList.toggle('on', !!t); if (t) { el.big.classList.toggle('hi', !!hi); el.big.textContent = tr(t); if (s) { const m = document.createElement('small'); m.textContent = tr(s); el.big.append(m); } } }
 let eyeOn = false, eyeP = null; const eyeXY = [-1, 0];
-export function eye(v, look, p) { const on = !!(v > .01 || look); if (on && !eyeOn) eyeXY[0] = -1; eyeOn = on; eyeP = p || null; el.eye.classList.toggle('on', !!on); el.eye.classList.toggle('hot', v > .45); el.eyeB.style.width = clamp(v) * 100 + '%'; }
+export function eye(v, look, p, hid) { const on = !!(v > .01 || look); if (on && !eyeOn) eyeXY[0] = -1; eyeOn = on; eyeP = p || null; el.eye.classList.toggle('on', !!on); el.eye.classList.toggle('hot', v > .45); el.eye.classList.toggle('hid', !!hid && v < .45); el.eyeB.style.width = clamp(v) * 100 + '%'; }
 export const cls = (c, v) => document.body.classList.toggle(c, !!v);
 export const mode = m => { G.mode = m; document.body.dataset.mode = m; };
 export const fmt = s => { s = Math.max(0, s); if (s >= 3600) return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60 % 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };

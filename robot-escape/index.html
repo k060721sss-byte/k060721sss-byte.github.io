@@ -49,7 +49,7 @@
   <div id="goal"><p id="goalT"></p><small id="goalS"></small></div>
   <div id="mems"><i></i><i></i><i></i><i></i><i></i></div>
 </div>
-<div id="eye" aria-hidden="true"><svg viewBox="0 0 64 40"><path d="M2 20C12 6 22 2 32 2s20 4 30 18C52 34 42 38 32 38S12 34 2 20Z" fill="none" stroke="currentColor" stroke-width="4"/><circle id="eyeP" cx="32" cy="20" r="9" fill="currentColor"/></svg><span><i id="eyeB"></i></span></div>
+<div id="eye" aria-hidden="true"><svg viewBox="0 0 64 40"><path d="M2 20C12 6 22 2 32 2s20 4 30 18C52 34 42 38 32 38S12 34 2 20Z" fill="none" stroke="currentColor" stroke-width="4"/><circle id="eyeP" cx="32" cy="20" r="9" fill="currentColor"/><path class="sl" d="M10 37 54 3" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><span><i id="eyeB"></i></span></div>
 <div id="mark" aria-hidden="true"><i></i><span></span></div>
 
 <div id="sub" role="status" aria-live="polite"></div>
@@ -102,6 +102,7 @@
   document.getElementById("reget").onclick = function(){ location.reload(); };
   setTimeout(noNet, 40000);
 </script>
+<script type="module" src="js/early.js"></script>
 <script type="module" src="js/main.js" onerror="noNet()"></script>
 </body>
 </html>
