@@ -106,3 +106,6 @@ body.epi #sub { bottom: 13vh !important; }
 .btn.hot { background: #fff3dc; color: #2a1c10; }
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) { body.hud #rec { top: 84px; left: max(16px, env(safe-area-inset-left)); transform: none; } }
 @media (max-aspect-ratio: 4/5) { .recl #rec { top: calc(15vh + 12px); } body.epi #sub { bottom: auto !important; top: 85.8vh !important; } }
+@media (max-aspect-ratio: 4/5) { .hud:not(.insnow):not(.epi) :is(#goal p, #goal small) { width: fit-content; margin-inline: auto; padding: 4px 14px; border-radius: 13px; background: rgba(12, 16, 34, .5); } .hud #goal small { margin-top: 4px; } .hud #goal :empty { display: none; }
+  .hud:not(.epi):not(.insnow) #rec { top: calc(max(14px, env(safe-area-inset-top)) + 158px); } .touch.hud:not(.insnow):not(.epi) #sub { top: calc(max(14px, env(safe-area-inset-top)) + 164px); } body.hud:not(.insnow):not(.epi):has(#rec.on) #sub { top: calc(max(14px, env(safe-area-inset-top)) + 196px); }
+  .hud:not(.epi) #sub p:not(.bot):not(.loud) { width: fit-content; margin-inline: auto; padding: 4px 14px; border-radius: 13px; background: rgba(12, 16, 34, .5); } }
