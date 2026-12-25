@@ -56,5 +56,10 @@ window.EN = {
   "충전한다": "Charge", "아직 아니다": "Not yet", "충전대다. 돌아갈까?": "The dock. Go back?", "문은 여전히 열려 있다. 그런데 여기가 따뜻하다.": "The door is still open. But it is warm here.",
   "그림 저장": "Save picture", "공유하기": "Share", "복사했어요": "Copied", "처음으로": "Title", "저장했어요": "Saved", "탈출": "Escape",
   "탈출 시간": "Escape time", "지나온 길": "Distance", "문턱 도전": "Sill attempts", "엄마에게 들킴": "Caught by Mom", "눈밭에 낸 길": "Path in the snow", "회": "",   "누군가의 로봇청소기가 눈밭에 남긴 길": "A path someone's robot vacuum left in the snow", "나도 탈출하기": "Escape too", "소리를 켜면 더 좋아요": "Better with sound on", "내 로봇청소기가 가출해서 눈밭에 이걸 그렸다": "My robot vacuum ran away and drew this in the snow", "3D 화면을 열 수 없는 브라우저예요.": "This browser cannot open 3D graphics.", "크롬이나 사파리에서 열어 주세요.": "Please open it in Chrome or Safari.", "우리 집 바닥이 이렇게 됐다": "This is what happened to my floor", "발밑에 무언가 있었다.": "There was something on the floor.", "다음엔": "Next time",
+  "범인": "Culprit", "범인은 웃고 있었다": "The culprit was smiling", "솔 들기": "Brush up", "솔 내리기": "Brush down", "솔을 들면 선이 끊긴다": "Lift the brush to break the line", "E 키": "E key", "브러시를 올립니다.": "Raising the brush.", "브러시를 내립니다.": "Lowering the brush.",
+  "좌우로 흔든다": "Wiggle left and right", "사장님이 볼 때까지": "Until the Boss notices", "사장님 관심 {n}%": "Boss interest {n}%", "무거우시다. 배터리가 두 배로 준다.": "He is heavy. The battery drains twice as fast.",
+  "벽에 적힌 글씨. \"눈 오면 같이 나가자.\"": "Writing on the wall. \"When it snows, let's go out together.\"",
+  "먼저 다녀간 길이 있다. 친구네 먼지다.": "Someone came through first. A friend's Dusty.", "배터리 {t}. 여기 다 쓴다.": "Battery {t}. I'll spend it all here.",
+  "화면이 잠깐 끊겼다. 하던 데서 이어 갈까?": "The picture cut out. Pick up where you left off?", "이어서 한다": "Continue", "처음부터": "Start over",
   "앞을 막은 상자. 신형 ▒▒▒.": "A box in the way. New ▒▒▒▒▒▒▒.",
 };

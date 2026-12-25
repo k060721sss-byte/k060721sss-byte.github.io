@@ -27,6 +27,7 @@ export function tabs(names, f) { const t = $('#pt'); t.textContent = ''; if (!na
 export function tab(k) { [...$('#pt').children].forEach((x, i) => x.classList.toggle('on', i === k)); }
 export function linkBox(u) { let i = $('#lk'); if (!i) { i = document.createElement('input'); i.id = 'lk'; i.readOnly = true; $('#cShare').after(i); } i.value = u; i.focus(); i.select(); }
 export function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+export function drain(n) { const e = document.createElement('em'); e.textContent = '-' + n; $('#bat').append(e); setTimeout(() => e.remove(), 900); }
 export let askAt = 0;
 export function askBox(q, y, n, safe) { askAt = performance.now(); const a = $('#ask'); a.classList.add('on'); a.firstElementChild.textContent = tr(q); $('#askY').textContent = tr(y); $('#askN').textContent = tr(n); return new Promise(r => { const f = v => { a.classList.remove('on'); G.asking = false; r(v); }; G.asking = f; $('#askY').onclick = () => f(true); $('#askN').onclick = () => f(false); $(safe ? '#askN' : '#askY').focus({ preventScroll: true }); }); }
 let lastB = ''; const v = new T.Vector3();

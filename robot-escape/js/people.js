@@ -37,11 +37,11 @@ export class Cat extends Actor {
       const s = src.clone(); s.geometry = geo; s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
     } }
   }
-  init() { if (this.bl) return; this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }
+  init() { if (this.bl) return; { const c = this.clips.sit; const v = n => { const t = c && c.tracks.find(t => t.name === n); return t && [...t.values.slice(0, t.getValueSize())]; }; this.lids = ['eye_R', 'lidU_R', 'lidD_R'].filter(n => this.n[n] && v(n + '.quaternion') && v(n + '.scale')).map(n => [this.n[n], new T.Quaternion(...v(n + '.quaternion')), new T.Vector3(...v(n + '.scale'))]); } this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }
   // 폴짝: a에서 b로 포물선
   leap(tx, ty, tz, h, d = .55, up = .32) { const p = this.root.position; this.jump = { t: 0, d, a: p.clone(), b: new T.Vector3(tx, ty, tz), h0: this.root.rotation.y, h1: h, up }; this.play('jump', { once: true, again: true, speed: this.dur('jump') / d, fade: .08 }); return new Promise(r => this.jump.r = r); }
   update(dt, rob) {
-    super.update(dt); this.t += dt; const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
+    super.update(dt); this.t += dt; this.wk = damp(this.wk || 0, this.wink || 0, 9, dt); if (this.wk > .01) for (const [b, q, s] of this.lids || []) { b.quaternion.slerp(q, this.wk); b.scale.lerp(s, Math.min(1, this.wk * 1.5)); } const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
     else if (this.state === 'ride') { p.set(rob.x, rob.y + .094, rob.z); this.root.rotation.y = rob.h; this.root.rotation.z = rob.roll * 1.5; this.root.rotation.x = rob.tilt * .8; }
     this.bl.visible = this.state !== 'ride' && !J;
   }

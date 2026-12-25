@@ -3,7 +3,7 @@ import * as T from '../vendor/lib.js';
 import { G } from './core.js';
 const PI = Math.PI, LB = 1.65, LD = 1.3 /* 구운 빛을 화면 밝기에 맞추는 배수 */, C = (r, g, b) => new T.Color(r, g, b);
 export const U = {
-  dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 },
+  dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 }, heroK: { value: 1 },
   p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, time: { value: 0 },
   trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, key: { value: 1 }, low: { value: C(0, 0, 0) }, fillX: { value: C(0, 0, 0) }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
 };
@@ -62,10 +62,10 @@ export function patchEnv(m, L, kind) {
 export function patchDyn(m, o = {}) {
   m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, envK: U.envK, fill: U.fill, fillX: U.fillX, ext: U.ext, scan: U.scan, scanA: U.scanA, ...(o.uniforms || {}) });
+    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, heroK: U.heroK, envK: U.envK, fill: U.fill, fillX: U.fillX, ext: U.ext, scan: U.scan, scanA: U.scanA, ...(o.uniforms || {}) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP, vPI, vPD; uniform sampler2D p0, p1; uniform vec3 dR, dTV, dS, dB; uniform float base, ext; ${o.vpars || ''}
-      vec3 probe(vec2 p){ if (ext > .5) return vec3(0.); vec2 u = vec2((p.x + .1) / 15.6, (p.y + 8.1) / 8.2); vec3 b = texture2D(p0, u).rgb, d = texture2D(p1, u).rgb; b *= b * ${(4 * LB).toFixed(2)} * base; d *= d * ${(4 * LD).toFixed(2)}; return b + d.r * dR + d.g * mix(dTV, dS, smoothstep(9.4, 9.9, p.x)) + d.b * dB; }`)
+      varying vec3 vWP, vPI, vPD; uniform sampler2D p0, p1; uniform vec3 dR, dTV, dS, dB; uniform float base, ext, heroK; ${o.vpars || ''}
+      vec3 probe(vec2 p){ if (ext > .5) return vec3(0.); vec2 u = vec2((p.x + .1) / 15.6, (p.y + 8.1) / 8.2); vec3 b = texture2D(p0, u).rgb, d = texture2D(p1, u).rgb; b *= b * ${(4 * LB).toFixed(2)} * base${o.hero ? ' * heroK' : ''}; d *= d * ${(4 * LD).toFixed(2)}; return b + d.r * dR + d.g * mix(dTV, dS, smoothstep(9.4, 9.9, p.x)) + d.b * dB; }`)
       .replace('#include <project_vertex>', `${o.vert || ''}\n#include <project_vertex>
         vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vec3 lk = vec3(.3, .55, .15);
         { vec2 c = (modelMatrix * vec4(0., 0., 0., 1.)).xz; c = mix(c, vWP.xz, .6); vPI = probe(c); float e = .28; vPD = vec3(dot(probe(c + vec2(e, 0.)) - probe(c - vec2(e, 0.)), lk), 0., dot(probe(c + vec2(0., e)) - probe(c - vec2(0., e)), lk)) / (dot(vPI, lk) + .02); }`);
@@ -80,6 +80,7 @@ export function patchDyn(m, o = {}) {
       #endif
       #endif`);
     if (o.frag) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag);
+    if (o.diff) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.diff);
     s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero && o.key !== 'fur' ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .32;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'dyn' + (o.key || '') + (o.hero ? 'h' : '');
@@ -91,14 +92,14 @@ export class Trail {
   constructor(r, box, size, w = .172) {
     this.r = r; this.box = box; this.rt = new T.WebGLRenderTarget(size, Math.round(size * box.h / box.w), { depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); this.rt.texture.anisotropy = 4;
     this.cam = new T.OrthographicCamera(0, 1, 1, 0, -1, 1); this.sc = new T.Scene(); this.w = w;
-    this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, w: { value: w }, k: { value: 1 }, poop: { value: 0 }, bx: { value: new T.Vector4(box.x, box.z, box.w, box.h) } },
+    this.w0 = w; this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, w: { value: w }, k: { value: 1 }, poop: { value: 0 }, bx: { value: new T.Vector4(box.x, box.z, box.w, box.h) } },
       vertexShader: 'varying vec2 p; uniform vec4 bx; uniform vec2 a, b; uniform float w; void main(){ vec2 lo = min(a, b) - w * 2.2, hi = max(a, b) + w * 2.2; p = mix(lo, hi, uv); vec2 n = (p - bx.xy) / bx.zw; gl_Position = vec4(n * 2. - 1., 0., 1.); }',
       fragmentShader: `varying vec2 p; uniform vec2 a, b; uniform float w, k, poop; float hh(vec2 q){ return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); } float vn(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
         void main(){ vec2 d = b - a; float t = clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0., 1.); float l = length(p - a - d * t) + (vn(p * 26.) - .5) * w * .09; float c = smoothstep(w, w * .82, l); float rim = smoothstep(w * .8, w * 1.06, l) * smoothstep(w * 1.75, w * 1.1, l) * (.55 + .75 * vn(p * 15.)); float s = poop * smoothstep(w * .86, w * .22, l); gl_FragColor = vec4(c * k, rim * k, s, 1.); }` });
     const q = new T.Mesh(new T.PlaneGeometry(1, 1), this.m); q.frustumCulled = false; this.sc.add(q); this.clear();
   }
   clear() { const c = new T.Color(); this.r.getClearColor(c); const a = this.r.getClearAlpha(); this.r.setRenderTarget(this.rt); this.r.setClearColor(0, 1); this.r.clear(); this.r.setRenderTarget(null); this.r.setClearColor(c, a); }
-  stamp(ax, az, bx, bz, poop = 0, k = 1) { const u = this.m.uniforms; u.a.value.set(ax, az); u.b.value.set(bx, bz); u.poop.value = poop; u.k.value = k; const ac = this.r.autoClear; this.r.autoClear = false; this.r.setRenderTarget(this.rt); this.r.render(this.sc, this.cam); this.r.setRenderTarget(null); this.r.autoClear = ac; }
+  stamp(ax, az, bx, bz, poop = 0, k = 1, w = 0) { const u = this.m.uniforms; u.w.value = w || this.w0; u.a.value.set(ax, az); u.b.value.set(bx, bz); u.poop.value = poop; u.k.value = k; const ac = this.r.autoClear; this.r.autoClear = false; this.r.setRenderTarget(this.rt); this.r.render(this.sc, this.cam); this.r.setRenderTarget(null); this.r.autoClear = ac; }
 }
 
 // 발밑 그늘

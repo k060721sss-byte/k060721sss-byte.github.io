@@ -125,7 +125,7 @@ def build(anim=True):
         for z, r, f, rb in LR:
             c = A(np.interp(-z, -LC[:, 0], LC[:, 1]), np.interp(-z, -LC[:, 0], LC[:, 2]), z)
             ph = (z - .30) * (98 if z < .30 else 50) + 4.; w = np.sin(ph + 1.5 * np.sin(la + .7) + .8 * np.sin(2 * la + 2.)) * (.62 + .38 * np.sin(la * 1 + z * 9 + 1.)) + .55 * np.sin(z * 40 - 2.1 * np.sin(la - .6) + 1.2)
-            rr = r + f * (.0052 * w + .0024 * np.sin(2 * la + z * 14)) + rb * .0007 * np.cos(la * LN / 2); R.append(np.stack([c[0] + rr * np.sin(la), c[1] - rr * np.cos(la) * (1.04 - .04 * rb), np.full(LN, z) + f * .0035 * np.sin(la * 2 + 1.)], 1))
+            rr = r + f * (.0024 * w + .0012 * np.sin(2 * la + z * 14)) + rb * .0007 * np.cos(la * LN / 2); R.append(np.stack([c[0] + rr * np.sin(la), c[1] - rr * np.cos(la) * (1.04 - .04 * rb), np.full(LN, z) + f * .0035 * np.sin(la * 2 + 1.)], 1))
         P = np.concatenate(R); T = []
         for i in range(len(LR) - 1):
             for j in range(LN):

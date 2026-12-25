@@ -26,8 +26,8 @@ export class Render {
       void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.); c += texture2D(t, vUv + d * px).rgb * 2.; vec2 e = vec2(i < 2 ? -1. : 1., mod(float(i), 2.) * 2. - 1.); c += texture2D(t, vUv + e * px).rgb; } gl_FragColor = vec4(c / 16. * k, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
     this.up.blending = T.AdditiveBlending; this.up.transparent = true;
     const u = this.u = { tC: { value: null }, tB: { value: null }, tD: { value: null }, asp: { value: 1 }, res: { value: new T.Vector2() }, near: { value: .02 }, far: { value: 60 }, time: { value: 0 }, toneMappingExposure: { value: 1 },
-      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .42 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .019 }, slow: { value: 0 }, bars: { value: 0 }, barK: { value: .085 } };
-    this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars, barK; uniform vec3 fadeC;
+      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .42 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .019 }, slow: { value: 0 }, bars: { value: 0 }, lids: { value: 0 }, barK: { value: .085 } };
+    this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars, lids, barK; uniform vec3 fadeC;
       #include <common>
       #include <tonemapping_pars_fragment>
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -61,10 +61,15 @@ export class Render {
         c = mix(c, c * vec3(1.07, 1., .9), warm); c = mix(c, c * c * (3. - 2. * c), .16);
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(vec3(.0031308), c));
         c += (h(uv * res + fract(time) * 91.) - .5) * grain;
-        c = mix(c, fadeC, fade); if (bars > 0. && abs(vUv.y - .5) > .5 - bars * barK) c = vec3(0.);
+        c = mix(c, fadeC, fade); if (lids > 0.) { float q = (vUv.x - .5) * 1.7, e = (1. - lids) * .74 * sqrt(max(0., 1. - q * q * .7)); c *= smoothstep(e + .05, e - .05, abs(vUv.y - .5)); } if (bars > 0. && abs(vUv.y - .5) > .5 - bars * barK) c = vec3(0.);
         gl_FragColor = vec4(c, 1.);
       }`, u);
     this.make();
+  }
+  // 사진 찍는 동안만 갈아 끼우는 작은 버퍼 한 벌. 돌려놓는 함수를 준다
+  album(w, h) {
+    const t = this.tier, u = this.u, K = [this.rt, this.bl, this.W, this.H, u.res.value.clone(), u.asp.value]; if (!this.alb || this.alb.t !== t) { if (this.alb) { this.alb.rt.dispose(); this.alb.out.dispose(); this.alb.bl.forEach(x => x.dispose()); } let q = w >> 1, z = h >> 1; this.alb = { t, rt: this.rt.clone(), out: new T.WebGLRenderTarget(w, h, { depthBuffer: false }), bl: this.bl.map(() => { const x = new T.WebGLRenderTarget(Math.max(2, q), Math.max(2, z), { type: T.HalfFloatType, depthBuffer: false }); q >>= 1; z >>= 1; return x; }) }; this.alb.rt.setSize(w, h); }
+    const set = (rt, bl, W, H, r, a) => { this.rt = rt; this.bl = bl; this.W = W; this.H = H; u.res.value.copy(r); u.asp.value = a; u.tC.value = rt.texture; u.tB.value = bl[0].texture; u.tD.value = t.dof ? rt.depthTexture : null; }; set(this.alb.rt, this.alb.bl, w, h, new T.Vector2(w, h), w / h); return () => set(...K);
   }
   make() {
     const t = this.tier; this.rt && this.rt.dispose(); (this.bl || []).forEach(x => x.dispose());
