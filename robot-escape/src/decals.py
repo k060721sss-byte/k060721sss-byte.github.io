@@ -72,10 +72,22 @@ def doll(d, x, y, s, coat, hair='#33251c', skin='#f6cfae'):
     d.rounded_rectangle([x-s*.5, y, x+s*.5, y+s*1.5], s*.38, fill=coat); soft(d, x, y-s*.35, s*.5, s*.5, hair); soft(d, x, y-s*.2, s*.42, s*.4, skin)
     for e in (-.16, .16): soft(d, x+e*s, y-s*.17, s*.035, s*.05, '#2a1f18')
     d.arc([x-s*.12, y-s*.12, x+s*.12, y+s*.04], 20, 160, fill='#c0563e', width=max(2, int(s*.035)))
+def back(d, x, y, s, coat, hair='#33251c', bun=0, hat=None):   # 뒷모습. 먼지는 식구들 얼굴을 본 적이 없다
+    d.rounded_rectangle([x-s*.5, y, x+s*.5, y+s*1.9], s*.38, fill=coat); soft(d, x, y+s*.02, s*.16, s*.12, '#eec4a2'); soft(d, x, y-s*.28, s*.44, s*.46, hat or hair)
+    if bun: soft(d, x, y-s*.72, s*.2, s*.18, hair)
+    if hat: soft(d, x, y-s*.78, s*.13, s*.13, '#fff4e2'); d.rounded_rectangle([x-s*.45, y-s*.16, x+s*.45, y+s*.02], s*.08, fill='#b83a34')
+    d.arc([x-s*.36, y+s*.1, x+s*.36, y+s*.5], 200, 340, fill=tuple(int(int(coat[i:i+2], 16)*.8) for i in (1, 3, 5)), width=max(2, int(s*.03)))
+def feet(d, x, y, s, c, sole='#fff4e2'):
+    for e in (-1, 1): d.rounded_rectangle([x+e*s*.30-s*.24, y-s*1.6, x+e*s*.30+s*.24, y+s*.1], s*.2, fill='#f3cfae'); soft(d, x+e*s*.30, y+s*.20, s*.29, s*.36, sole); soft(d, x+e*s*.30, y+s*.12, s*.27, s*.33, c)
 def photos():
-    def a(d): soft(d, 256, 700, 420, 190, '#e8c9a0'); doll(d, 170, 300, 150, '#3f5f8f'); doll(d, 340, 320, 140, '#f0d9d0'); doll(d, 256, 440, 78, '#ffd65c')
-    def b(d): d.rectangle([0, 430, 512, 640], fill='#c99a66'); soft(d, 200, 420, 70, 62, '#f6cfae'); soft(d, 300, 450, 100, 58, '#fff2dc'); soft(d, 180, 410, 6, 8, '#2a1f18'); soft(d, 215, 408, 6, 8, '#2a1f18'); soft(d, 200, 366, 20, 14, '#4a3626'); soft(d, 400, 530, 86, 30, '#fbf4e6'); soft(d, 400, 516, 30, 9, '#4a4a50')
-    def c(d): soft(d, 256, 600, 300, 160, '#f7f9ff'); [soft(d, 256, y, r, r, '#ffffff') for y, r in ((420, 110), (270, 78))]; soft(d, 236, 262, 6, 8, '#222'); soft(d, 280, 262, 6, 8, '#222'); d.polygon([(256, 280), (256, 296), (312, 292)], fill='#f0883a'); doll(d, 110, 380, 86, '#d23c3c')
+    def a(d):
+        soft(d, 256, 250, 92, 92, '#ffe9b0'); soft(d, 256, 700, 460, 250, '#d8b98a'); soft(d, 60, 480, 150, 60, '#b9c9a0'); soft(d, 470, 490, 150, 56, '#aebf98')
+        back(d, 150, 330, 140, '#3f5f8f'); back(d, 372, 345, 130, '#f0d9d0', '#5a3a26', 1); back(d, 262, 470, 84, '#ffcf4c', hat='#d23c3c'); d.line([218, 520, 196, 500], fill='#ffcf4c', width=20); d.line([306, 520, 326, 500], fill='#ffcf4c', width=20)
+    def b(d):
+        d.rectangle([0, 0, 512, 640], fill='#cda274'); [d.line([0, y, 512, y], fill='#bb8f61', width=5) for y in range(70, 640, 118)]; d.rounded_rectangle([-40, -60, 560, 150], 40, fill='#8fb0c8')
+        feet(d, 120, 300, 92, '#40536e'); feet(d, 392, 306, 84, '#eda3a0'); feet(d, 258, 300, 52, '#ffd65c'); soft(d, 256, 520, 92, 90, '#ece4d6'); soft(d, 256, 520, 78, 76, '#f8f2e6'); soft(d, 256, 500, 24, 22, '#e6dccb'); soft(d, 228, 548, 7, 7, '#e2603c'); soft(d, 284, 548, 7, 7, '#e2603c'); d.arc([228, 540, 284, 580], 20, 160, fill='#e2603c', width=6)
+    def b0(d): d.rectangle([0, 430, 512, 640], fill='#c99a66'); soft(d, 200, 420, 70, 62, '#f6cfae'); soft(d, 300, 450, 100, 58, '#fff2dc'); soft(d, 180, 410, 6, 8, '#2a1f18'); soft(d, 215, 408, 6, 8, '#2a1f18'); soft(d, 200, 366, 20, 14, '#4a3626'); soft(d, 400, 530, 86, 30, '#fbf4e6'); soft(d, 400, 516, 30, 9, '#4a4a50')
+    def c(d): soft(d, 256, 600, 300, 160, '#f7f9ff'); [soft(d, 256, y, r, r, '#ffffff') for y, r in ((420, 110), (270, 78))]; soft(d, 236, 262, 6, 8, '#222'); soft(d, 280, 262, 6, 8, '#222'); d.polygon([(256, 280), (256, 296), (312, 292)], fill='#f0883a'); back(d, 118, 390, 84, '#ffcf4c', hat='#d23c3c')
     photo(1, a, ((196, 214, 206), (236, 214, 184))); photo(2, b, ((238, 222, 200), (222, 190, 150))); photo(3, c, ((128, 160, 204), (206, 222, 240)))
 
 # 한글 블록 여섯 면

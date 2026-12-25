@@ -91,7 +91,7 @@ export class Cam {
     this.gd = cut ? now : Math.max(now, damp(this.gd || 0, need, need > (this.gd || 0) ? 7 : 2.2, dt)); if (this.gd > 1e-4) c.rotateX(-this.gd);
   }
   apply(dt) {
-    const s = this.s; s.t += dt; let k = clamp(s.t / s.d); k = s.e === 'lin' ? k : s.e === 'out' ? 1 - (1 - k) ** 3 : k * k * (3 - 2 * k); this.p.lerpVectors(s.p0, s.p1, k); this.l.lerpVectors(s.l0, s.l1, k); if (s.look) this.l.copy(s.look()); if (s.fn) s.fn(this.p, this.l, k, dt); this.fovT = lerp(s.f0, s.f1, k); if (this.port) this.fovT = Math.min(86, this.fovT * 1.32); const h = s.hand; this.c.position.set(this.p.x + Math.sin(G.t * 1.1) * h, this.p.y + Math.sin(G.t * 1.7) * h * .7, this.p.z + Math.cos(G.t * .9) * h); this.c.fov = this.fovT; this.c.updateProjectionMatrix(); this.c.lookAt(this.l); this.fdist = this.c.position.distanceTo(s.focus || this.l);
+    const s = this.s; s.t += dt; let k = clamp(s.t / s.d); k = s.e === 'lin' ? k : s.e === 'out' ? 1 - (1 - k) ** 3 : k * k * (3 - 2 * k); this.p.lerpVectors(s.p0, s.p1, k); this.l.lerpVectors(s.l0, s.l1, k); if (s.look) this.l.copy(s.look()); if (s.fn) s.fn(this.p, this.l, k, dt); this.fovT = lerp(s.f0, s.f1, k); if (this.port) this.fovT = Math.min(86, this.fovT * 1.32); const h = s.hand; this.c.position.set(this.p.x + Math.sin(G.t * 1.1) * h, this.p.y + Math.sin(G.t * 1.7) * h * .7, this.p.z + Math.cos(G.t * .9) * h); this.c.fov = this.fovT; this.c.updateProjectionMatrix(); if (s.up) this.c.up.copy(s.up); this.c.lookAt(this.l); this.c.up.set(0, 1, 0); this.fdist = this.c.position.distanceTo(s.focus || this.l);
   }
   update(dt, r, W) {
     if (this.mode === 'shot') { this.apply(dt); this.guard(dt); this.jolt(dt); return; }

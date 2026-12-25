@@ -1,7 +1,7 @@
 // 사장님(고양이), 엄마, 아빠, 아이. 그리고 라이다 기억
 import * as T from '../vendor/lib.js';
 import { G, clamp, lerp, damp, wrap, rnd, pick, smooth } from './core.js';
-import { U, patchDyn, blob } from './shade.js';
+import { U, patchDyn, blob, fuzzMat } from './shade.js';
 import { glb, url } from './house.js';
 const PI = Math.PI;
 
@@ -21,10 +21,7 @@ export class Actor {
   fuzz(re, N, A2C = true) {
     this.shells = []; if (!N) return this; const L = []; this.m.traverse(o => { if (o.isSkinnedMesh && re.test(o.material.name)) L.push(o); });
     for (const src of L) for (let i = 1; i <= N; i++) {
-      const m = src.material.clone(), k = i / N; m.userData = {}; m.normalMap = null; m.roughness = 1;
-      patchDyn(m, { key: 'robe', hero: 1, uniforms: { sh: { value: k }, flen: { value: .0115 } }, vpars: 'uniform float sh, flen; varying vec3 vR;', vert: 'vR = position; { vec3 nn = normalize(objectNormal); transformed += nn * flen * sh; }',
-        fpars: 'varying vec3 vR; uniform float sh; float h3(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }',
-        frag: `{ vec3 q = vR * 230.; q += .55 * sin(q.yzx * 1.7 + sh * 2.6) + .35 * sin(q.zxy * 3.1 - sh * 3.4); vec3 i = floor(q), f = fract(q) - .5; float h = h3(i), r = length(f), R0 = .74 * sqrt(max(0., 1.08 - sh * (.62 + .5 * h))), fw = max(max(fwidth(q.x), fwidth(q.y)), fwidth(q.z)); float a = 1. - smoothstep(R0 - .16 - fw * .5, R0 + fw * .5, r); a = mix(a, 1. - sh * .8, smoothstep(.75, 2., fw)); ${A2C ? 'if (a < .04) discard; diffuseColor.a = a;' : 'if (a < .5) discard;'} diffuseColor.rgb *= mix(.80, 1.10, sh) * (.94 + .1 * h); }` }); m.alphaToCoverage = A2C;
+      const m = fuzzMat(src.material, i / N, .0115, 230, A2C, { hero: 1 });
       const s = src.clone(); s.material = m; s.castShadow = false; s.frustumCulled = false; s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
     } return this; }
   play(n, o = {}) { const c = this.clips[n]; if (!c || (this.curN === n && !o.again)) return this.act; const a = this.mx.clipAction(c); a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.speed || 1; if (this.act && this.act !== a) { a.crossFadeFrom(this.act, o.fade ?? .25, false); } a.play(); this.act = a; this.curN = n; if (this.n.glass) this.n.glass.visible = n === 'drink'; return a; }
@@ -61,8 +58,8 @@ export class Cat extends Actor {
   update(dt, rob) {
     if (this.lw) for (const [b] of this.wide) { b.quaternion.copy(b.userData.lq); b.scale.copy(b.userData.ls); } this.lw = 0; super.update(dt); this.t += dt; { const k = this.track, w = this.tkw = damp(this.tkw || 0, k ? 1 : 0, 6, dt); if (k) { const q = this.root.position; this.ty = damp(this.ty || 0, clamp(wrap(Math.atan2(k.x - q.x, k.z - q.z) - this.root.rotation.y), -.8, .8), 13, dt); } if (w > .01) { this.root.updateWorldMatrix(true, false); this.turn('neck', 0, 1, 0, this.ty * .35 * w); this.turn('head', 0, 1, 0, this.ty * .6 * w); this.turn('head', 1, 0, 0, -.12 * w); } const g = this.wgw = damp(this.wgw || 0, this.wiggle || 0, 5, dt); if (g > .01) { const s = Math.sin(this.t * 15); this.turn('hips', 0, 1, 0, s * .13 * g); this.turn('hips', 1, 0, 0, .10 * g); this.turn('chest', 1, 0, 0, .03 * g); this.turn('tail1', 0, 1, 0, Math.sin(this.t * 9) * .3 * g); } }
     this.wk = damp(this.wk || 0, this.wink || 0, 9, dt); this.al = damp(this.al || 0, this.alert || 0, 7, dt); this.lw = this.wide.length && (this.wk > .01 || this.al > .01) ? 1 : 0; if (this.lw) { for (const [b] of this.wide) { (b.userData.lq = b.userData.lq || new T.Quaternion()).copy(b.quaternion); (b.userData.ls = b.userData.ls || new T.Vector3()).copy(b.scale); } for (const [L, k] of [[this.lids, this.wk], [this.wide, this.al]]) if (k > .01) for (const [b, q, v] of L) { b.quaternion.slerp(q, k); b.scale.lerp(v, Math.min(1, k * 1.5)); } } const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
-    else if (this.state === 'ride') { p.set(rob.x, rob.y + .094, rob.z); this.root.rotation.y = rob.h; this.root.rotation.z = rob.roll * 1.5; this.root.rotation.x = rob.tilt * .8; }
-    this.bl.visible = this.state !== 'ride' && !J;
+    else if (this.state === 'ride') { p.set(rob.x, rob.y + .094, rob.z); this.root.rotation.y = rob.h; this.root.rotation.z = rob.roll * 1.5; const rx = rob.pitch ?? rob.tilt * .8; this.root.rotation.order = 'YXZ'; this.root.rotation.x = rx; if (rob.pitch !== null && rob.pitch !== undefined) { const f = Math.sin(rx) * .094; p.x += Math.sin(rob.h) * f; p.z += Math.cos(rob.h) * f; } }
+    this.bl.visible = this.state !== 'ride' && !J; { const b = p.y > .03; this.bl.position.y = b ? .012 : .003; this.bl.scale.setScalar(b ? .74 : 1); }
   }
 }
 

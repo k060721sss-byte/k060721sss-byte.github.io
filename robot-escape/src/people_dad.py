@@ -53,15 +53,15 @@ def build(anim=True):
     B = Lathe([HEM - .02, HEM + .01, .50, .70, .88, 1.00, 1.12, 1.21, 1.28, 1.335, 1.40], [.226, .232, .230, .222, .214, .206, .204, .197, .172, .124, .100], [.192, .198, .197, .190, .184, .178, .174, .164, .142, .112, .092], [.008, .008, .006, .002, -.002, -.004, -.002, .002, .004, .006, .006], pw=2.25, cap=.022)
     ARM = Tube([SH - D * .04, SH + D * .06, EL, EL + D * .11, WR + D * .002], [.080, .084, .078, .073, .063], 5, ref=(0, -1, 0)); skirt_bones(ch, B, (.86, .60, HEM)); ch.moving = tuple('sk1_' + n for n, _ in CH) + ('upperarm_L', 'upperarm_R', 'head'); ch.scaling = ('eyes', 'mouth')
     qb = lambda z: np.abs(np.sin(PI * (z - Z0) / RBQ)) ** .58; wrk = lambda p: noise(p * A(13, 13, 34)) * .0045 + noise(p * A(26, 26, 50) + 9) * .002
-    bodyq = lambda p: (lambda d0: (d0, d0 - .0205 * np.where(p[:, 2] > Z0, qb(p[:, 2]), .45)))(B(p))
+    bodyq = lambda p: (lambda d0: (d0, d0 - .0205 * np.where(p[:, 2] > Z0, (lambda k: qb(p[:, 2]) * (1 - k) + .80 * k)(sstep(.066, .030, np.abs(p[:, 0])) * (p[:, 1] < 0) * sstep(.76, .84, p[:, 2])), .45)))(B(p))
     def armq(p): d, s, a, rr = ARM.coord(p); return ARM(p) - .0160 * np.where(s < ARM.len[-1] - .022, np.abs(np.sin(PI * s / RAQ)) ** .58, .25)
     def trim(q, d0):
-        fr = q[:, 1] < 0; z = q[:, 2]; pl = smax(smax(q[:, 0] - .024, d0 - .0225, .010), np.where(fr, HEM + .01 - z, 1), .008); an = B.ang(q); arc = (an - .92) * .20; zz = z - .895 + arc * 1.3; wl = smax(smax(smax(np.abs(arc) - .062, np.abs(zz) - .014, .010), d0 - .0255, .009), np.where(fr, -1., 1.), .005); return pl, wl
+        fr = q[:, 1] < 0; z = q[:, 2]; pl = smax(smax(q[:, 0] - .024, d0 - .0225, .010), np.where(fr, HEM + .01 - z, 1), .008); an = B.ang(q); arc = (an - .92) * .20; zz = z - .895 + arc * 1.3; wl = np.ones(len(z)); return pl, wl   # 주머니 입술은 누빔과 겹쳐 찢어져 보여서 뺐다
     ZJ = Z0 + 4 * RBQ
     def coat(p, up=False):
         q = p * 1; q[:, 0] = np.abs(q[:, 0]); d0, d = bodyq(q); da = armq(q); pl, wl = trim(q, d0)
         if up: d = np.where(q[:, 2] < ZJ, d0, d); pl = smax(pl, ZJ - q[:, 2], .001)
-        d = np.minimum(d, pl); d = smin(d, wl, .003); y_ = q[:, 1]
+        d = smin(d, pl, .006); y_ = q[:, 1]
         roll = torus(q - A(0, .024, 1.342) + q[:, 1:2] * A(0, 0, .20)[None], (0, 0, 0), .118, .030, sq=(1, .92), rz=.044); hood = smin(ell(q, (0, .165, 1.235), (.118, .058, .100)), smax(roll, -.02 - y_, .03), .05); hood -= .004 * np.sin(q[:, 2] * 78 + 1.8 * np.cos(q[:, 0] * 14)) * sstep(1.38, 1.28, q[:, 2]); d = smin(d, hood, .016)
         col = smax(smax(np.abs(B(q) - .000) - .016, 1.30 - q[:, 2], .012), q[:, 2] - 1.402 - .010 * (y_ > 0), .014); d = smin(d, col, .010); d = smin(d, da, .040) + wrk(p)
         qi = q * 1; qi[:, 2] = np.maximum(qi[:, 2], HEM + .07); inner = B(qi) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); d = smax(d, ZJ - .015 - q[:, 2], .002) if up else d; return smax(d, -smax(smax(q[:, 0] - (.0125 + .026 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)

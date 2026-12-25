@@ -11,7 +11,7 @@ export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처
 const SCAN_F = `
   uniform vec4 scan, occ; uniform float scanA;
   // 카메라와 먼지 사이를 가리는 의자 다리나 문틀은 점점이 비운다. 깔개(1.7cm)는 바닥이다
-  void seeThrough(vec3 wp){ if (occ.w < .02 || wp.y < .03 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; float r = length(q - a * max(t, 0.)), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.55, w * .8, r) * smoothstep(.84, .70, t) * mix(1.02, .94, smoothstep(.25, .6, t)); float ql = length(q); k = max(k, smoothstep(.36, .22, ql) * smoothstep(.60, .84, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
+  void seeThrough(vec3 wp){ if (occ.w < .02 || wp.y < .03 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; float r = length(q - a * max(t, 0.)), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.32, w * 1.16, r) * smoothstep(.84, .77, t) * 1.02; float ql = length(q); k = max(k, smoothstep(.34, .27, ql) * smoothstep(.66, .80, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
   vec3 scanLight(vec3 wp, vec3 wn){
     if (scanA < .002) return vec3(0.);
     float d = distance(wp, scan.xyz), R = scan.w; if (d > R + .05) return vec3(0.);
@@ -46,6 +46,10 @@ export function patchEnv(m, L, kind) {
       { float li = dot(irradiance, vec3(.3, .55, .15)); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * clamp(li * 1.1 + .03, 0., 1.3); }
       #endif`);
     if (kind === 'cloth') f = f.replace('#include <map_fragment>', `#include <map_fragment>\n{ vec2 k = vec2(rack(vWP), smoothstep(.80, .42, vWP.y)); if (k.x > 0.) { float a = fold(vWP, 0.), b = fold(vWP, .006); diffuseColor.rgb *= clamp(1. + k.y * (a * .30 + (b - a) * 1.15), .45, 1.4); } }`).replace('void main() {', RACK + '\nvoid main() {');
+    // 러그: 털실을 엇갈려 짠 결. 가까이서만 보이고 멀어지면 잦아든다
+    if (kind === 'rug') f = f.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec2 p = vWP.xz / vec2(.0125, .0072); float fw = max(fwidth(p.x), fwidth(p.y)), k = smoothstep(.95, .30, fw), w = floor(p.y); vec2 c = vec2(fract(p.x + .5 * mod(w, 2.)) - .5, fract(p.y) - .5); float h = 1. - dot(c * c, vec2(2.0, 3.0)), n = hh(vec2(w, floor(p.x + .5 * mod(w, 2.)))), b = vn(vWP.xz * 26.) * .6 + vn(vWP.xz * 70.) * .4;
+        diffuseColor.rgb *= mix(.94, (.50 + .56 * h + .16 * (c.x * .6 - c.y)) * (.93 + .14 * n), k) * (.94 + .10 * b); }`);
     if (!floor && kind !== 'wall') f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nseeThrough(vWP);');
     if (floor) {
       f = f.replace('#include <map_fragment>', `#include <map_fragment>
@@ -124,3 +128,11 @@ export function blob(w, d, a = .75) {
   const m = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, color: 0 })); m.renderOrder = 1; return m;
 }
 export const hex = h => new T.Color(h);
+// 짧고 곱슬한 양털 껍질 한 겹. k는 0~1 높이, len은 털 길이, n은 1단위에 든 털 뭉치 수
+export function fuzzMat(src, k, len, n, A2C, o = {}) {
+  const m = src.clone(); m.userData = {}; m.normalMap = null; m.roughness = 1;
+  patchDyn(m, { key: 'fuzz' + n + A2C, ...o, uniforms: { sh: { value: k }, flen: { value: len } }, vpars: 'uniform float sh, flen; varying vec3 vR;', vert: 'vR = position; { vec3 nn = normalize(objectNormal); transformed += nn * flen * sh; }',
+    fpars: 'varying vec3 vR; uniform float sh; float h3(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }',
+    frag: `{ vec3 q = vR * ${n.toFixed(1)}; q += .55 * sin(q.yzx * 1.7 + sh * 2.6) + .35 * sin(q.zxy * 3.1 - sh * 3.4); vec3 i = floor(q), f = fract(q) - .5; float h = h3(i), r = length(f), R0 = .74 * sqrt(max(0., 1.08 - sh * (.62 + .5 * h))), fw = max(max(fwidth(q.x), fwidth(q.y)), fwidth(q.z)); float a = 1. - smoothstep(R0 - .16 - fw * .5, R0 + fw * .5, r); a = mix(a, 1. - sh * .8, smoothstep(.75, 2., fw)); ${A2C ? 'if (a < .04) discard; diffuseColor.a = a;' : 'if (a < .5) discard;'} diffuseColor.rgb *= mix(.80, 1.10, sh) * (.94 + .1 * h); }` });
+  m.alphaToCoverage = A2C; return m;
+}

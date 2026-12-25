@@ -104,7 +104,7 @@ export class Render {
   }
   full(m, rt) { quad.material = m; this.r.setRenderTarget(rt); this.r.render(qs, qc); }
   frame(scene, cam, target = null) {
-    const r = this.r; r.info.reset(); if (this.pre) this.pre(scene, cam);
+    const r = this.r; r.info.reset(); if (this.lite) { r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = this.odd = !this.odd; }   /* 느린 기기는 그림자를 두 번에 한 번만 새로 */ if (this.pre) this.pre(scene, cam);
     r.setRenderTarget(this.rt); r.setClearColor(0x05070d, 1); r.clear(); r.render(scene, cam);
     let src = this.rt; const D = this.down.uniforms, U = this.up.uniforms;
     this.bl.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); D.first.value = i ? 0 : 1; this.full(this.down, b); src = b; });
