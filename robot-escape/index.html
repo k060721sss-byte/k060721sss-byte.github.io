@@ -24,9 +24,9 @@
 <meta property="og:description" content="배터리 5분. 현관문이 열렸다.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://5bunman.kr/robot-escape/">
-<meta property="og:image" content="https://5bunman.kr/assets/robot-escape.jpg">
-<meta property="og:image:width" content="1500">
-<meta property="og:image:height" content="650">
+<meta property="og:image" content="https://5bunman.kr/assets/robot-escape-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -95,6 +95,12 @@
 </section>
 <div id="nonet"><p data-t>게임을 다 받지 못했어요.</p><p data-t>인터넷 연결을 확인하고 다시 받아 주세요.</p><button class="btn main" id="reget" type="button" data-t>다시 받기</button></div>
 <div id="nogl"><p data-t>3D 화면을 열 수 없는 브라우저예요.</p><p data-t>크롬이나 사파리에서 열어 주세요.</p><a class="btn" href="/" data-t>← 5분만</a></div>
-<script type="module" src="js/main.js"></script>
+<script>
+  // 스크립트를 받지 못하면 멈춘 화면 대신 다시 받기를 보여 준다
+  function noNet(){ if (!window.started) document.body.classList.add("nonet"); }
+  document.getElementById("reget").onclick = function(){ location.reload(); };
+  setTimeout(noNet, 40000);
+</script>
+<script type="module" src="js/main.js" onerror="noNet()"></script>
 </body>
 </html>

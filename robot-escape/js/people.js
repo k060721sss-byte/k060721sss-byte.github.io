@@ -5,7 +5,7 @@ import { U, patchDyn, blob } from './shade.js';
 import { glb, url } from './house.js';
 const PI = Math.PI;
 
-const V = new T.Vector3();
+const V = new T.Vector3(), AX = new T.Vector3(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion();
 export class Actor {
   // 얼굴이 있는 공간. 화면에 들이지 않으려고 카메라가 묻는다
   face(o) { const h = this.n.eyes; if (!h) return null; h.getWorldPosition(o); this.n.head.getWorldPosition(V); o.lerp(V, .42); return o; }
@@ -20,7 +20,15 @@ export class Actor {
   play(n, o = {}) { const c = this.clips[n]; if (!c || (this.curN === n && !o.again)) return this.act; const a = this.mx.clipAction(c); a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.speed || 1; if (this.act && this.act !== a) { a.crossFadeFrom(this.act, o.fade ?? .25, false); } a.play(); this.act = a; this.curN = n; if (this.n.glass) this.n.glass.visible = n === 'drink'; return a; }
   dur(n) { return this.clips[n] ? this.clips[n].duration : 1; }
   at(x, z, h, y = 0) { this.root.position.set(x, y, z); if (h !== undefined) this.root.rotation.y = h; }
-  update(dt) { if (this.feet) { const y = this.root.position.y; for (const [b, m] of this.feet) { b.getWorldPosition(V); this.root.worldToLocal(V); m.position.set(V.x, .003, V.z - .05); m.material.opacity = .7 * Math.max(0, 1 - Math.max(0, V.y - this.fy) * 6); } } this.mx.update(dt); }
+  update(dt) { if (this.tn) for (const o of this.tn) { o.quaternion.copy(o.userData.q0); o.userData.tn = 0; } this.tn = null; if (this.feet) { const y = this.root.position.y; for (const [b, m] of this.feet) { b.getWorldPosition(V); this.root.worldToLocal(V); m.position.set(V.x, .003, V.z - .05); m.material.opacity = .7 * Math.max(0, 1 - Math.max(0, V.y - this.fy) * 6); } } this.mx.update(dt); if (this.tk) this.gesture(dt); }
+  // 뼈 하나를 몸 기준 축으로 더 돌린다
+  turn(n, x, y, z, a) { const o = this.n[n]; if (!o || !o.isBone) return; if (!o.userData.tn) { o.userData.tn = 1; (o.userData.q0 = o.userData.q0 || new T.Quaternion()).copy(o.quaternion); (this.tn = this.tn || []).push(o); } o.parent.updateWorldMatrix(true, false); o.parent.getWorldQuaternion(Q1).invert(); AX.set(x, y, z).applyQuaternion(this.root.getWorldQuaternion(Q2)).applyQuaternion(Q1).normalize(); o.quaternion.premultiply(Q2.setFromAxisAngle(AX, a)); }
+  // 말할 때 한쪽 팔을 들어 손짓한다. side는 'L'·'R'
+  talk(side, d, amp = 1) { this.tk = { side, d, t: 0, amp }; }
+  gesture(dt) {
+    const k = this.tk; k.t += dt; if (k.t > k.d + .5) { this.tk = null; return; } const e = smooth(0, .45, k.t) * smooth(k.d + .5, k.d, k.t), b = Math.sin(k.t * 7.2) * .5 + Math.sin(k.t * 4.3 + 1) * .5, s = k.side === 'L' ? 1 : -1, q = k.side, turn = (n, x, y, z, a) => this.turn(n, x, y, z, a * e);
+    turn('spine', 1, 0, 0, .05 + b * .015); turn('chest', 0, 1, 0, s * (.06 + b * .03)); turn('upperarm_' + q, 1, 0, 0, (-.38 - b * .08) * k.amp); turn('forearm_' + q, 1, 0, 0, (-.95 - b * .22) * k.amp); turn('forearm_' + q, 0, 0, 1, s * -.18); turn('hand_' + q, 0, 1, 0, s * (-.5 + b * .2));
+  }
 }
 
 export class Cat extends Actor {
@@ -37,11 +45,12 @@ export class Cat extends Actor {
       const s = src.clone(); s.geometry = geo; s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
     } }
   }
-  init() { if (this.bl) return; { const c = this.clips.sit; const v = n => { const t = c && c.tracks.find(t => t.name === n); return t && [...t.values.slice(0, t.getValueSize())]; }; this.lids = ['eye_R', 'lidU_R', 'lidD_R'].filter(n => this.n[n] && v(n + '.quaternion') && v(n + '.scale')).map(n => [this.n[n], new T.Quaternion(...v(n + '.quaternion')), new T.Vector3(...v(n + '.scale'))]); } this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }
+  init() { if (this.bl) return; { const get = (c, n) => { const t = c && c.tracks.find(t => t.name === n); return t && [...t.values.slice(0, t.getValueSize())]; }, set = (c, sd) => ['eye_', 'lidU_', 'lidD_'].flatMap(k => sd.map(q => k + q)).filter(n => this.n[n] && get(c, n + '.quaternion') && get(c, n + '.scale')).map(n => [this.n[n], new T.Quaternion(...get(c, n + '.quaternion')), new T.Vector3(...get(c, n + '.scale'))]); this.lids = set(this.clips.sit, ['R']); this.wide = set(this.clips.walk, ['R', 'L']); } this.bl = blob(.62, .72, .8); this.root.add(this.bl); this.bl.position.y = .003; this.state = 'loaf'; this.home = [7.15, -3.5]; this.at(7.15, -3.5, -2.2, .045); this.play('loaf'); this.hy = 0; this.t = 0; this.jump = null; }
   // 폴짝: a에서 b로 포물선
   leap(tx, ty, tz, h, d = .55, up = .32) { const p = this.root.position; this.jump = { t: 0, d, a: p.clone(), b: new T.Vector3(tx, ty, tz), h0: this.root.rotation.y, h1: h, up }; this.play('jump', { once: true, again: true, speed: this.dur('jump') / d, fade: .08 }); return new Promise(r => this.jump.r = r); }
   update(dt, rob) {
-    super.update(dt); this.t += dt; this.wk = damp(this.wk || 0, this.wink || 0, 9, dt); if (this.wk > .01) for (const [b, q, s] of this.lids || []) { b.quaternion.slerp(q, this.wk); b.scale.lerp(s, Math.min(1, this.wk * 1.5)); } const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
+    if (this.lw) for (const [b] of this.wide) { b.quaternion.copy(b.userData.lq); b.scale.copy(b.userData.ls); } this.lw = 0; super.update(dt); this.t += dt; { const k = this.track, w = this.tkw = damp(this.tkw || 0, k ? 1 : 0, 6, dt); if (k) { const q = this.root.position; this.ty = damp(this.ty || 0, clamp(wrap(Math.atan2(k.x - q.x, k.z - q.z) - this.root.rotation.y), -.8, .8), 13, dt); } if (w > .01) { this.root.updateWorldMatrix(true, false); this.turn('neck', 0, 1, 0, this.ty * .35 * w); this.turn('head', 0, 1, 0, this.ty * .6 * w); this.turn('head', 1, 0, 0, -.12 * w); } const g = this.wgw = damp(this.wgw || 0, this.wiggle || 0, 5, dt); if (g > .01) { const s = Math.sin(this.t * 15); this.turn('hips', 0, 1, 0, s * .13 * g); this.turn('hips', 1, 0, 0, .10 * g); this.turn('chest', 1, 0, 0, .03 * g); this.turn('tail1', 0, 1, 0, Math.sin(this.t * 9) * .3 * g); } }
+    this.wk = damp(this.wk || 0, this.wink || 0, 9, dt); this.al = damp(this.al || 0, this.alert || 0, 7, dt); this.lw = this.wide.length && (this.wk > .01 || this.al > .01) ? 1 : 0; if (this.lw) { for (const [b] of this.wide) { (b.userData.lq = b.userData.lq || new T.Quaternion()).copy(b.quaternion); (b.userData.ls = b.userData.ls || new T.Vector3()).copy(b.scale); } for (const [L, k] of [[this.lids, this.wk], [this.wide, this.al]]) if (k > .01) for (const [b, q, v] of L) { b.quaternion.slerp(q, k); b.scale.lerp(v, Math.min(1, k * 1.5)); } } const J = this.jump, p = this.root.position; if (J) { J.t += dt; const k = clamp(J.t / J.d), e = clamp((k - .22) / .78); if (J.follow) { J.b.set(rob.x, rob.y + .094, rob.z); J.h1 = rob.h; } p.lerpVectors(J.a, J.b, e); p.y += Math.sin(e * PI) * J.up; this.root.rotation.y = J.h0 + wrap(J.h1 - J.h0) * e; if (k >= 1) { this.jump = null; J.r(); } }
     else if (this.state === 'ride') { p.set(rob.x, rob.y + .094, rob.z); this.root.rotation.y = rob.h; this.root.rotation.z = rob.roll * 1.5; this.root.rotation.x = rob.tilt * .8; }
     this.bl.visible = this.state !== 'ride' && !J;
   }

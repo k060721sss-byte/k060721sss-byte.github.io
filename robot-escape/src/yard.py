@@ -17,15 +17,7 @@ def cap(x, y, z, sx, sy, h, rz=0, seed=0, r=None):   # 물건 위에 얹힌 눈
         n = noise.noise(Vector((v.co.x*3+seed, v.co.y*3, seed*2.1))); k = v.co.z/h; v.co.z += n*h*.3*k; v.co.x *= 1+.03*n; v.co.y *= 1+.03*n
         if k < .2: v.co.z -= .03*max(0, noise.noise(Vector((v.co.x*7, v.co.y*7, seed))))
     finish(bm, 'cap', snow, 'y', smooth=80, M=T(x, y, z, rz))
-def firtree(x, y, k, sd):
-    cyl(x, y, 0, .5*k, .07*k, bark, 'y', 10); cc(x, y, .3*k); rr = random.Random(sd); n = 22
-    for t in range(4):
-        z0 = (.32+t*.42)*k; r0 = (.72-t*.155)*k; h = .72*k; ph = rr.random()*6
-        def ring(r, z, w): return [((r*(1+w*sin(i*2*pi/n*7+ph)+.05*rr.uniform(-1, 1)))*cos(i*2*pi/n), (r*(1+w*sin(i*2*pi/n*7+ph)))*sin(i*2*pi/n), z+(.05*k*sin(i*2*pi/n*7+ph+1) if w else 0)) for i in range(n)]
-        for m, pr in ((fir if t % 2 else firL, ((r0*.25, z0+.1*k, 0), (r0, z0, .09), (r0*.96, z0+.05*k, .09), (r0*.3, z0+h*.72, .02))), (snow, ((r0*.93, z0+.062*k, .1), (r0*.9, z0+.115*k, .1), (r0*.62, z0+h*.42, .05), (r0*.24, z0+h*.82, 0), (.01, z0+h, 0)))):
-            bm = bmesh.new(); rs = [[bm.verts.new(p) for p in ring(*q)] for q in pr]
-            for a, b in zip(rs, rs[1:]): [bm.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i])) for i in range(n)]
-            finish(bm, 'fir', m, 'y', smooth=70, M=T(x, y, 0, rr.random()*90))
+def firtree(x, y, k, sd): cc(x, y, .3*k)   # 나무 모양은 게임이 가지 하나하나를 그린다 (js/yard.js trees). 여기는 부딪히는 자리만
 for x, y, k, sd in ((-10.4, 3.2, 1.5, 1), (-11.6, -1.4, 1.9, 2), (-9.6, 8.6, 1.7, 3), (-4.9, 10.9, 1.45, 4), (1.2, 11.8, 1.9, 5), (9.9, 8.9, 1.8, 6), (11.4, 3.6, 1.5, 7), (10.9, -2.2, 1.9, 8), (8.4, -7.2, 1.3, 9), (-8.7, -6.9, 1.45, 10), (13.5, 6.8, 2.1, 11), (-13.4, 5.9, 2.2, 12), (4.8, 13.2, 1.6, 13), (-1.8, 13.6, 2.1, 14)): firtree(x, y, k, sd)
 # 가로등
 def lamp(x, y, ang):

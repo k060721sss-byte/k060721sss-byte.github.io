@@ -5,10 +5,12 @@ import { say, sfx } from './audio.js';
 const el = { sub: $('#sub'), goal: $('#goal'), gT: $('#goalT'), gS: $('#goalS'), rec: $('#rec'), big: $('#big'), eye: $('#eye'), eyeB: $('#eyeB'), mark: $('#mark'), bat: $('#batBar'), batT: $('#batT'), mems: [...document.querySelectorAll('#mems i')] };
 export const touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', touch);
 const subs = [];
+// 못 알아들은 말: 가로로 찢긴 신호 잡음
+let nzu; const noise = () => { if (nzu) return nzu; const c = document.createElement('canvas'), W = c.width = 160, H = c.height = 14, x = c.getContext('2d'); for (let y = 0; y < H; y++) { const e = Math.sin((y + .5) / H * Math.PI), g = Math.random() < .22; for (let i = -4; i < W;) { const w = g ? 8 + Math.random() * 26 | 0 : 1 + Math.random() * Math.random() * 9 | 0, v = Math.random(); if (v < .72 * e + .1) { const l = 120 + Math.random() * 135 | 0; x.fillStyle = v < .07 ? `rgba(120,236,255,${.95 * e})` : v < .10 ? `rgba(255,150,110,${.9 * e})` : `rgba(${l},${l + 6},${l + 12},${.35 + .6 * e})`; x.fillRect(i, y, w, 1); } i += w; } } return nzu = `url(${c.toDataURL()})`; };
 // kind: say(사람 말) bot(안내 음성) in(속마음) loud
 export function line(kind, text, o = {}) {
   const p = document.createElement('p'); p.className = kind; const s = tr(text); if (o.who) { const b = document.createElement('b'); b.textContent = tr(o.who); p.append(b); }
-  if (o.em) { const [a, ...r] = s.split(tr(o.em)); p.append(a); const e = document.createElement('em'); e.textContent = tr(o.em); p.append(e, r.join(tr(o.em))); } else for (const q of s.split(/(▒+)/)) if (q[0] === '▒') { const n = document.createElement('i'); n.className = 'nz'; n.style.width = q.length * .66 + 'em'; p.append(n); } else p.append(q);
+  if (o.em) { const [a, ...r] = s.split(tr(o.em)); p.append(a); const e = document.createElement('em'); e.textContent = tr(o.em); p.append(e, r.join(tr(o.em))); } else for (const q of s.split(/(▒+)/)) if (q[0] === '▒') { const n = document.createElement('i'); n.className = 'nz'; n.style.backgroundImage = noise(); n.style.animationDelay = -Math.random() + 's'; n.style.width = q.length * .66 + 'em'; p.append(n); } else p.append(q);
   if (o.solo !== false) while (el.sub.children.length > (o.stack || 0)) { el.sub.firstChild.remove(); subs.shift(); } el.sub.append(p); if (el.sub.children.length > 2) { el.sub.firstChild.remove(); subs.shift(); } const d = o.d || clamp(1.1 + s.length * .075, 1.7, 4); subs.push({ p, at: G.t + d }); if (kind === 'bot' && !o.mute) say(s); if (o.snd) sfx(o.snd, .8); return d;
 }
 export const clearLines = () => { el.sub.textContent = ''; subs.length = 0; };

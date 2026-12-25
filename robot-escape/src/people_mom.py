@@ -62,7 +62,7 @@ def build(anim=True):
     ARM = Tube([SH - D * .04, SH + D * .06, EL, EL + D * .10, WR - D * .012], [.075, .080, .077, .079, .084], 5, ref=(0, -1, 0))
     skirt_bones(ch, RB, (.80, .53, HEM))
     def folds(p, ang): z = p[:, 2]; k = sstep(.93, .32, z); return (.0135 * np.cos(ang * 8 + 1.3 * np.sin(ang * 2 + .5) + noise(p * A(3, 3, 2.2)) * 1.5) + .005 * np.cos(ang * 17 + 2)) * k
-    slit = lambda z: -.012 + .074 * sstep(.80, .29, z) ** 1.15
+    slit = lambda z: -.014 + .050 * sstep(.52, .27, z)
     def bodyr(p):
         a = RB.ang(p); return RB(p) - folds(p, a) - .006 * np.exp(-((p[:, 2] - .965) / .03) ** 2) * -1.6 * (1 + .5 * np.cos(a * 22)) + noise(p * A(9, 9, 15)) * .005
     def sleeve(p):
@@ -85,8 +85,7 @@ def build(anim=True):
         fb = lambda p: (RB.ang(p) / (2*PI) * 7, p[:, 2] / .17)
         def fa(p): q = p * 1; q[:, 0] = np.abs(q[:, 0]); d, s, a, rr = ARM.coord(q); return a / (2*PI) * 3, s / .155
         return np.where(top[:, None, None], uv_box(.155)(P, N), np.where(isa[:, None, None], uv_wrap(fa, 3)(P.copy(), N), uv_wrap(fb, 7)(P.copy(), N)))
-    fl = lambda p: .0085 * sstep(.56, .42, p[:, 2]) * sstep(-.012, .0, RB(p)) * (np.abs(p[:, 0]) < .3)
-    ch.add('robe', 'robe', robe, .0085, 4000, w_robe, lambda p, n: CREAM * mix(.94, 1.02, sstep(.3, 1.2, p[:, 2]))[:, None], uv=uv_robe, box=((-.6, -.35, .2), (.6, .35, 1.36)), aotint=hexc('#a8714d'), ne=.003, dens=lambda p: np.where((p[:, 2] < .5) | (p[:, 2] > 1.13) & (np.abs(p[:, 0]) < .24), .7, 1), factor=1.5, shells=dict(n=2, len=fl, mat='fur', droop=.8, root=.86, tip=1.06))
+    ch.add('robe', 'robe', robe, .0085, 4000, w_robe, lambda p, n: CREAM * mix(.94, 1.02, sstep(.3, 1.2, p[:, 2]))[:, None], uv=uv_robe, box=((-.6, -.35, .2), (.6, .35, 1.36)), aotint=hexc('#a8714d'), ne=.003, dens=lambda p: np.where((p[:, 2] < .5) | (p[:, 2] > 1.13) & (np.abs(p[:, 0]) < .24), .7, 1), factor=1.5)
     # 깃 (숄칼라), 소매 접단
     col = [(.0, .088, 1.292), (.060, .062, 1.300), (.088, .000, 1.292), (.086, -.074, 1.240), (.066, -.130, 1.150), (.034, -.158, 1.055), (.000, -.164, .985)]
     CT = Tube(col, [.026, .029, .031, .034, .034, .030, .022], 5)
