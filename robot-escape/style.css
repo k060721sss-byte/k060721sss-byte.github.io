@@ -23,6 +23,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes throb { 50% { transform: scale(1.06); } }
 #goal { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); text-align: center; width: min(62vw, 560px); transition: opacity .3s; }
 #goal p { margin: 0; font-size: clamp(18px, 2.1vw, 25px); line-height: 1.25; } #goal small { display: block; margin-top: 4px; font-size: clamp(14px, 1.4vw, 17px); color: #ffd9a6; }
+.hud:not(.epi) :is(#goal p, #goal small) { width: fit-content; margin-inline: auto; padding: 4px 14px; border-radius: 13px; background: rgba(12, 16, 34, .46); } .hud #goal small { margin-top: 4px; padding: 2px 11px; } .hud #goal :empty { display: none; }
 #goal.pop p { animation: pop .5s; } @keyframes pop { 0% { transform: scale(.8); opacity: 0; } 60% { transform: scale(1.06); } }
 #mems { position: absolute; left: max(18px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 56px); display: flex; gap: 7px; }
 #mems i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255, 247, 234, .75); } #mems i.on { background: var(--cy); border-color: var(--cy); box-shadow: 0 0 10px var(--cy); }
