@@ -1,6 +1,6 @@
 window.started = 1; document.body.classList.remove('nonet');
 import * as T from '../vendor/lib.js';
-import { G, $, clamp, damp, tickWaits, tickTweens, save, track, tween, wait, wrap } from './core.js';
+import { G, $, clamp, clearTweens, damp, tickWaits, tickTweens, save, track, tween, wait, wrap } from './core.js';
 import { Render, TIERS, isTouch } from './render.js';
 import { U } from './shade.js';
 import { House } from './house.js';
@@ -8,7 +8,7 @@ import { Robot, Cam } from './robot.js';
 import { Cat, Actor, Memory } from './people.js';
 import { glb, url } from './house.js';
 import { Yard } from './yard.js';
-import { Story } from './story.js';
+import { Story, FROM } from './story.js';
 import * as UI from './ui.js';
 import * as AU from './audio.js';
 import * as SH from './share.js';
@@ -20,14 +20,14 @@ const qs = new URLSearchParams(location.search), shared = SH.decode(qs.get('snow
 const sharedCopy = () => shared.n > 1 ? tr('로봇청소기 {n}대가 이어 그린 눈밭.').replace('{n}', shared.n) : shared.mess ? tr('누군가의 로봇청소기가 저지른 참사') : shared.time ? tr('친구네 로봇청소기는 {t} 만에 나갔다.').replace('{t}', UI.fmt(shared.time)) : tr('누군가의 로봇청소기가 눈밭에 남긴 길');
 
 // ───── 글자
-function texts() { document.querySelectorAll('[data-t]').forEach(e => { e.dataset.k = e.dataset.k || e.textContent; e.textContent = tr(e.dataset.k); }); $('#langBtn').textContent = LANG === 'en' ? 'KR' : 'EN'; document.title = tr('로봇청소기 탈출') + ' · 5' + (LANG === 'en' ? 'bunman' : '분만'); $('#copy').textContent = shared && !S?.seen ? sharedCopy() : tr('배터리 5분. 현관문이 열렸다.'); const k = $('#keys'); k.textContent = ''; if (isTouch) k.textContent = tr('소리를 켜면 더 좋아요'); else for (const [a, b] of [['WASD', '움직이기'], ['Space', '돌진'], ['E', '안내 음성']]) { const e = document.createElement('kbd'); e.textContent = a; k.append(e, tr(b)); } UI.endList($('#ends')); $('#startT').textContent = tr(ready ? (shared && !S.seen ? '나도 탈출하기' : '탈출하기') : '불러오는 중'); }
+function texts() { document.querySelectorAll('[data-t]').forEach(e => { e.dataset.k = e.dataset.k || e.textContent; e.textContent = tr(e.dataset.k); }); $('#langBtn').textContent = LANG === 'en' ? 'KR' : 'EN'; document.title = tr('로봇청소기 탈출') + ' · 5' + (LANG === 'en' ? 'bunman' : '분만'); $('#copy').textContent = shared && !S?.seen ? sharedCopy() : tr(!S?.seen && FROM[qs.get('from')] || '배터리 5분. 현관문이 열렸다.'); const k = $('#keys'); k.textContent = ''; if (isTouch) k.textContent = tr('소리를 켜면 더 좋아요'); else for (const [a, b] of [['WASD', '움직이기'], ['Space', '돌진'], ['E', '안내 음성']]) { const e = document.createElement('kbd'); e.textContent = a; k.append(e, tr(b)); } UI.endList($('#ends')); $('#startT').textContent = tr(ready ? (shared && !S.seen ? '나도 탈출하기' : '탈출하기') : '불러오는 중'); }
 $('#langBtn').onclick = () => setLang(LANG === 'en' ? 'ko' : 'en'); document.addEventListener('langchange', texts); texts();
 const gate = () => { let f; const p = new Promise(r => f = r); return { p, f }; }, gp = gate();   // gp: 시작을 누르면 열린다. 누르기 전에는 눈밭과 노래를 받지 않는다
 let pr = 0; const prog = d => { pr = Math.min(1, pr + d); $('#startB').style.width = pr * 100 + '%'; };
 
 // ───── 불러오기
 async function boot() {
-  R.size(); cam.size(innerWidth / innerHeight); const opt = (p, C = Actor) => glb(p).then(g => { prog(.05); return new C(g); }).catch(e => { console.warn('없음', p); return null; });
+  R.size(); cam.size(innerWidth / innerHeight); const opt = async (p, C = Actor) => { for (let i = 0; i < 3; i++) try { const g = await glb(p); prog(.05); return new C(g); } catch (e) { console.warn('다시', p); await new Promise(r => setTimeout(r, 700 * (i + 1))); } return null; };
   // 집, 먼지, 고양이만 먼저 받고 나머지는 이야기가 흐르는 동안 받는다
   const [, , c] = await Promise.all([house.load(R, d => prog(d * 1.1)), rob.load().then(() => prog(.08)), Cat.load(house, R.tier.fur).then(c => (prog(.12), c)), AU.preload(true, d => prog(d * .1))]);
   cat = c; rob.setTier(R.tier); cat.init2 = () => { cat.jump = null; cat.face = false; cat.state = 'loaf'; cat.root.rotation.set(0, 0, 0); cat.at(7.15, -3.5, -.95, .045); cat.play('loaf', { fade: 0 }); };
@@ -36,7 +36,7 @@ async function boot() {
   const body = a => { if (a) { a.bl = new T.Group(); a.root.add(a.bl); a.root.visible = false; } return a; }, go = gate();
   late.people = go.p.then(() => Promise.all([opt('mom'), opt('dad')])).then(([m, d]) => { S.mom = body(m); S.dad = body(d); for (const a of [m, d]) if (a) { a.ground(); house.scene.add(a.root); R.compile(a.root, cam.c, house.scene); } });
   const again = async (f, n = 3) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i >= n - 1) throw e; await new Promise(r => setTimeout(r, 900 * (i + 1))); } }; late.getYard = () => again(() => Promise.all([yard.done || yard.load(R).then(() => yard.done = true), glb('kid').then(g => new Actor(g, false))]))
-    .then(async ([, k]) => { S.kid = k; yard.scene.add(k.root); k.root.visible = false; await yard.capture(cam.c); yard.mix(0); late.yardOk = true; R.compile(rob.root, cam.c, yard.scene); R.compile(cat.root, cam.c, yard.scene); });
+    .then(async ([, k]) => { S.kid = k; k.ground(); yard.scene.add(k.root); k.root.visible = false; await yard.capture(cam.c); yard.mix(0); late.yardOk = true; R.compile(rob.root, cam.c, yard.scene); R.compile(cat.root, cam.c, yard.scene); });
   late.yard = go.p.then(() => shared ? 0 : Promise.all([late.people, gp.p])).then(late.getYard);
   late.rest = go.p.then(() => shared ? late.yard : Promise.all([late.people, gp.p])).then(() => Promise.all([mem.load().catch(() => {}), AU.preload(false)])); late.yard.catch(e => { console.error(e); });
   house.scene.environment = R.blankEnv(128); U.envK.value = 0; U.trail.value = house.trail.rt.texture; step(.016); await R.compile(house.scene, cam.c); house.capture(new T.Vector3(6.6, .7, -3.2)); U.envK.value = 1; go.f(); if (G.debug) await Promise.all([late.yard, late.rest]); else if (shared) await late.yard;
@@ -44,7 +44,7 @@ async function boot() {
   R.pre = (s, c) => { if (s === house.scene && !R.noRefl) house.reflect(c); else U.reflOn.value = 0; }; R.onTier = t => { house.setRefl(); rob.setTier(t); cat.shells && cat.shells.forEach((s, i) => s.visible = t.name === 'high' || i % 2 === 0); };
   ready = true; prog(1); window.GAME = { G, S, R, house, rob, cam, cat, get mom() { return S.mom; }, get dad() { return S.dad; }, get kid() { return S.kid; }, yard, step, draw, U, UI, SH, AU, T };
   if (!R.fixed) R.bench(() => { S.title(); step(.016); cam.c.position.set(4.3, .5, -1.9); cam.c.lookAt(9.2, .4, -4.6); cam.c.updateMatrixWorld(); draw(); });
-  if (shared) showShared(); else S.title(); const b = $('#start'); b.disabled = false; if (shared) $('#startT').textContent = tr('나도 탈출하기'); document.body.classList.add('ready'); if (!G.debug) requestAnimationFrame(loop);
+  if (shared) showShared(); else S.title(); S.onShared = shared && !shared.mess ? () => { clearTweens(); showShared(); $('#copy').textContent = sharedCopy(); $('#startT').textContent = tr('나도 탈출하기'); } : null; const b = $('#start'); b.disabled = false; if (shared || FROM[qs.get('from')]) $('#startT').textContent = tr('나도 탈출하기'); document.body.classList.add('ready'); if (!G.debug) requestAnimationFrame(loop);
 }
 function snowCap() { const g = new T.SphereGeometry(.17, 28, 12, 0, 7, 0, Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i); p.setY(i, y * .32 + .004 * Math.sin(x * 60) * Math.cos(z * 47)); } g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0xf0f4ff, roughness: .85 })); m.position.y = .083; m.scale.setScalar(1.015); m.visible = false; m.castShadow = true; return m; }
 // 받은 길을 5초 안에 훑어 그린다. 길이가 얼마든 기다리게 하지 않는다
@@ -74,7 +74,7 @@ function showShared() {
 
 // ───── 조작
 const keys = {}, I = G.input; const KM = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }; const kin = () => { I.x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); I.y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0); };
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = KM[e.code]; AU.unlock(); if (k && G.mode !== 'card') { keys[k] = 1; kin(); e.preventDefault(); return; } if (e.repeat) return; if (G.asking && (e.code === 'Enter' || e.code === 'Space')) { if (performance.now() - UI.askAt < 700) e.preventDefault(); return; } if (e.code === 'Space' && G.mode === 'play') { I.boost = true; e.preventDefault(); } else if (e.code === 'KeyE' && G.mode === 'play') { S.voice(); } else if (e.code === 'KeyQ' && G.mode === 'play') S.topView(); else if (e.code === 'KeyZ' && G.mode === 'play') S.undo(); else if ((e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') && document.body.classList.contains('canskip')) { S.skip(); e.preventDefault(); } else if (e.code === 'Enter' && G.mode === 'play' && S.phase === 'snow') S.stopHere(); else if ((e.code === 'Enter' || e.code === 'Space') && G.mode === 'title' && ready && document.activeElement === document.body) { e.preventDefault(); start(); } else if (e.code === 'KeyM') muteT(); });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = KM[e.code]; AU.unlock(); if (k && G.mode !== 'card') { keys[k] = 1; kin(); e.preventDefault(); return; } if (e.repeat) return; if (G.paused && e.code === 'Escape') { G.asking && G.asking(true); return; } if (G.asking && (e.code === 'Enter' || e.code === 'Space')) { if (performance.now() - UI.askAt < 700) e.preventDefault(); return; } if (e.code === 'Space' && G.mode === 'play') { I.boost = true; e.preventDefault(); } else if (e.code === 'KeyE' && G.mode === 'play') { S.voice(); } else if (e.code === 'KeyQ' && G.mode === 'play') S.topView(); else if (e.code === 'KeyZ' && G.mode === 'play') S.undo(); else if ((e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') && document.body.classList.contains('canskip')) { S.skip(); e.preventDefault(); } else if (e.code === 'Escape') pause(); else if (e.code === 'Enter' && G.mode === 'play' && S.phase === 'snow') { e.preventDefault(); S.stopHere(); } else if ((e.code === 'Enter' || e.code === 'Space') && G.mode === 'title' && ready && document.activeElement === document.body) { e.preventDefault(); start(); } else if (e.code === 'KeyM') muteT(); });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) { keys[k] = 0; kin(); } }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; kin(); });
 const pad = $('#pad'), knob = pad.firstElementChild; let jid = null, jx = 0, jy = 0, oid = null, ox = 0, oy = 0; const cv = $('#c');
 cv.addEventListener('pointerdown', e => { AU.unlock(); if (G.mode !== 'play') return; if (e.pointerType !== 'mouse' && jid === null && e.clientX < innerWidth * .62) { jid = e.pointerId; jx = e.clientX; jy = e.clientY; pad.style.left = jx + 'px'; pad.style.top = jy + 'px'; pad.classList.add('on'); if (pad.classList.contains('hint')) { pad.classList.remove('hint'); save.pad = 1; } knob.style.transform = ''; } else if (oid === null) { oid = e.pointerId; ox = e.clientX; oy = e.clientY; cam.drag = true; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -82,16 +82,20 @@ cv.addEventListener('pointermove', e => { if (e.pointerId === jid) { let dx = e.
 const up = e => { if (e.pointerId === jid) { jid = null; I.x = I.y = 0; pad.classList.remove('on'); } if (e.pointerId === oid) { oid = null; cam.drag = false; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); document.addEventListener('contextmenu', e => e.preventDefault());
 const btn = (s, f) => { const b = $(s); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AU.unlock(); b.classList.add('dn'); f(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => b.classList.remove('dn'))); }; btn('#bBoost', () => I.boost = true); btn('#bVoice', () => S.voice()); btn('#bStop', () => S.stopHere()); btn('#bTop', () => S.topView()); btn('#bUndo', () => S.undo()); $('#relay').onclick = () => { if (!ready || G.mode !== 'title' || !shared) return; G.friend = shared.path; AU.unlock(); AU.sfx('ui_ok'); S.seen = true; S.goRelay(); };
 function start() { if (!ready || G.mode !== 'title') return; G.friend = shared && !shared.mess ? shared.path : null; AU.unlock(); AU.sfx('ui_ok'); gp.f(); S.seen = true; if (document.body.classList.contains('shared')) { S.title(); R.u.fade.value = 0; rob.carry = 0; } S.intro(); }
-$('#start').onclick = start; $('#skip').onclick = () => S.skip(); const muteT = () => { AU.unlock(); AU.mute(!AU.A.muted); document.body.classList.toggle('muted', AU.A.muted); }; $('#mute').onclick = muteT;
+$('#start').onclick = start; $('#skip').onclick = () => S.skip(); const muteT = () => { AU.unlock(); AU.mute(!AU.A.muted); document.body.classList.toggle('muted', AU.A.muted); }; $('#mute').onclick = e => { muteT(); e.currentTarget.blur(); };
+// 잠깐 멈춤
+function pause() { if (G.mode !== 'play' || !G.control || G.asking || G.paused) return; G.paused = 1; $('#pause').blur(); AU.sfx('ui'); for (const k in keys) keys[k] = 0; kin(); document.body.classList.add('held'); UI.askBox('잠깐 멈췄다.', '계속하기', '처음으로').then(v => { G.paused = 0; document.body.classList.remove('held'); if (!v) S.leave(); }); }
+$('#pause').onclick = pause;
 $('#title').addEventListener('pointerdown', () => { AU.unlock(); }); addEventListener('resize', () => { R.size(); cam.size(innerWidth / innerHeight); if (S && G.mode === 'title') document.body.classList.contains('shared') ? sharedCam() : G.scene === 'house' && S.title(); });
 
 // ───── 한 걸음
 let hint = null, hd = 1;
 function step(dt) {
+  if (G.paused) return;
   if (hint && G.control && !hint.on) { hint.on = 1; hint.x = rob.x; hint.z = rob.z; hint.t = G.t; }
   if (hint && hint.on && (Math.hypot(rob.x - hint.x, rob.z - hint.z) > .45 || G.t - hint.t > 11 || !G.control)) { hint = null; pad.classList.remove('hint'); }
   { const m = house && house.homeDraw; if (m) { hd = damp(hd, G.mode === 'title' && innerWidth < innerHeight && !document.body.classList.contains('shared') ? .16 : 1, G.mode === 'title' ? 30 : 2.5, dt); m.value = hd; } }
-  dt *= 1; G.t += dt; tickWaits(); tickTweens(dt); if (S) S.update(dt); const Y = G.scene === 'yard', W = Y ? { solids: yard.solids, circles: yard.circles, camCircles: yard.camCircles, trail: yard.trail, floorY: () => 0, limit: r => yard.limit(r), camD: S && S.phase === 'snow' ? 2.0 : 1.2, camH: S && S.phase === 'snow' ? 1.35 : .5 } : { solids: house.solids, circles: house.circles, trail: house.trail, floorY: (x, z) => house.floorY(x, z), roof: (x, z) => house.roof(x, z), kd: house.kd, side: rob.carry ? .2 : 0, camD: rob.x > 13.7 ? .7 : rob.carry ? 1.12 : .98, camH: rob.x > 13.7 ? .5 : rob.carry ? .62 : .42 };
+  dt *= 1; G.t += dt; tickWaits(); tickTweens(dt); if (S) S.update(dt); const Y = G.scene === 'yard', W = Y ? { solids: yard.solids, circles: yard.circles, camCircles: yard.camCircles, trail: yard.trail, floorY: () => 0, limit: r => yard.limit(r), camD: S && S.phase === 'snow' ? 2.0 : 1.2, camH: S && S.phase === 'snow' ? 1.35 : .5 } : { solids: house.solids, circles: house.circles, trail: house.trail, floorY: (x, z) => house.floorY(x, z), roof: (x, z) => house.roof(x, z), low: house.low || (house.low = house.lv.under.filter(u => u.h < .5)), kd: house.kd, screen: house.lv.screen, side: rob.carry ? .2 : 0, camD: rob.x > 13.7 ? .7 : rob.carry ? 1.12 : .98, camH: rob.x > 13.7 ? .5 : rob.carry ? .62 : .42 };
   if (!(S && (S.fly || S.held))) rob.update(dt, W, cam); else rob.eyes(); if (S && S.held && !S.kidW && G.scene === 'house') S.held = false; cat && cat.update(dt, rob); if (S) for (const a of [S.mom, S.dad, S.kid]) if (a && a.root.visible) a.update(dt); if (!Y) house.update(dt, rob); else yard.update(dt, rob); cam.update(dt, rob, W); { const o = U.occ.value; o.set(rob.x, rob.y + .06, rob.z, damp(o.w, !Y && cam.mode === 'follow' && G.mode === 'play' && !cam.lure ? 1 : 0, 6, dt)); } if (S && S.capSnow && Y) 0; const u = R.u, under = !Y && G.mode === 'play' && house.roof(rob.x, rob.z) < .4; u.focus.value = damp(u.focus.value, cam.fdist || 1, 7, dt); u.dof.value = damp(u.dof.value, S && S.holo ? .12 : cam.mode === 'shot' ? cam.s && cam.s.dof || .95 : Y ? .18 : .20, 3, dt); u.toneMappingExposure.value = damp(u.toneMappingExposure.value, Y ? (S && S.expo || 1) : 1.22 - .25 * clamp(house.light(rob.x, rob.z) * .8) + (under ? .45 : 0) + (S && S.expo || 0), 2, dt); { const l = U.low.value, k = under ? 1 : 0; l.r = damp(l.r, .15 * k, 3, dt); l.g = damp(l.g, .17 * k, 3, dt); l.b = damp(l.b, .23 * k, 3, dt); } u.bloom.value = Y ? .5 : .42; U.time.value = G.t; U.ext.value = Y ? 1 : 0; UI.update(cam.c); sound(dt);
   $('#bBoost').classList.toggle('cool', rob.cool > .25);
 }

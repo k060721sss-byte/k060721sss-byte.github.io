@@ -2,6 +2,7 @@
 import { G, $, clamp } from './core.js';
 import { fmt } from './ui.js';
 const URL0 = 'https://5bunman.kr/robot-escape/';
+export const en = () => LANG === 'en' ? '-en' : '';   // 미리보기 글과 그림도 보내는 사람 말로
 export function encode(path, meta = {}) {   // 점 최대 110개(이어 그린 그림은 200개), 좌표 하나에 1바이트
   const p = path, step = Math.max(.09, yl(p) / (meta.n > 1 ? 190 : 104)), q = [p[0]]; let acc = 0;
   for (let i = 1; i < p.length; i++) { if (p[i][2]) { q.push(p[i][2] === 2 ? 1 : 0, p[i]); acc = 0; continue; } acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc >= step || i === p.length - 1 || p[i + 1][2]) { q.push(p[i]); acc = 0; } }   // 획이 끊기는 곳은 0,0, 그린 사람이 바뀌는 곳은 0,1로 적는다
@@ -13,10 +14,10 @@ export function decode(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_
 // 집 안에서 저지른 참사: 지나온 길과, 몇 번째부터 묻히고 다녔는지
 export function messLink(path) {
   const k0 = path.findIndex(p => p[3]), step = Math.max(.12, yl(path) / 104), q = []; let acc = 9, k = 0; path.forEach((p, i) => { if (i) acc += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]); if (acc >= step || i === k0 || i === path.length - 1) { if (i === k0) k = q.length; q.push(p); acc = 0; } }); if (q.length < 4) return URL0;
-  const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/mess/?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/mess' + en() + '/?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decodeMess(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (b[0] !== 1 || b.length < 10) return null; const p = []; for (let i = 2; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 15.8, b[i + 1] / 255 * 8.2 - 8.1]); if (jumpy(p)) return null; return { mess: true, k: b[1], path: p }; } catch (e) { return null; } }
-export const link = (path, meta) => URL0 + (meta && meta.cat ? 's/cat/' : 's/snow/') + '?snow=' + encode(path, meta);
+export const link = (path, meta) => URL0 + (meta && meta.cat ? 's/cat' : 's/snow') + en() + '/?snow=' + encode(path, meta);
 
 const yl = path => path.reduce((s, a, i) => i && !(a[2] && a.length === 3) ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : s, 0);
 export const lengthOf = yl;
