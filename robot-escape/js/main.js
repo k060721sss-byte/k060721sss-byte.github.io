@@ -71,7 +71,7 @@ function showMess() {
 // 친구가 보낸 눈밭: 먼지가 그 길을 다시 그린다
 function showShared() {
   if (shared.mess) return showMess();
-  UI.mode('title'); document.body.classList.add('shared'); G.scene = 'yard'; S.phase = 'title'; document.body.classList.add('snowy'); reCopy(); const p = sharedCam(); yard.trail.clear(); yard.over(true); yard.mix(0); U.trail.value = yard.trail.rt.texture; rob.place(p[0][0], p[0][1], 0); yard.scene.add(rob.root); rob.mood = 'happy'; if (shared.cat) { yard.scene.add(cat.root); cat.state = 'ride'; cat.play('ride'); rob.carry = 1; } const sk = window.SK, k0 = sk ? sk.k : 0; if (sk) { sk.stop(); window.SK = null; R.u.fade.value = 0; } else { R.u.fade.value = 1; tween(1.4, k => R.u.fade.value = 1 - k); } AU.music('snow', .8);
+  UI.mode('title'); document.body.classList.add('shared'); G.scene = 'yard'; S.phase = 'title'; document.body.classList.add('snowy'); reCopy(); const p = sharedCam(); yard.trail.clear(); yard.over(true); yard.mix(0); U.trail.value = yard.trail.rt.texture; rob.place(p[0][0], p[0][1], 0); yard.scene.add(rob.root); rob.mood = 'happy'; if (shared.cat) { yard.scene.add(cat.root); cat.state = 'ride'; cat.play('ride'); rob.carry = 1; } else rob.carry = 0; const sk = window.SK, k0 = sk ? sk.k : 0; if (sk) { sk.stop(); window.SK = null; R.u.fade.value = 0; } else { R.u.fade.value = 1; tween(1.4, k => R.u.fade.value = 1 - k); } AU.music('snow', .8);
   retrace(p, yard.trail, .1, null, () => { rob.mood = 'sleep'; }, k0);
 }
 

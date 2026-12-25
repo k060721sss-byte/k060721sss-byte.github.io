@@ -34,9 +34,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&family=Gaegu:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="preload" as="image" href="assets/poster.jpg" media="(orientation: landscape)">
-<link rel="preload" as="image" href="assets/poster-p.jpg" media="(orientation: portrait)">
-<script>if (/[?&]snow=/.test(location.search)) document.documentElement.classList.add("sn");</script>
+<script>
+  // 친구 눈밭 주소면 눈밭 그림을, 아니면 첫 화면 그림을 먼저 받는다
+  (function(){ var sn = /[?&]snow=/.test(location.search), l = document.createElement("link"); if (sn) document.documentElement.classList.add("sn"); l.rel = "preload"; l.as = "image"; l.href = "assets/" + (sn ? "poster-snow" : innerHeight > innerWidth ? "poster-p" : "poster") + ".jpg"; document.head.appendChild(l); })();
+</script>
 <script src="js/lang.js"></script>
 <script src="js/en.js"></script>
 </head>
