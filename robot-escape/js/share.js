@@ -3,21 +3,24 @@ import { G, $, clamp } from './core.js';
 import { fmt } from './ui.js';
 const URL0 = 'https://5bunman.kr/robot-escape/';
 export const en = () => LANG === 'en' ? '-en' : '';   // 미리보기 글과 그림도 보내는 사람 말로
-export function encode(path, meta = {}) {   // 점 최대 110개(이어 그린 그림은 200개), 좌표 하나에 1바이트
-  const p = path, step = Math.max(.09, yl(p) / (meta.n > 1 ? 190 : 104)), q = [p[0]]; let acc = 0;
+export function encode(path, meta = {}, raw) {   // 점 최대 110개(이어 그린 그림은 200개), 좌표 하나에 1바이트
+  const p = path, step = Math.max(.09, yl(p) / (raw ? 84 : meta.n > 1 ? 190 : 104)), q = [p[0]]; let acc = 0;
   for (let i = 1; i < p.length; i++) { if (p[i][2]) { q.push(p[i][2] === 2 ? 1 : 0, p[i]); acc = 0; continue; } acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc >= step || i === p.length - 1 || p[i + 1][2]) { q.push(p[i]); acc = 0; } }   // 획이 끊기는 곳은 0,0, 그린 사람이 바뀌는 곳은 0,1로 적는다
   const b = new Uint8Array(3 + q.length * 2); b[0] = 1 | (meta.cat ? 2 : 0) | (meta.all ? 4 : 0) | (Math.min(31, (meta.n || 1) - 1) << 3); const sec = clamp(Math.round(meta.time || 0), 0, 3599); b[1] = sec >> 8; b[2] = sec & 255; q.forEach((a, i) => { if (!a) return; if (a === 1) { b[4 + i * 2] = 1; return; } b[3 + i * 2] = clamp(Math.round((a[0] + 9.6) / 19.2 * 255), 1, 255); b[4 + i * 2] = clamp(Math.round((a[1] + 9.6) / 19.2 * 255), 1, 255); });
-  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  while (raw && raw.length > 1100) { const o = []; let k = 0; for (let i = 0; i < raw.length; i += 2) { const cut = !raw[i] || !raw[i - 2] || !raw[i + 2]; if (cut || k++ % 3) o.push(raw[i], raw[i + 1]); } if (o.length >= raw.length) break; raw = Uint8Array.from(o); }
+  if (raw && raw.length) { const o = new Uint8Array(b.length + 2 + raw.length); o.set(b.subarray(0, 3)); o.set(raw, 3); o[4 + raw.length] = 1; o.set(b.subarray(3), 5 + raw.length); return b64(o); }   /* 받은 점은 다시 고르지 않고 그대로 싣는다. 몇 사람을 거쳐도 앞 그림이 뭉개지지 않는다 */
+  return b64(b);
 }
+const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const jumpy = p => p.some((a, i) => i && !a[2] && Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) > 3.4);   // 망가진 주소는 점이 멀리 튄다
-export function decode(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (!(b[0] & 1) || b.length < 9) return null; const p = []; let cut = 0; for (let i = 3; i + 1 < b.length; i += 2) { if (!b[i]) { cut = !p.length ? 0 : b[i + 1] === 1 ? 2 : 1; continue; } p.push([b[i] / 255 * 19.2 - 9.6, b[i + 1] / 255 * 19.2 - 9.6, cut]); cut = 0; } if (p.length < 3 || jumpy(p)) return null; for (let r = 0; r < 2; r++) { const o = p.map(a => [a[0], a[1]]); for (let i = 1; i < p.length - 1; i++) if (!p[i][2] && !p[i + 1][2]) for (const k of [0, 1]) p[i][k] = o[i][k] * .5 + (o[i - 1][k] + o[i + 1][k]) * .25; }   /* 1바이트로 줄이며 생긴 잔떨림을 편다 */ const t = (b[1] << 8) | b[2]; return { n: (b[0] >> 3) + 1, cat: !!(b[0] & 2), all: !!(b[0] & 4), time: t >= 10 && t < 3600 ? t : 0, path: p }; } catch (e) { return null; } }
+export function decode(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (!(b[0] & 1) || b.length < 9) return null; const p = []; let cut = 0; for (let i = 3; i + 1 < b.length; i += 2) { if (!b[i]) { cut = !p.length ? 0 : b[i + 1] === 1 ? 2 : 1; continue; } p.push([b[i] / 255 * 19.2 - 9.6, b[i + 1] / 255 * 19.2 - 9.6, cut]); cut = 0; } if (p.length < 3 || jumpy(p)) return null; for (let r = 0; r < 2; r++) { const o = p.map(a => [a[0], a[1]]); for (let i = 1; i < p.length - 1; i++) if (!p[i][2] && !p[i + 1][2] && Math.abs(Math.atan2((o[i][0] - o[i - 1][0]) * (o[i + 1][1] - o[i][1]) - (o[i][1] - o[i - 1][1]) * (o[i + 1][0] - o[i][0]), (o[i][0] - o[i - 1][0]) * (o[i + 1][0] - o[i][0]) + (o[i][1] - o[i - 1][1]) * (o[i + 1][1] - o[i][1]))) < .75) for (const k of [0, 1]) p[i][k] = o[i][k] * .5 + (o[i - 1][k] + o[i + 1][k]) * .25; }   /* 1바이트로 줄이며 생긴 잔떨림을 편다. 별 모서리처럼 크게 꺾이는 곳은 그대로 둔다 */ const t = (b[1] << 8) | b[2]; return { raw: b.slice(3, 3 + (b.length - 3 >> 1) * 2), n: (b[0] >> 3) + 1, cat: !!(b[0] & 2), all: !!(b[0] & 4), time: t >= 10 && t < 3600 ? t : 0, path: p }; } catch (e) { return null; } }
 // 집 안에서 저지른 참사: 지나온 길과, 몇 번째부터 묻히고 다녔는지
 export function messLink(path) {
   const k0 = path.findIndex(p => p[3]), step = Math.max(.12, yl(path) / 104), q = []; let acc = 9, k = 0; path.forEach((p, i) => { if (i) acc += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]); if (acc >= step || i === k0 || i === path.length - 1) { if (i === k0) k = q.length; q.push(p); acc = 0; } }); if (q.length < 4) return URL0;
   const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/mess' + en() + '/?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decodeMess(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (b[0] !== 1 || b.length < 10) return null; const p = []; for (let i = 2; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 15.8, b[i + 1] / 255 * 8.2 - 8.1]); if (jumpy(p)) return null; return { mess: true, k: b[1], path: p }; } catch (e) { return null; } }
-export const link = (path, meta) => URL0 + (meta && meta.cat ? 's/cat' : 's/snow') + en() + '/?snow=' + encode(path, meta);
+export const link = (path, meta, raw) => URL0 + (meta && meta.cat ? 's/cat' : 's/snow') + en() + '/?snow=' + encode(path, meta, raw);
 
 const yl = path => path.reduce((s, a, i) => i && !(a[2] && a.length === 3) ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : s, 0);
 export const lengthOf = yl;

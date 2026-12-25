@@ -5,7 +5,7 @@ def build(anim=True):
     # ---------------------------------------------------- 뼈
     r.add('root', None, (0, 0, 0)).add('hips', 'root', (0, 0, .82)).add('spine', 'hips', (0, 0, .93)).add('chest', 'spine', (0, 0, 1.07)).add('neck', 'chest', (0, .010, 1.268)).add('head', 'neck', (0, .006, 1.32))
     HS, HC = 1.17, A(0, .006, 1.338); hx = lambda *v: HC + HS * (A(*v) - HC)
-    r.add('eyes', 'head', hx(0, -.105, 1.450)).add('bun', 'head', hx(0, .105, 1.405)).add('strand', 'head', hx(0, -.03, 1.50)).add('belt1', 'hips', (.045, -.150, .965)).add('belt2', 'belt1', (.055, -.175, .80))
+    r.add('eyes', 'head', hx(0, -.105, 1.450)).add('bun', 'head', hx(0, .040, 1.570)).add('strand', 'head', hx(0, -.03, 1.50)).add('belt1', 'hips', (.045, -.150, .965)).add('belt2', 'belt1', (.055, -.175, .80))
     SH = A(.142, .006, 1.195); D = norm(A(.67, 0, -.742)); EL = SH + D * .235; WR = EL + D * .205
     HP = A(.086, 0, .785); KN = A(.092, -.012, .43); AN = A(.096, .022, .095); TO = A(.102, -.095, .03)
     add_limbs(ch, .82, HP, KN, AN, TO, SH, EL, WR)
@@ -42,19 +42,19 @@ def build(anim=True):
     m = [on_surface(head, (x, -.12, z)) + A(0, .0004, 0) for x, z in ((-.0125, 1.3930), (-.006, 1.3906), (0, 1.3898), (.006, 1.3906), (.0125, 1.3930))]
     ch.add('mouth', 'skin', Tube(m, [.0018, .0026, .0029, .0026, .0018], 3), .0022, 90, rigid('head'), hexc('#b3564a'), ao=0, occ=False, box=((-.05, -.2, 1.37), (.05, 0, 1.42)))
     # 머리카락: 가르마, 귀 뒤로 넘긴 옆머리, 느슨한 낮은 번
-    BUN = A(.004, .142, 1.392)
+    BUN = A(.004, .040, 1.640)   # 똥머리: 역광 윤곽에서도 엄마라고 읽힌다
     def hair(p):
         x, y, z = p.T; ax = np.abs(x); th = np.arctan2(x, z - 1.44); o = ell(p, (0, .012, 1.460), (.1295, .1265, .1345)); o -= .0022 * np.sin(y * 150 + 5 * np.sin(th * 2.2) + 2 * np.sin(th * 7)) * sstep(.10, .5, np.abs(th))
         o += .0055 * np.exp(-((x - .012) / .007) ** 2) * (z > 1.5)                                         # 가르마
-        q = p * 1; q[:, 0] = x - .012; hl = ell(q * np.where(x[:, None] > .012, A(.90, 1, 1), A(1, 1, 1)), (.0, -.150, 1.418), (.084, .125, .094)); d = smax(o, -hl, .012)
-        d = smax(d, -smax(ell(p * np.where(x[:, None] < 0, A(-1, 1, 1), A(1, 1, 1)), (.132, .006, 1.420), (.036, .040, .044)), -(ax - .09), .01), .010); d = smax(d, 1.362 + .055 * sstep(.05, -.09, y) - z, .016)
-        s_ = (p - BUN); an = np.arctan2(s_[:, 2], s_[:, 0]); rr = np.hypot(s_[:, 0], s_[:, 2]); bn = ell(p, BUN, (.062, .050, .057)) - .0045 * np.sin(an * 1 + rr * 210) * sstep(.008, .02, rr) - .002 * np.sin(an * 9 + rr * 60)
+        q = p * 1; q[:, 0] = x - .012; hl = ell(q * np.where(x[:, None] > .012, A(.90, 1, 1), A(1, 1, 1)), (.0, -.150, 1.418), (.084, .125, .094)); o = smin(o, ell(q * A(1, 1, 1) + A(.012, 0, 0), (0, .020, 1.425), (.142, .098, .108)), .03); d = smax(o, -hl, .012)   # 옆머리로 귀를 덮는다
+        d = smax(d, 1.352 + .035 * sstep(.05, -.09, y) - z, .016)
+        s_ = (p - BUN); an = np.arctan2(s_[:, 1], s_[:, 0]); rr = np.hypot(s_[:, 0], s_[:, 1]); bn = ell(p, BUN, (.066, .062, .056)) - .0045 * np.sin(an * 1 + rr * 210) * sstep(.008, .02, rr) - .002 * np.sin(an * 9 + rr * 60)
         return smin(d, bn, .012)
-    hw = lambda p: (lambda t: {'head': 1 - t, 'bun': t})(sstep(.112, .150, p[:, 1]) * sstep(1.47, 1.44, p[:, 2]))
-    ch.add('hair', 'hair', hair, .006, 1700, hw, lambda p, n: mix(HAIR * .80, HAIR * 1.25, sstep(1.36, 1.58, p[:, 2])[:, None]), box=((-.2, -.2, 1.28), (.2, .24, 1.65)), uv=lambda P, N: np.stack([P[:, :, 1] / .16, np.abs(np.arctan2(np.abs(P[:, :, 0]) + .02, P[:, :, 2] - 1.42)) * .5], -1))
+    hw = lambda p: (lambda t: {'head': 1 - t, 'bun': t})(sstep(1.585, 1.612, p[:, 2]))
+    ch.add('hair', 'hair', hair, .006, 1700, hw, lambda p, n: mix(HAIR * .80, HAIR * 1.25, sstep(1.36, 1.58, p[:, 2])[:, None]), box=((-.2, -.2, 1.28), (.2, .24, 1.73)), uv=lambda P, N: np.stack([P[:, :, 1] / .16, np.abs(np.arctan2(np.abs(P[:, :, 0]) + .02, P[:, :, 2] - 1.42)) * .5], -1))
     loose = [([(.046, -.062, 1.556), (.082, -.092, 1.514), (.106, -.088, 1.44), (.099, -.082, 1.385), (.106, -.078, 1.345)], [.006, .0078, .0068, .0048, .0014]), ([(-.030, -.066, 1.562), (-.074, -.098, 1.520), (-.103, -.092, 1.455), (-.101, -.090, 1.41), (-.108, -.084, 1.372)], [.006, .0075, .0062, .0042, .0012]),
-             ([(.02, .165, 1.43), (.035, .205, 1.455), (.045, .222, 1.44)], [.005, .0035, .001]), ([(-.03, .16, 1.36), (-.045, .185, 1.325), (-.040, .195, 1.295)], [.006, .004, .001]), ([(.045, .10, 1.36), (.052, .115, 1.32), (.047, .118, 1.285)], [.006, .004, .001])]
-    for i, (pt, rr) in enumerate(loose): ch.add('loose%d' % i, 'hair', Tube(pt, rr, 4), .0036, 110, rigid('strand' if i < 2 else 'bun'), HAIR * 1.1, ao=.5, occ=False, box=((-.2, -.2, 1.25), (.2, .26, 1.62)), uv=uv_box(.12))
+             ([(.038, .040, 1.672), (.066, .036, 1.708), (.088, .030, 1.712)], [.0055, .0038, .001]), ([(-.030, .050, 1.676), (-.050, .058, 1.712), (-.046, .062, 1.734)], [.0055, .0036, .001]), ([(-.052, .030, 1.650), (-.082, .024, 1.668), (-.104, .020, 1.660)], [.005, .0034, .001])]
+    for i, (pt, rr) in enumerate(loose): ch.add('loose%d' % i, 'hair', Tube(pt, rr, 4), .0036, 110, rigid('strand' if i < 2 else 'bun'), HAIR * 1.1, ao=.5, occ=False, box=((-.2, -.2, 1.25), (.2, .26, 1.76)), uv=uv_box(.12))
     ch.xf = None
     # ---------------------------------------------------- 가운
     HEM = .275
@@ -62,14 +62,13 @@ def build(anim=True):
     ARM = Tube([SH - D * .04, SH + D * .06, EL, EL + D * .10, WR - D * .012], [.075, .080, .077, .079, .084], 5, ref=(0, -1, 0))
     skirt_bones(ch, RB, (.80, .53, HEM))
     def folds(p, ang): z = p[:, 2]; k = sstep(.93, .32, z); return (.0135 * np.cos(ang * 8 + 1.3 * np.sin(ang * 2 + .5) + noise(p * A(3, 3, 2.2)) * 1.5) + .005 * np.cos(ang * 17 + 2)) * k
-    slit = lambda z: -.014 + .050 * sstep(.52, .27, z)
     def bodyr(p):
         a = RB.ang(p); return RB(p) - folds(p, a) - .006 * np.exp(-((p[:, 2] - .965) / .03) ** 2) * -1.6 * (1 + .5 * np.cos(a * 22)) + noise(p * A(9, 9, 15)) * .005
     def sleeve(p):
         d, s, a, rr = ARM.coord(p); w = np.exp(-((s - .245) / .05) ** 2) * .006 * np.sin(s * 170 + 1.5 * np.sin(a)) + np.exp(-((s - .07) / .05) ** 2) * .004 * np.sin(s * 150 + 2 * np.cos(a)); return ARM(p) - w - noise(p * A(12, 12, 14)) * .006
     endp = WR - D * .012
     def robe(p):
-        q = p * 1; q[:, 0] = np.abs(q[:, 0]); z = p[:, 2]; b = bodyr(p); inner = b + .020; b = smax(b, HEM - z, .016); cut = smax(np.abs(p[:, 0] + .012) - slit(z), p[:, 1], .02); cut = smax(cut, z - .93, .02); b = smax(b, -smax(inner, z - .86, .03), .010); b = smax(b, -cut, .013)
+        q = p * 1; q[:, 0] = np.abs(q[:, 0]); z = p[:, 2]; b = bodyr(p); inner = b + .020; b = smax(b, HEM - z, .016); fr = sstep(.0, -.04, p[:, 1]) * sstep(.95, .90, z); edge = .030 + .012 * sstep(.8, .3, z); b = b - .0065 * fr * sstep(edge + .003, edge - .003, p[:, 0]) * sstep(-.30, -.10, p[:, 0]); lift = .034 * fr * np.exp(-((p[:, 0] - edge) / .034) ** 2); b = smax(b, HEM + lift - z, .016); b = smax(b, -smax(inner, z - .86, .03), .010)
         vn = smax(np.abs(p[:, 0]) - .066 * sstep(1.0, 1.24, z) - .004, p[:, 1] - .0, .02); vn = smax(vn, 1.0 - z, .02); b = smax(b, -smax(vn, -(bodyr(p) + .034), .006), .008)                                                       # 깃 사이
         s = sleeve(q); s = smax(s, (q - endp) @ D, .012); hol = Tube([endp - D * .075, endp + D * .03], [.050, .062], 2)(q); s = smax(s, -hol, .008); return smin(b, s, .030)
     def w_robe(p):

@@ -10,8 +10,8 @@ export const U = {
 export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처가 덮는 범위
 const SCAN_F = `
   uniform vec4 scan, occ; uniform float scanA;
-  // 카메라와 먼지 사이를 가리는 의자 다리나 문틀은 점점이 비운다
-  void seeThrough(vec3 wp){ if (occ.w < .02 || wp.y < .015 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; float r = length(q - a * max(t, 0.)), w = mix(.10, .25, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.55, w * .8, r) * smoothstep(.84, .70, t) * mix(1.02, .94, smoothstep(.25, .6, t)); k = max(k, smoothstep(.36, .22, length(q)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
+  // 카메라와 먼지 사이를 가리는 의자 다리나 문틀은 점점이 비운다. 깔개(1.7cm)는 바닥이다
+  void seeThrough(vec3 wp){ if (occ.w < .02 || wp.y < .03 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; float r = length(q - a * max(t, 0.)), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.55, w * .8, r) * smoothstep(.84, .70, t) * mix(1.02, .94, smoothstep(.25, .6, t)); float ql = length(q); k = max(k, smoothstep(.36, .22, ql) * smoothstep(.60, .84, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
   vec3 scanLight(vec3 wp, vec3 wn){
     if (scanA < .002) return vec3(0.);
     float d = distance(wp, scan.xyz), R = scan.w; if (d > R + .05) return vec3(0.);
@@ -28,10 +28,10 @@ float fold(vec3 p, float e){ float s = p.z > -4.98 ? 1.7 : 4.1, x = p.x + e + .0
 const CLOTH_V = `{ vec3 q = (modelMatrix * vec4(transformed, 1.)).xyz; if (rack(q) > 0.) { float h = smoothstep(.80, .30, q.y), sc = length(modelMatrix[0].xyz), a = fold(q, 0.); transformed.z += a * .021 * h / sc; transformed.y += (.016 * sin(q.x * 13. + (q.z > -4.98 ? 1. : 3.)) + a * .009) * h / sc; } }
 `;
 export function patchEnv(m, L, kind) {
-  m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
+  (L.ms = L.ms || []).push(m); m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
   const floor = kind === 'floor';
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { dyn: { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, occ: U.occ, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
+    Object.assign(s.uniforms, { dyn: L.ud = L.ud || { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, occ: U.occ, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + (kind === 'cloth' ? '\n' + RACK : '')).replace('#include <project_vertex>', (kind === 'cloth' ? CLOTH_V : '') + '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB, low; uniform float base, envK, time, key; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop; vec3 gN;' : ''}

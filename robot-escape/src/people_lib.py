@@ -340,7 +340,7 @@ def tex_sherpa(n=512, seed=21, cell=30):
         dx = (x - cx + n/2) % n - n/2; dy = (y - cy + n/2) % n - n/2; d = np.sqrt(dx*dx + dy*dy) / q
         an = np.arctan2(dy, dx); curl = .12 * np.sin(an * 2 + d * 9 + cx); h = np.maximum(h, np.sqrt(np.clip(1 - d*d, 0, 1)) + np.where(d < 1, curl, 0))
     h = h + fnoise(n, n, 1.6, 1.6, 22) * .07
-    alb = mix(.70, 1., np.clip(h, 0, 1) ** .7)
+    alb = mix(.88, 1., np.clip(h, 0, 1) ** .8)   # 골을 짙게 하면 털이 아니라 돌처럼 보인다
     return dict(n=nmap(h, cell * .30), c=u8(np.repeat(alb[..., None], 3, -1)))
 def tex_fur(n=256, s=1.5, clump=7, seed=31):
     h = fnoise(n, n, s, s, seed) + .55 * fnoise(n, n, clump, clump, seed+1); h = rank01(h)
