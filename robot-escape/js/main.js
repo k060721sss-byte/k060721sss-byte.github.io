@@ -74,7 +74,7 @@ function sharedCam() {   // 화면 크기가 바뀌면 다시 부른다
 }
 const reCopy = () => { $('#copy').textContent = sharedCopy(); $('#startT').textContent = tr('나도 탈출하기'); };   // 첫 화면을 한 번 거치면 문구가 지워진다
 function showMess() {
-  S.setHouse(); UI.mode('title'); document.body.classList.add('shared'); reCopy(); S.phase = 'title'; S.ceil(false); house.outside(false); const p = sharedCam(); rob.place(p[0][0], p[0][1], 0); rob.mood = 'neutral'; R.u.fade.value = 1; tween(1.4, k => R.u.fade.value = 1 - k); U.base.value = 1.5; AU.music('title', .8); if (shared.kind > 1) { if (way) house.scene.remove(way); house.scene.add(way = wayLine(p)); rob.root.scale.setScalar(2.1); rob.root.renderOrder = 6; S.onTitle = () => { if (way) { house.scene.remove(way); way.geometry.dispose(); way.material.dispose(); way = null; } rob.root.scale.setScalar(1); S.onTitle = null; }; }
+  S.setHouse(); UI.mode('title'); document.body.classList.add('shared'); reCopy(); S.phase = 'title'; S.ceil(false); const p = sharedCam(); rob.place(p[0][0], p[0][1], 0); rob.mood = 'neutral'; R.u.fade.value = 1; tween(1.4, k => R.u.fade.value = 1 - k); U.base.value = 1.5; AU.music('title', .8); if (shared.kind > 1) { if (way) house.scene.remove(way); house.scene.add(way = wayLine(p)); rob.root.scale.setScalar(2.1); rob.root.renderOrder = 6; S.onTitle = () => { if (way) { house.scene.remove(way); way.geometry.dispose(); way.material.dispose(); way = null; } rob.root.scale.setScalar(1); S.onTitle = null; }; }
   retrace(p, house.trail, 1, shared.kind > 1 ? null : k => k > 0, () => { rob.mood = shared.kind > 1 ? 'sleep' : 'dizzy'; });
 }
 // 친구가 보낸 눈밭: 먼지가 그 길을 다시 그린다
