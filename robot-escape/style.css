@@ -95,3 +95,5 @@ body.epi #sub { bottom: 13vh !important; }
 .drain #bat { animation: drain .9s; } @keyframes drain { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-4px); color: #ffb45a; } 40%, 80% { transform: translateX(4px); } }
 @media (orientation: portrait) { .insnow #goal { top: calc(max(14px, env(safe-area-inset-top)) + 214px); } #photo:has(#pt button) :is(canvas, img) { height: min(38vh, 480px); } #pt { margin-top: 10px; } }
 @media (orientation: landscape) { #photo:has(#pt button) :is(canvas, img) { height: min(calc(100vh - 118px), 700px); } }
+@media (max-aspect-ratio: 4/5) { #cS { grid-template-columns: repeat(4, auto); gap: 4px 12px; font-size: 15.5px; } #cS dd { margin-right: 8px; } #cNo { font-size: 15px; } } @media (max-aspect-ratio: 4/5) and (max-height: 760px) { .cwrap { padding-top: 58px; gap: 10px; } #photo :is(canvas, img) { height: 36vh; } #photo:has(#pt button) :is(canvas, img) { height: 32vh; } .cinfo h2 { font-size: 30px; margin: 2px 0 4px; } #cD { margin: 0 0 8px; } #pt { margin-top: 8px; } }
+#big small { color: #fff7ea; text-shadow: 0 0 10px #000, 0 1px 3px #000; } @media (max-aspect-ratio: 4/5) { #big { top: 40%; } }
