@@ -114,7 +114,7 @@ def build(anim=True):
     LEG = Tube([(.064, 0, .42), (.069, -.002, .32), (.073, .003, .235), (.0745, .006, .188), (.0745, .006, .155)], [.074, .068, .064, .060, .046], 5, ref=(-1, 0, 0))
     def leg(p):
         d = LEG(p); z = p[:, 2]; a = np.arctan2(p[:, 1], p[:, 0] - .073); f = np.exp(-((z - .205) / .035) ** 2) * .0075 * np.sin(z * 210 + 1.6 * np.sin(a + .7) + .8 * np.sin(2 * a)); return d - f - noise(p * A(20, 20, 26)) * .004
-    ch.add('leg', 'pyjama', leg, .008, 720, lambda p: chain_w(p, [HP, KN, AN], ['thigh_L', 'shin_L'], .065, {1: 'knee_L'}), A(1, 1, 1), mirror=True, uv=uv_wrap(lambda p: ((lambda c: (c[2] / (2*PI) * 2, -p[:, 2] / .205))(LEG.coord(p))), 2), box=((-.05, -.12, .13), (.2, .12, .46)))
+    ch.add('leg', 'pyjama', leg, .0062, 1700, lambda p: chain_w(p, [HP, KN, AN], ['thigh_L', 'shin_L'], .065, {1: 'knee_L'}), A(1, 1, 1), mirror=True, uv=uv_wrap(lambda p: ((lambda c: (c[2] / (2*PI) * 2, -p[:, 2] / .205))(LEG.coord(p))), 2), box=((-.05, -.12, .13), (.2, .12, .46)))
     # ---------------------------------------------------- 장화
     F0, F1 = A(.0745, .026, .046), A(.080, -.082, .044)
     BN = norm(A(0, -.52, -.85)); BC = A(.075, -.034, .100); p2d = A(1, 1, 0)
