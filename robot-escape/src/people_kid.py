@@ -143,7 +143,71 @@ def build(anim=True):
     ch.add('mitten', 'knit', mitt, .0058, 640, lambda p: mixw({'hand_L': np.ones(len(p))}, {'forearm_L': np.ones(len(p))}, sstep(.012, -.02, (p - WR) @ D) * .6), lambda p, n: np.where((np.abs((p - WR) @ D - .001) < .0225)[:, None], MR * .82, MR), mirror=True, uv=lambda P, N: (lambda q, ax: np.stack([np.where(ax[:, None], q[:, :, 1], q[:, :, 2]) / .05, q[:, :, 0] / .05], -1))((P - WR) @ H, np.abs(N @ H)[:, 2] > np.abs(N @ H)[:, 1]), box=((.2, -.12, .35), (.5, .12, .6)))
     ch.nodes.append(dict(name='hold', bone='chest', pos=A(0, -.166, .600), R=RX(90) @ RZ(180)))
     if anim: clips(ch)
+    smile(ch, head, e0, en, ex, ez, SKIN)
     return ch
+
+# ------------------------------------------------------------ 웃는 얼굴 (모프 smile)
+def smile(ch, head, e0, en, ex, ez, SKIN):
+    """q.M = (자리, 법선): smile=1 일 때의 모양. 0 이면 원래 얼굴 그대로다."""
+    part = lambda n: [q for q in ch.parts if q.name == n]; hq = part('head')[0]
+    def disp(p):                                              # 볼이 올라가고 턱이 조금 내려간다
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; fr = sstep(-.02, -.07, y); g = np.exp(-((x - .069) / .028) ** 2 - ((z - .887) / .022) ** 2) * fr; j = np.exp(-(x / .034) ** 2 - ((z - .846) / .018) ** 2) * fr
+        return g[:, None] * (norm(grad(head, p, .002)) * .0062 + A(0, 0, .0062)) + j[:, None] * A(0, -.0010, -.0030)
+    def vn(P, T): fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], fn) for k in range(3)]; return norm(N)
+    HP = hq.P + disp(hq.P); HN = vn(HP, hq.T); hq.M = (HP, norm(hq.N + HN - vn(hq.P, hq.T)))
+    F = HP[hq.T]; F = F[(F[:, :, 1] < -.03).all(1)]; FN = hq.M[1][hq.T][(HP[hq.T][:, :, 1] < -.03).all(1)]
+    def surf(x, z):                                           # 웃는 얼굴 메시 위의 점과 법선 (앞에서 본 x, z)
+        P = np.zeros((len(x), 3)); N = np.zeros((len(x), 3)); a, b, c = F[:, 0], F[:, 1], F[:, 2]; de = (b[:, 0] - a[:, 0]) * (c[:, 2] - a[:, 2]) - (c[:, 0] - a[:, 0]) * (b[:, 2] - a[:, 2]); ok = np.abs(de) > 1e-12
+        for i in range(len(x)):
+            u = ((x[i] - a[:, 0]) * (c[:, 2] - a[:, 2]) - (c[:, 0] - a[:, 0]) * (z[i] - a[:, 2])) / np.where(ok, de, 1); v = ((b[:, 0] - a[:, 0]) * (z[i] - a[:, 2]) - (x[i] - a[:, 0]) * (b[:, 2] - a[:, 2])) / np.where(ok, de, 1)
+            h = np.nonzero(ok & (u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6))[0]; y = a[h, 1] + u[h] * (b[h, 1] - a[h, 1]) + v[h] * (c[h, 1] - a[h, 1]); k = y.argmin(); h = h[k]; P[i] = x[i], y[k], z[i]; N[i] = FN[h, 0] * (1 - u[h] - v[h]) + FN[h, 1] * u[h] + FN[h, 2] * v[h]
+        return P, norm(N)
+    # 눈: 타원 -> 위로 볼록한 초승달
+    c0 = e0 + en * .0005; Fe = frame(A(1, 0, 0), en); W, H, TH = .0190, .0135, .0037
+    for q in part('eye'):
+        l = (q.P0 - c0) @ Fe; up = Fe[:, 2] * (1 if Fe[2, 2] > 0 else -1); a = np.clip(l[:, 0] / .0128, -1, 1); b = (q.P0 - c0) @ up / .0165; c = l[:, 1] / .0068; r = np.maximum(np.hypot(b, c), 1e-4); b, c = b / r, c / r; th = TH * np.maximum(1 - a * a, 0) ** .30
+        nx, nz = 2 * H * a / W, np.ones(len(a)); L = np.hypot(nx, nz); nx, nz = nx / L, nz / L; x = ex + .0005 + a * W + nx * b * th; z = ez + .0085 - H * a * a + nz * b * th
+        P, N = surf(x, z); m = A(q.sd, 1, 1); q.M = ((P + N * (.0008 + c * th * .85)[:, None]) * m, norm(N * c[:, None] + np.stack([nx * b, b * 0, nz * b], 1) + N * .15) * m)
+    for q in part('hl0') + part('hl1'): c = q.P.mean(0); q.M = (c + A(0, .020, 0) + (q.P - c) * .05, q.N)
+    # 입: 가는 선은 넓은 웃음선(윗입술)이 되고, 그 속에 접어 둔 입속·이·혀가 펼쳐진다
+    MX = np.array([-.017, -.009, 0, .009, .017]); MZ = np.array([.8745, .8705, .8692, .8705, .8745]); MR = np.array([.0024, .0030, .0033, .0030, .0024]); WL = .0375; top = lambda x: .8765 + .0150 * np.abs(x / WL) ** 2.1
+    q = part('mouth')[0]; xc = np.clip(q.P[:, 0], -.017, .017); ax = np.stack([xc, np.interp(xc, MX, [on_surface(head, (x, -.13, z))[1] + .0005 for x, z in zip(MX, MZ)]), np.interp(xc, MX, MZ)], 1); n0 = norm(q.P - ax); nf = norm(grad(head, ax, .002)); v = n0[:, 2]; f = (n0 * nf).sum(1); s = np.clip(q.P[:, 0] / .0194, -1, 1)
+    rr = .0023 * (1 - .25 * s * s); x = s * WL; P, N = surf(x, top(x) + v * rr); q.M = (P + N * (.0006 + np.clip(f, -1, 1) * rr * .9)[:, None], norm(N * (f + .15)[:, None] + A(0, 0, 1) * v[:, None]))
+    WI = .0325; bot = lambda x: top(x) - .0200 * np.maximum(1 - (x / WI) ** 2, 0) ** .62
+    def flap(name, ks, js, xz, off, col):
+        """ks x js 격자. 평소에는 입 선(관) 안에 납작하게 접혀 있다"""
+        K, J = np.meshgrid(ks, js, indexing='ij'); K, J = K.ravel(), J.ravel(); x, z = xz(K, J); P, N = surf(x, z); x0 = x / WI * .0140; z0 = np.interp(x0, MX, MZ) + (J - .5) * .0010; y0 = np.interp(x0, MX, [on_surface(head, (x_, -.13, z_))[1] + .0005 for x_, z_ in zip(MX, MZ)]) + .0002
+        m = len(js); T = [t for i in range(len(ks) - 1) for j in range(m - 1) for t in ((i*m+j, (i+1)*m+j, (i+1)*m+j+1), (i*m+j, (i+1)*m+j+1, i*m+j+1))]; T = np.array(T); M = P + N * off; fn = np.cross(M[T[:, 1]] - M[T[:, 0]], M[T[:, 2]] - M[T[:, 0]]); T = T[np.linalg.norm(fn, axis=1) > 1e-10]; fn = np.cross(M[T[:, 1]] - M[T[:, 0]], M[T[:, 2]] - M[T[:, 0]]).sum(0)
+        if fn[1] > 0: T = T[:, ::-1]
+        g = Geo(); g.P = np.stack([x0, y0, z0], 1); g.N = N; g.T = T; ch.add(name, 'skin', None, 0, 0, rigid('head'), col, geo=g, occ=False, ao=0); ch.parts[-1].M = (M, N)
+    cs = lambda n, w=1.: np.sin(np.linspace(-PI / 2, PI / 2, n)) * w
+    flap('grin', cs(15), np.linspace(0, 1, 5), lambda k, j: (k * WI, bot(k * WI) + (top(k * WI) - bot(k * WI)) * j), .0009, hexc('#7a2230'))
+    flap('teeth', cs(11), np.linspace(0, 1, 3), lambda k, j: (k * WI * .84, top(k * WI * .84) - .0062 * np.maximum(1 - k * k, 0) ** .35 * (1 - j)), .0014, hexc('#fff4e4'))
+    flap('tongue', cs(9), np.linspace(0, 1, 4), lambda k, j: (k * .0155, bot(k * .0155) + .0006 + .0085 * np.maximum(1 - k * k, 0) ** .5 * j), .0014, hexc('#f4837e'))
+    ch.export = lambda path: export_smile(ch, path)
+
+def export_smile(ch, path, mats=('skin', 'gloss')):
+    """평소처럼 내보낸 뒤, 얼굴이 든 재질만 face 메시로 옮기고 모프를 붙인다"""
+    # 얼굴 메시만 떼어 내면 위치 양자화 눈금이 달라져 0.1 mm 씩 어긋난다. 몸 전체 상자의 두 구석에 넓이 0 인 삼각형을 두고, 상자 한가운데를 원점으로 옮겨(뼈 행렬로 되돌림) 예전과 똑같은 눈금을 쓴다
+    ao = [q.ao for q in ch.parts]; [setattr(q, 'ao', 0) for q in ch.parts]; Z = np.concatenate([r[0] for r in ch.assemble('body').values()]); [setattr(q, 'ao', o) for q, o in zip(ch.parts, ao)]
+    g = Geo(); g.P = np.stack([Z.min(0), Z.max(0)]); g.N = np.array([[0, 0, 1.], [0, 0, 1.]]); g.T = np.array([[0, 1, 1]]); ch.add('fit', 'skin', None, 0, 0, rigid('root'), A(1, 1, 1), geo=g, occ=False, ao=0); f32 = lambda P: np.asarray(P @ C4.T, np.float32).astype(float); zc = f32(g.P).mean(0)
+    Char.export(ch, path); b = open(path, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; G = Glb(); G.j = json.loads(b[20:20 + n]); G.b = bytearray(b[28 + n:]); j = G.j
+    keep = [(q, q.P, q.N, q.ao) for q in ch.parts]; sel = [q for q in ch.parts if q.mat in mats and q.node == 'body']; al = ch.parts; ch.parts = sel; R = []
+    for q in sel: q.ao = 0
+    R.append(ch.assemble('body'))
+    for q in sel: q.P, q.N = getattr(q, 'M', (q.P, q.N))
+    R.append(ch.assemble('body')); ch.parts = al
+    for q, P, N, ao in keep: q.P, q.N, q.ao = P, N, ao
+    bm = next(m for m in j['meshes'] if m['name'] == ch.name + '_body'); fp = []
+    for m in mats:
+        mi = next(i for i, x in enumerate(j['materials']) if x['name'] == ch.name + '_' + m); pr = next(p for p in bm['primitives'] if p['material'] == mi); bm['primitives'].remove(pr); (P0, N0), (P1, N1) = R[0][m][:2], R[1][m][:2]
+        assert len(P0) == j['accessors'][pr['attributes']['POSITION']]['count']; dn = np.clip(N1 - N0, -1, 1); dn[np.abs(dn).max(1) < 1e-6] = 0
+        pr['attributes']['POSITION'] = G.acc(f32(P0) - zc, 'VEC3', 5126, 34962, True); pr['targets'] = [dict(POSITION=G.acc((P1 - P0) @ C4.T, 'VEC3', 5126, 34962, True), NORMAL=G.acc(dn @ C4.T, 'VEC3', 5126, 34962))]; fp.append(pr)
+    ibm = np.zeros((len(ch.rig.names), 16))
+    for i, nm in enumerate(ch.rig.names): M = np.eye(4); M[:3, 3] = zc - C4 @ ch.rig.pos[nm]; ibm[i] = M.T.reshape(-1)
+    j['skins'].append(dict(name=ch.name + '_face', joints=list(range(len(ibm))), skeleton=0, inverseBindMatrices=G.acc(ibm, 'MAT4', 5126)))
+    j['meshes'].append(dict(name=ch.name + '_face', primitives=fp, weights=[0.], extras=dict(targetNames=['smile']))); j['nodes'].append(dict(name='face', mesh=len(j['meshes']) - 1, skin=1)); next(x for x in j['nodes'] if x['name'] == ch.name)['children'].append(len(j['nodes']) - 1)
+    G.save(path); print('smile', [(j['materials'][p['material']]['name'], j['accessors'][p['indices']]['count'] // 3) for p in fp], os.path.getsize(path))
 
 def clips(ch):
     r = ch.rig; ch.tip = -.128; ch.heel = .072

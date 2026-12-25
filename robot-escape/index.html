@@ -58,7 +58,8 @@
 <button class="pill mute" id="mute" type="button" aria-label="소리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <button class="pill" id="skip" type="button" data-t>건너뛰기</button>
 
-<div id="pad" aria-hidden="true"><i></i></div>
+<div id="pad" aria-hidden="true"><i></i><small data-t>밀어서 움직인다</small></div>
+<div id="flash" aria-hidden="true"></div>
 <canvas id="mini" width="264" height="264" aria-hidden="true"></canvas>
 <div id="btns">
   <button id="bStop" type="button" data-t>여기서 멈춘다</button>
@@ -81,7 +82,7 @@
 
 <section id="card" aria-live="polite">
   <div class="cwrap">
-    <figure id="photo"><canvas id="pc" width="1080" height="1350"></canvas></figure>
+    <figure id="photo"><canvas id="pc" width="1080" height="1350"></canvas><img id="pi" alt=""><div id="pt"></div></figure>
     <div class="cinfo">
       <small id="cNo"></small><h2 id="cT"></h2><p id="cD"></p><dl id="cS"></dl>
       <div class="row"><button class="btn main" id="cMain" type="button"></button></div>
@@ -91,6 +92,7 @@
     </div>
   </div>
 </section>
+<div id="nonet"><p data-t>게임을 다 받지 못했어요.</p><p data-t>인터넷 연결을 확인하고 다시 받아 주세요.</p><button class="btn main" id="reget" type="button" data-t>다시 받기</button></div>
 <div id="nogl"><p data-t>3D 화면을 열 수 없는 브라우저예요.</p><p data-t>크롬이나 사파리에서 열어 주세요.</p><a class="btn" href="/" data-t>← 5분만</a></div>
 <script type="module" src="js/main.js"></script>
 </body>

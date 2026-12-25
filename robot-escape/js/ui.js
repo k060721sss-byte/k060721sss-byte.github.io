@@ -8,7 +8,7 @@ const subs = [];
 // kind: say(사람 말) bot(안내 음성) in(속마음) loud
 export function line(kind, text, o = {}) {
   const p = document.createElement('p'); p.className = kind; const s = tr(text); if (o.who) { const b = document.createElement('b'); b.textContent = tr(o.who); p.append(b); }
-  if (o.em) { const [a, ...r] = s.split(tr(o.em)); p.append(a); const e = document.createElement('em'); e.textContent = tr(o.em); p.append(e, r.join(tr(o.em))); } else p.append(s);
+  if (o.em) { const [a, ...r] = s.split(tr(o.em)); p.append(a); const e = document.createElement('em'); e.textContent = tr(o.em); p.append(e, r.join(tr(o.em))); } else for (const q of s.split(/(▒+)/)) if (q[0] === '▒') { const n = document.createElement('i'); n.className = 'nz'; n.style.width = q.length * .66 + 'em'; p.append(n); } else p.append(q);
   if (o.solo !== false) while (el.sub.children.length > (o.stack || 0)) { el.sub.firstChild.remove(); subs.shift(); } el.sub.append(p); if (el.sub.children.length > 2) { el.sub.firstChild.remove(); subs.shift(); } const d = o.d || clamp(1.1 + s.length * .075, 1.7, 4); subs.push({ p, at: G.t + d }); if (kind === 'bot' && !o.mute) say(s); if (o.snd) sfx(o.snd, .8); return d;
 }
 export const clearLines = () => { el.sub.textContent = ''; subs.length = 0; };
@@ -20,7 +20,12 @@ export const cls = (c, v) => document.body.classList.toggle(c, !!v);
 export const mode = m => { G.mode = m; document.body.dataset.mode = m; };
 export const fmt = s => { s = Math.max(0, s); if (s >= 3600) return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60 % 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 let mk = null; export function mark(p, label) { mk = p ? { p: new T.Vector3(...p), label } : null; el.mark.classList.toggle('on', !!mk); if (mk) el.mark.lastElementChild.textContent = label ? tr(label) : ''; }
-export function askBox(q, y, n) { const a = $('#ask'); a.classList.add('on'); a.firstElementChild.textContent = tr(q); $('#askY').textContent = tr(y); $('#askN').textContent = tr(n); return new Promise(r => { const f = v => { a.classList.remove('on'); G.asking = false; r(v); }; G.asking = f; $('#askY').onclick = () => f(true); $('#askN').onclick = () => f(false); }); }
+// 결말 카드 사진: 앱 안 브라우저에서도 길게 눌러 저장되게 진짜 그림으로 바꿔 둔다
+let pu = null; export function photo() { const c = $('#pc'), i = $('#pi'); i.classList.remove('on'); c.toBlob(b => { if (!b) return; if (pu) URL.revokeObjectURL(pu); i.src = pu = URL.createObjectURL(b); i.onload = () => i.classList.add('on'); }, 'image/jpeg', .92); }
+export function tabs(names, f) { const t = $('#pt'); t.textContent = ''; if (!names) return; names.forEach((n, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.className = k ? '' : 'on'; b.onclick = () => { [...t.children].forEach(x => x.classList.toggle('on', x === b)); f(k); }; t.append(b); }); }
+export function linkBox(u) { let i = $('#lk'); if (!i) { i = document.createElement('input'); i.id = 'lk'; i.readOnly = true; $('#cShare').after(i); } i.value = u; i.focus(); i.select(); }
+export function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+export function askBox(q, y, n) { const a = $('#ask'); a.classList.add('on'); a.firstElementChild.textContent = tr(q); $('#askY').textContent = tr(y); $('#askN').textContent = tr(n); return new Promise(r => { const f = v => { a.classList.remove('on'); G.asking = false; r(v); }; G.asking = f; $('#askY').onclick = () => f(true); $('#askN').onclick = () => f(false); $('#askY').focus({ preventScroll: true }); }); }
 let lastB = ''; const v = new T.Vector3();
 export function update(cam) {
   for (let i = subs.length - 1; i >= 0; i--) if (G.t > subs[i].at) { subs[i].p.remove(); subs.splice(i, 1); }

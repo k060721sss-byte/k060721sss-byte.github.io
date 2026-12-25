@@ -32,6 +32,16 @@ export class House {
     this.src = {}; pr.scene.children.slice().forEach(o => { this.src[o.name] = o; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (!m.material.userData.p) { m.material.userData.p = 1; patchDyn(m.material); if (m.material.transparent) m.material.depthWrite = false; } } }); });
     this.doors(); this.window(tl); this.tv(); this.physics(); this.dust(); this.shafts(); this.setRefl();
   }
+  // 상자 라벨. 이야기 중에는 먼지가 못 알아들은 만큼만 보이고, 마지막에 온전히 보인다
+  label(full) {
+    const en = window.LANG === 'en', key = full + '' + en, K = this.lbl = this.lbl || {}; if (K[key]) return K[key]; const c = document.createElement('canvas'), W = c.width = 1024, H = c.height = 420, x = c.getContext('2d'), F = (z, f) => x.font = `${z}px "${f}", Jua, sans-serif`; x.fillStyle = '#fbf3e4'; x.fillRect(0, 0, W, H); x.strokeStyle = '#d9543a'; x.lineWidth = 10; x.beginPath(); x.roundRect(14, 14, W - 28, H - 28, 22); x.stroke(); x.textBaseline = 'middle';
+    const noise = (a, b, w, h) => { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647, q = 16; for (let i = 0; i < w; i += q) for (let j = 0; j < h; j += q) { x.fillStyle = ['#d9543a', '#e98a70', '#f3c3ae', '#b8402a', '#fbf3e4'][r() * 5 | 0]; x.fillRect(a + i, b + j, q, q); } };
+    F(en ? 132 : 146, 'Bagel Fat One'); x.fillStyle = '#d9543a'; const a = en ? 'NEW ' : '신형 ', b = en ? 'BATTERY' : '배터리', w = x.measureText(a).width; x.fillText(a, 58, 124); if (full) x.fillText(b, 58 + w, 124); else noise(58 + w, 66, 448, 112);
+    F(58, 'Jua'); x.fillStyle = '#5a4636'; if (full) x.fillText(en ? 'Fits 6-year-old robot vacuums' : '로봇청소기 6년형 호환', 62, 250); else noise(62, 224, 560, 48);
+    F(70, 'Gaegu'); x.fillStyle = '#3a7fb5'; if (full) x.fillText(en ? 'To  Dusty (먼지)' : '받는 이  먼지', 62, 336); else noise(62, 306, 320, 64);
+    const t = K[key] = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+  relabel() { this.newbox.traverse(o => { if (o.isMesh && o.material.name === 'p_label') { if (!o.userData.l) { o.material = o.material.clone(); o.userData.l = 1; patchDyn(o.material); } o.material.map = this.label(false); o.material.needsUpdate = true; } }); }
   make(n) { const o = this.src[n].clone(); o.traverse(m => { m.position && (m.frustumCulled = true); }); return o; }
   doors() {
     { // 고양이 방석: 가까이 잡는 장면이 많아 둥글고 폭신하게 덧씌운다
@@ -127,7 +137,7 @@ export class House {
     if (t - this.tvN > .12) { this.tvN = t; this.drawTV(t); } this.tvL = damp(this.tvL, (this.tvBase || 1) * (.85 + .15 * Math.sin(t * 9) * Math.sin(t * 3.7)), 8, dt); this.lvl = this.lvl || { r: 1, g: 1, s: 0, b: 0 }; const l = this.lvl;
     const tw = l.r * (1 + .06 * Math.sin(t * 2.1) + .04 * Math.sin(t * 5.3)); U.dR.value.setRGB(1, .56, .24).multiplyScalar(tw * 1.05); U.dTV.value.setRGB(.62, .78, 1).multiplyScalar(this.tvL * l.g * .85); U.dS.value.setRGB(1, .82, .58).multiplyScalar(l.s); U.dB.value.setRGB(.9, .96, 1).multiplyScalar(l.b); if (this.treeG) this.treeG.value = tw * 1.1; (this.bulbs || []).forEach((m, i) => m.emissiveIntensity = l.r * (3 + 1.8 * Math.sin(t * 2.2 + i * 2.1)));
     // 방문
-    const k = this.kd; k.a += k.v * dt; k.v *= Math.exp(-2.6 * dt); if (k.a > k.max) { k.a = k.max; k.v *= -.25; } if (k.a < .05) { k.a = .05; k.v = 0; } this.kidDoor.rotation.y = k.a;
+    const k = this.kd; k.a += k.v * dt; k.v *= Math.exp(-2.6 * dt); if (k.a > k.max) { k.a = k.max; k.v *= -.25; } if (G.mode === 'play' && k.a > .95) k.open = true; const lo = k.open ? .95 : .05; if (k.a < lo) { k.a = lo; k.v = 0; } this.kidDoor.rotation.y = k.a;
     this.mote.uniforms.c.value.set(rob.x, .5, rob.z);
     if (G.scene !== 'house') return;
     this.rb.velocity.set((rob.x - this.rb.position.x) / Math.max(dt, .004), 0, (rob.z - this.rb.position.z) / Math.max(dt, .004)); const vv = this.rb.velocity, sp = Math.hypot(vv.x, vv.z); if (sp > 4) { this.rb.position.set(rob.x, rob.y + .05, rob.z); vv.set(0, 0, 0); } this.rb.position.y = rob.y + .052;

@@ -45,7 +45,7 @@ BONES = list(BONE)
 SGN = {'L': 1, 'R': -1}
 LID_TILT = 5.
 LID_REST, LIDD_REST = 18., -36.                  # 묶는 자세의 눈꺼풀
-RIM_IN, LASH_OUT = .93, 1.10
+EYE_IN, LASH_OUT = .885, 1.10            # 감으면 눈알·눈꺼풀·눈선이 얼굴 살 밑으로 들어가고 눈썹 선만 나온다
 
 
 def lid_z(deg):
@@ -215,7 +215,7 @@ class Pose:
 
     def lids(s, up=18., lo=-36., gaze=(0, 0), wink=None):
         """up/lo: 눈꺼풀 가장자리 높이. 묶는 자세 18/-36, 감으면 up=-14, 활짝 58/-48.
-        감을 때는 윗눈꺼풀이 눈을 다 덮고 가장자리까지 살 속으로 들어간 뒤 가는 눈웃음 선만 남는다"""
+        감을 때는 윗눈꺼풀이 눈을 다 덮은 뒤 눈 전체가 얼굴 살 밑으로 가라앉아, 털 난 얼굴 면 위에 속눈썹 선만 남는다"""
         for sd, sx in SGN.items():
             u, l = (up, lo) if wink is None or wink != sd else (-14, -13)
             t = closed(u)
@@ -223,12 +223,13 @@ class Pose:
             zl = (lid_z(l) - .0045 * np.clip((-24 - l) / 12, 0, 1.5)) * (1 - t) - 1.5 * cs.EYE_A * t
             _, M = cs.eye_frame(sx)
             R = M @ E(0, -LID_TILT * sx, 0)
-            s.set('lidU_' + sd, R @ E(lid_ang(lid_z(LID_REST)) - lid_ang(zu)) @ R.T)
-            s.set('lidD_' + sd, R @ E(lid_ang(lid_z(LIDD_REST)) - lid_ang(zl)) @ R.T)
-            s.set('eye_' + sd, (gaze[1] * .55, 0, gaze[0] * .55))
             k = np.clip((t - .62) / .30, 0, 1)
             k = k * k * (3 - 2 * k)
-            s.set('rim_' + sd, k=1 + (RIM_IN - 1) * k)
+            q = 1 + (EYE_IN - 1) * k
+            s.set('lidU_' + sd, R @ E(lid_ang(lid_z(LID_REST)) - lid_ang(zu)) @ R.T, k=q)
+            s.set('lidD_' + sd, R @ E(lid_ang(lid_z(LIDD_REST)) - lid_ang(zl)) @ R.T, k=q)
+            s.set('eye_' + sd, (gaze[1] * .55, 0, gaze[0] * .55), k=q)
+            s.set('rim_' + sd, k=q)
             s.set('lash_' + sd, k=1 + (LASH_OUT - 1) * k)
         return s
 
@@ -408,7 +409,7 @@ def c_loaf(rig, u):
     lid_mix(p, 1.)
     fl = bump(u, .62, .025) + .8 * bump(u, .68, .022)
     p.ears(0, (6 * fl, 10 * fl, -26 * fl), (0, 0, 0))
-    p.smile(.15)
+    p.smile(.75)
     return p
 
 
@@ -592,12 +593,12 @@ def c_reach(rig, u):
     sl = K(u, [(0, 0), (.10, 0), (.26, .75), (.42, 1.04), (.56, 1.), (.70, .92), (.82, .6), (.95, 0), (1, 0)])       # 홀쭉해지는 정도
     p.body((-80 * up, 0, 0), (-86 * up, 0, 3 * S(u, 2) * up), (K(u, [(0, 0), (.1, -8), (.26, -34), (.48, -40), (.68, -22), (.84, -6), (1, 0)]), K(u, [(0, 0), (.4, 0), (.55, 6), (.7, 0), (1, 0)]), 0),
            (0, -.030 * up, .022 * up), neck=.5)
-    kh, ks, kc = [1 + (np.array(k) - 1) * sl for k in ((.86, 1., .84), (.60, 1., .60), (.62, 1., .68))]
-    kn = 1 + (np.array((.94, 1., .94)) - 1) * sl
+    kh, ks, kc = [1 + (np.array(k) - 1) * sl for k in ((.88, 1., .86), (.46, 1., .52), (.55, 1., .64))]
+    kn = 1 + (np.array((.88, 1., .90)) - 1) * sl
     p.set('hips', k=kh).set('spine', t=(0, -.105 * st, 0), k=ks / kh).set('chest', t=(0, -.120 * st, 0), k=kc / ks).set('neck', t=(0, -.045 * st, 0), k=kn / kc).set('head', k=1 / kn)
-    p.set('belly', t=(0, .045 * st, .012 * st), k=1 + (np.array((1.25, 1.1, 1.2)) - 1) * sl)
+    p.set('belly', t=(0, .045 * st, .012 * st), k=1 + (np.array((1.50, 1.1, 1.35)) - 1) * sl)
     p.set('tail1', k=1 / kh)
-    p.ground(K(u, [(0, .034), (.08, .020), (.24, .085), (.42, .128), (.56, .126), (.70, .108), (.80, .085), (.96, .026), (1, .034)]))
+    p.ground(K(u, [(0, .034), (.08, .020), (.24, .095), (.42, .150), (.56, .148), (.70, .125), (.80, .095), (.96, .026), (1, .034)]))
     for sd, sx in SGN.items():
         p.limb('leg', sd, (mix(.102, .084, up) * sx, mix(.125, .050, up), .050), (0, 0, mix(0, 12, up) * sx), pole=(sx * .4, -1, 0))
         p.set('foot_' + sd, k=1 / kh).set('paw_' + sd, k=1 / kc)

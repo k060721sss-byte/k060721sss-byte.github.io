@@ -9,6 +9,12 @@ export function encode(path, meta = {}) {   // 점 최대 110개, 좌표 하나�
   return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decode(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (!(b[0] & 1) || b.length < 9) return null; const p = []; for (let i = 3; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 19.2 - 9.6, b[i + 1] / 255 * 19.2 - 9.6]); return { cat: !!(b[0] & 2), all: !!(b[0] & 4), time: (b[1] << 8) | b[2], path: p }; } catch (e) { return null; } }
+// 집 안에서 저지른 참사: 지나온 길과, 몇 번째부터 묻히고 다녔는지
+export function messLink(path) {
+  const k0 = path.findIndex(p => p[3]), step = Math.max(.12, yl(path) / 104), q = []; let acc = 9, k = 0; path.forEach((p, i) => { if (i) acc += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]); if (acc >= step || i === k0 || i === path.length - 1) { if (i === k0) k = q.length; q.push(p); acc = 0; } }); if (q.length < 4) return URL0;
+  const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + '?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function decodeMess(s) { try { const r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(r, c => c.charCodeAt(0)); if (b[0] !== 1 || b.length < 10) return null; const p = []; for (let i = 2; i + 1 < b.length; i += 2) p.push([b[i] / 255 * 15.8, b[i + 1] / 255 * 8.2 - 8.1]); return { mess: true, k: b[1], path: p }; } catch (e) { return null; } }
 export const link = (path, meta) => URL0 + '?snow=' + encode(path, meta);
 
 const yl = path => path.reduce((s, a, i) => i ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : 0, 0);
@@ -19,7 +25,7 @@ export function polaroid(cv, img, o) {
   x.textAlign = 'left'; x.fillStyle = '#b34a20'; let fs = 84; do { x.font = `${fs}px "Bagel Fat One", Jua, sans-serif`; fs -= 3; } while (x.measureText(o.title).width > 960 && fs > 40); x.fillText(o.title, 54, 1112); x.fillStyle = '#4a3d33'; x.font = '38px Jua, sans-serif'; x.fillText(o.copy, 56, 1178); x.fillStyle = '#8a7a6a'; x.font = '34px Jua, sans-serif'; x.fillText(o.stat, 56, 1238); x.fillStyle = '#d9622f'; x.font = '34px Jua, sans-serif'; x.fillText('5bunman.kr', 56, 1302); x.textAlign = 'right'; x.fillStyle = '#8a7a6a'; x.fillText(tr('로봇청소기 탈출'), 1026, 1302); x.textAlign = 'left';
 }
 const blobOf = cv => new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
-export async function savePic(cv) { const b = await blobOf(cv), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'robot-escape.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+export function savePic(cv) { if (/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|Threads|TikTok|Barcelona/i.test(navigator.userAgent)) return 'hold'; blobOf(cv).then(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'robot-escape.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); return 'saved'; }
 export async function share(cv, text, url) {
   const b = await blobOf(cv), f = new File([b], 'robot-escape.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + '\n' + url }); return 'shared'; } if (navigator.share) { await navigator.share({ title: tr('로봇청소기 탈출'), text, url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
   try { await navigator.clipboard.writeText(text + '\n' + url); return 'copied'; } catch (e) { return 'fail'; }

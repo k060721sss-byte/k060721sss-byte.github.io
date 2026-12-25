@@ -1,6 +1,8 @@
 // 영어 사전: 키는 한국어 원문 그대로
 window.EN = {
-  "먼지 ▒▒▒ 이제 보내주자.": "Time to let Dusty's ▒▒▒▒▒▒▒ go.",
+  "눈밭을 받지 못했다. 다시 받을까?": "Could not load the snow. Try again?", "다시 받기": "Try again", "떠올리는 데도 배터리가 든다.": "Remembering costs battery too.", "사장님이 탑승하셨습니다": "Boss Is On Board", "6.8kg. 이 집에서 문을 열 줄 아는 유일한 분": "6.8 kg. The only one here who can open doors", "결말": "Endings", "눈밭 그림": "Snow", "참사 현장": "The mess", "지나온 길": "Route", "사장님": "Boss",
+  "친구 기록": "Friend's time", "친구네보다 {n}초 빨리 나갔다.": "You beat your friend by {n} seconds.", "친구네가 {n}초 더 빨랐다.": "Your friend was {n} seconds faster.", "친구네와 똑같이 나갔다.": "Exactly the same time as your friend.", "내 로봇청소기가 {t} 만에 가출해서 눈밭에 이걸 그렸다. 더 빨리 나갈 수 있어?": "My robot vacuum ran away in {t} and drew this in the snow. Can yours beat it?", "우리 집 로봇청소기에 사장님이 타셨다. 6.8kg.": "The Boss is riding our robot vacuum. 6.8 kg.", "사진을 길게 눌러 저장": "Long-press the photo", "누군가의 로봇청소기가 저지른 참사": "What someone's robot vacuum did", "친구네 로봇청소기는 {t} 만에 나갔다.": "Your friend's vacuum got out in {t}.", "게임을 다 받지 못했어요.": "The game did not finish loading.", "인터넷 연결을 확인하고 다시 받아 주세요.": "Check your connection and try again.", "밀어서 움직인다": "Drag to move",
+  "먼지 ▒▒▒ 이제 보내주자.": "Time to let Dusty ▒▒▒▒▒▒▒ go.",
   "먼지 배터리 이제 보내주자.": "Time to let Dusty's battery go.",
   "처리 결과: 나를 버린다.": "Result: they are throwing me out.",
   "문은 열어 주셨다. 사장님은 여기까지.": "Door opened. The Boss goes no further.",
@@ -19,7 +21,7 @@ window.EN = {
   "위에서 사진을 찍어 준다": "It gets photographed from above",
   "…밟았다.": "…I stepped in it.", "지도가 완성되었습니다.": "Map complete.", "지도 이름을 입력해 주세요.": "Please name this map.", "집.": "Home.",
   "좀 쉬게": "get some rest", "배터리": "battery", "……": "……",
-  "로봇청소기 탈출": "Robot Vacuum Escape", "로봇청소기": "Robot Vacuum", "탈출": "Escape", "배터리 5분. 현관문이 열렸다.": "Five minutes of battery. The front door is open.",
+  "로봇청소기 탈출": "Robot Vacuum Escape", "로봇청소기": "Robot Vacuum", "탈출": "Escape", "배터리 5분. 현관문이 열렸다.": "Five minutes of battery. The door is open.",
   "탈출하기": "Run", "다시 탈출하기": "Run again", "← 5분만": "← 5bunman", "건너뛰기": "Skip", "불러오는 중": "Loading",   "결말": "Endings", "최고 기록": "Best",
   "돌진": "Dash", "안내 음성": "Voice", "움직이기": "Move", "기억": "Memories",   "음성인식률 63%": "Speech recognition 63%", "음성인식률 100%": "Speech recognition 100%",
   "아빠": "Dad", "엄마": "Mom", "아이": "Kid", "사장님": "Boss",

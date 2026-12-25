@@ -79,7 +79,7 @@ def build_mesh():
     return V, T, N
 
 
-key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v32').encode()).hexdigest()[:10]
+key = hashlib.md5((open(cs.__file__).read() + str(TRIS) + 'v33').encode()).hexdigest()[:10]
 cache = f'{TMP}/cat_{key}.npz'
 
 
@@ -238,7 +238,8 @@ def unwrap(V, T, N, nb, extra):
     return uv, L
 
 
-LASH = lambda x: -.0030 - .0046 * (1 - (x / .0122) ** 2)       # 감은 눈 선: 눈 좌표에서 아래로 볼록한 호 ‿
+LW = .0128                                                   # 감은 눈 선의 반 너비
+LASH = lambda x: -.0012 - .0054 * (1 - (x / LW) ** 2)        # 감은 눈 선: 눈 좌표에서 아래로 볼록한 호 ‿
 
 
 def lid_mesh(up):
@@ -264,8 +265,8 @@ def lid_mesh(up):
             dc = dl(pc)
             loc = dc * cs.EYE_R @ (Rl.T @ M)                    # 눈 좌표(옆, 뒤, 위)
             q.append(loc @ M.T + c)
-            lz = np.abs(loc[:, 2] - LASH(np.clip(loc[:, 0], -.0122, .0122)))
-            fl.append(.15 * smoothstep(.0010, .0050, np.full(nl, d)) * smoothstep(.0012, .0045, lz + 9 * np.clip(np.abs(loc[:, 0]) - .0122, 0, 1)))
+            lz = np.abs(loc[:, 2] - LASH(np.clip(loc[:, 0], -LW, LW)))
+            fl.append(.15 * smoothstep(.0010, .0050, np.full(nl, d)) * smoothstep(.0012, .0045, lz + 9 * np.clip(np.abs(loc[:, 0]) - LW, 0, 1)))
         s_ = k * len(rows) * nl
         for i in range(len(rows) - 1):
             for j in range(nl - 1):
@@ -310,7 +311,7 @@ ss = smoothstep
 COLLAR_C, COLLAR_N = np.array([0, -.1640, .2560]), np.array([0, -.86, .51]) / math.hypot(.86, .51)
 
 
-def paint(P, Nn):
+def paint(P, Nn, lid=None):
     """묶는 자세의 점마다 sRGB 색과 털 길이"""
     x, y, z_ = P[:, 0], P[:, 1], P[:, 2]
     ax = np.abs(x)
@@ -408,6 +409,13 @@ def paint(P, Nn):
             big = np.maximum(big, 1 - ss(.8, 1.15, np.hypot((ax - cx - dx) / .0062, (y - ty - .004 - (.006 if abs(dx) > .02 else 0)) / .0075)))
         pad = np.maximum(pad, big * dn)
     C = C * (1 - pad[:, None] * .9) + np.array([.93, .56, .54]) * pad[:, None] * .9
+    # 감은 눈 자리(떴을 때는 눈알에 가려진다): 속눈썹 아래 옅은 그늘
+    c_, M_ = cs.eye_frame(1)
+    lq = (np.column_stack([ax, y, z_]) - c_) @ M_
+    ld = np.hypot(np.abs(lq[:, 2] - LASH(np.clip(lq[:, 0], -LW, LW))), 1.6 * np.clip(np.abs(lq[:, 0]) - LW, 0, 1))
+    ld = np.where(lq[:, 1] < 0, ld, 1.)
+    face = np.ones(len(P)) if lid is None else 1. - lid
+    C = C * (1 - (.20 * np.exp(-(ld / .0021) ** 2) * face)[:, None] * np.array([.8, 1., 1.1]))
     # 구석 어두움
     ao = np.zeros(len(P))
     for d_ in (.006, .014, .030):
@@ -420,7 +428,11 @@ def paint(P, Nn):
     cheek = hd * ss(.074, .100, ax) * (1 - ss(.285, .315, z_))
     f = np.maximum(f, np.maximum(chest, np.maximum(belly, cheek)))
     f = np.where(ear > .5, .22, f)
-    f *= ss(.0170, .038, ed)
+    # 눈 자리: 눈알 두께보다 짧은 털만(떴을 때 눈을 덮지 않게)
+    a_ = cs.EYE_A
+    inn = np.clip((.0024 * (1 - (ed / a_) ** 2) - .0004) / .02, .030, .10)
+    f = np.where(ed < .0165, inn, .030 + (f - .030) * ss(.0165, .036, ed))
+    f *= .10 + .90 * ss(.0008, .0032, ld)
     f *= .04 + .96 * ss(.0085, .025, np.abs((P - COLLAR_C) @ COLLAR_N))          # 목줄이 털에 묻히지 않게
     f *= ss(.013, .030, np.linalg.norm(P - (cs.NOSE - [0, 0, .003]), axis=1))
     mouth = np.hypot(np.clip(ax - .024, 0, 1), np.hypot(z_ - .248, np.clip(y + .28, 0, 1)))
@@ -438,11 +450,12 @@ def raster(size):
     P = np.zeros((size, size, 3), np.float32)
     Nn = np.zeros((size, size, 3), np.float32)
     M = np.zeros((size, size), bool)
+    LM = np.zeros((size, size), np.float32)
     uv = UV.astype(np.float64).copy()
     uv[..., 0] *= size
     uv[..., 1] = (1 - uv[..., 1]) * size
     e = .75                                               # 가장자리 조금 넓게
-    for t, q in zip(T, uv):
+    for it_, (t, q) in enumerate(zip(T, uv)):
         x0, y0 = np.floor(q.min(0) - 1).astype(int)
         x1, y1 = np.ceil(q.max(0) + 1).astype(int)
         x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, size), min(y1, size)
@@ -466,8 +479,9 @@ def raster(size):
         W = np.stack([w0[m], w1[m], w2[m]], 1)
         P[y0:y1, x0:x1][m] = W @ VP[t]
         Nn[y0:y1, x0:x1][m] = W @ NP[t]
+        LM[y0:y1, x0:x1][m] = it_ >= nT
         cur |= m
-    return P, Nn, M
+    return P, Nn, M, LM
 
 
 tex_key = hashlib.md5((key + open(__file__).read().split('# ================================================================ 2. 색')[1].split('# ================================================================ 3.')[0]).encode()).hexdigest()[:10]
@@ -477,11 +491,11 @@ if os.path.exists(tcache):
     z = np.load(tcache)
     img, furlen = z['img'], z['f']
 else:
-    P, Nn, M = raster(SIZE)
+    P, Nn, M, LM = raster(SIZE)
     log('래스터')
-    Pm, Nm = P[M], Nn[M]
+    Pm, Nm, Lm = P[M], Nn[M], LM[M]
     Nm /= np.linalg.norm(Nm, axis=1)[:, None] + 1e-9
-    out = [paint(Pm[i:i + 200000].astype(np.float64), Nm[i:i + 200000].astype(np.float64))[0] for i in range(0, len(Pm), 200000)]
+    out = [paint(Pm[i:i + 200000].astype(np.float64), Nm[i:i + 200000].astype(np.float64), Lm[i:i + 200000])[0] for i in range(0, len(Pm), 200000)]
     img = np.zeros((SIZE, SIZE, 3))
     img[M] = np.concatenate(out)
     # 바깥으로 번지게
@@ -700,11 +714,13 @@ for s, sx in (('L', 1), ('R', -1)):
         if np.cross(vv[q[1]] - vv[q[0]], vv[q[2]] - vv[q[0]]) @ (vv[q[0]] - c) < 0:
             ff = [x[::-1] for x in ff]
         det.add(vv, ff, pal_uv('liner', len(vv)), bone + s)
-    # 감은 눈 선 ‿: 평소에는 눈알 속에 숨어 있다
-    x_ = np.linspace(-1, 1, 15) * .0122
-    z2 = LASH(x_) + x_ * -.06 * sx
-    p_ = np.column_stack([x_, -np.sqrt((ER + .0013) ** 2 - x_ ** 2 - z2 ** 2), z2]) @ M.T
-    tube(det, p_ / LASH_OUT + c, (.00105 * (1 - (np.abs(x_) / .0128) ** 3) + .00015) / LASH_OUT, 'lash_' + s, 'lash', 6)
+    # 감은 눈의 속눈썹 선 ‿: 얼굴 면 위에 놓이고, 평소에는 눈알 속에 숨어 있다
+    x_ = np.linspace(-1, 1, 17) * LW
+    z2 = LASH(x_)
+    p_ = np.column_stack([x_, -np.sqrt(ER ** 2 - x_ ** 2 - z2 ** 2), z2]) @ M.T + c
+    p_ = cs.project(p_, 8).astype(float)
+    p_ = p_ + cs.normals(p_) * .0004
+    tube(det, (p_ - c) / LASH_OUT + c, (.00125 * (1 - (np.abs(x_) / (LW * 1.06)) ** 2.5) + .00015) / LASH_OUT, 'lash_' + s, 'lash', 6)
 # 눈 테두리(까만 눈선)
 for s, sx in (('L', 1), ('R', -1)):
     rc, c = cs.rim_curve(sx)
@@ -870,7 +886,32 @@ bell_m = material('cat_bell', srgb('#f2bb45'), .22, 1.)
 arm_o = rig.make_armature('cat_rig')
 
 
-def skinned(name, v, f, uv, W, mat, normals=None, vcol=None, sharp=None):
+def face_patches():
+    """털 껍질용 저폴리(catlod.mjs)가 눈·주둥이의 굴곡을 뭉개지 않게 한다. 얼굴 삼각형을 작은 조각으로 나눠
+    안 쓰는 색 채널 G에 번호를 적으면 조각이 만나는 꼭짓점이 갈라지고, 단순화기는 그런 꼭짓점을 지우지 않는다"""
+    c = VP[T].mean(1).astype(float)
+    ed = np.minimum(np.linalg.norm(c - cs.EYE_P, axis=1), np.linalg.norm(c - cs.EYE_P * [-1, 1, 1], axis=1))
+    mu = np.linalg.norm(c - [0, -.297, .255], axis=1)
+    lid = np.arange(len(T)) >= nT
+    c = V[T].mean(1).astype(float)
+    out, k = np.zeros(len(T), int), 1
+    for m, gap in ((~lid & (ed < .0215), .0075), (~lid & (ed >= .0215) & (mu < .043), .0105), (lid & (L < 42), .0085)):
+        ix = np.nonzero(m)[0]
+        d = np.full(len(ix), 9.)
+        near = np.zeros(len(ix), int)
+        j = 0
+        while d.max() > gap:                                  # 가장 먼 곳에 씨앗을 하나씩
+            q = np.linalg.norm(c[ix] - c[ix[j]], axis=1)
+            near = np.where(q < d, k, near)
+            d = np.minimum(d, q)
+            k += 1
+            j = int(d.argmax())
+        out[ix] = near
+    log('얼굴 조각', k - 1)
+    return 1 - (out % 250) / 255
+
+
+def skinned(name, v, f, uv, W, mat, normals=None, vcol=None, sharp=None, patch=None):
     me = bpy.data.meshes.new(name)
     me.from_pydata(np.asarray(v, float).tolist(), [], [list(map(int, q)) for q in f])
     lay = me.uv_layers.new(name='UVMap')
@@ -879,8 +920,9 @@ def skinned(name, v, f, uv, W, mat, normals=None, vcol=None, sharp=None):
     lay.data.foreach_set('uv', np.asarray(uv if len(uv) == len(li) and uv is not None and uv.ndim == 2 and len(uv) != len(v) else uv[li], np.float32).ravel())
     me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
     if vcol is not None:
-        a = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-        a.data.foreach_set('color', np.column_stack([vcol, np.ones(len(v)), np.ones(len(v)), np.ones(len(v))]).astype(np.float32).ravel())
+        a = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+        o1 = np.ones(len(li))
+        a.data.foreach_set('color', np.column_stack([np.asarray(vcol)[li], o1 if patch is None else np.repeat(patch, 3), o1, o1]).astype(np.float32).ravel())
         me.color_attributes.active_color = a
         me.color_attributes.render_color_index = 0
     me.materials.append(mat)
@@ -914,7 +956,7 @@ def bag_obj(name, b, mat, sharp=40):
     return skinned(name, v, b.f, np.concatenate(b.uv), W / W.sum(1, keepdims=True), mat, sharp=sharp)
 
 
-body_o = skinned('cat_body', V, T, UV.reshape(-1, 2), Wb, fur_m, normals=N, vcol=furlen)
+body_o = skinned('cat_body', V, T, UV.reshape(-1, 2), Wb, fur_m, normals=N, vcol=furlen, patch=face_patches())
 eyes_o = bag_obj('cat_eyes', eyes, eye_m)
 det_o = bag_obj('cat_details', det, det_m)
 bell_o = bag_obj('cat_bell', bell, bell_m)

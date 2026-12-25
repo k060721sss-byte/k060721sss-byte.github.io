@@ -6,6 +6,8 @@ import { gltf, url } from './house.js';
 const PI = Math.PI;
 
 export class Actor {
+  // 웃는 얼굴 0~1
+  smile(v) { this.m.traverse(o => { const i = o.morphTargetDictionary && o.morphTargetDictionary.smile; if (i !== undefined) o.morphTargetInfluences[i] = v; }); }
   constructor(g, patch = true) {
     this.root = new T.Group(); this.m = g.scene; this.root.add(this.m); this.mx = new T.AnimationMixer(this.m); this.clips = {}; g.animations.forEach(c => this.clips[c.name] = c); this.cur = null; this.n = {}; this.y = 0;
     this.m.traverse(o => { this.n[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; const m = o.material; if (patch && !m.userData.p) { m.userData.p = 1; patchDyn(m, { hero: 1 }); } } });
