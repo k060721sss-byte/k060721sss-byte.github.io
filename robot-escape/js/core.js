@@ -28,6 +28,7 @@ export function tickWaits() {
 }
 export function skipWaits(tag) { let n = 0; for (const w of waits) if (w.tag === tag && !w.fn) { w.at = 0; n++; } return n; }
 export const clearWaits = () => { waits.length = 0; };
+export const busy = () => waits.length + tweens.length > 0;
 
 // 시간에 따라 값 바꾸기
 const tweens = [];

@@ -66,5 +66,11 @@ window.EN = {
   "벽에 적힌 글씨. \"눈 오면 같이 나가자.\"": "Writing on the wall. \"When it snows, let's go out together.\"",
   "먼저 다녀간 길이 있다. 친구네 먼지다.": "Someone came through first. A friend's Dusty.", "배터리 {t}. 여기 다 쓴다.": "Battery {t}. I'll spend it all here.",
   "화면이 잠깐 끊겼다. 하던 데서 이어 갈까?": "The picture cut out. Pick up where you left off?", "이어서 한다": "Continue", "처음부터": "Start over",
+  "6년 된 배터리는 가끔 뚝 떨어진다.": "A six-year-old battery drops without warning.", "링크도 보내기": "Send the link too",
+  "먼지 여기 있어! 통에 내 이빨도 있어!": "Dusty's here! And my tooth is in the bin!", "먼지 여기 있어! 사장님이 알려 줬어!": "Dusty's here! Boss showed me!",
+  "내 사원증이 왜 여기 있어.": "What's my work badge doing in here?", "버린 게 하나도 없네.": "It never threw any of it away.", "배터리 갈고, 이건 다시 넣어 주자.": "New battery in, then all this goes back.",
+  "사장님까지 모시고 나왔네.": "It even brought Boss along.", "둘이 언제 저렇게 친해졌대.": "When did those two become friends?", "새 배터리면 둘이 더 멀리 가겠다.": "With a new battery they'll get even farther.",
+  "또 혼자 나갔네.": "It ran off by itself again.", "눈 오는 건 어떻게 알았대.": "How did it know it was snowing?", "새 배터리 끼우면 같이 나오자.": "New battery first, then we all come out.",
+  "집에 가자. 이빨은 네가 가져도 돼.": "Let's go home. You can keep the tooth.", "집에 가자. 사장님도.": "Let's go home. You too, Boss.",
   "앞을 막은 상자. 신형 ▒▒▒.": "A box in the way. New ▒▒▒▒▒▒▒.",
 };
