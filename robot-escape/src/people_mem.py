@@ -88,7 +88,6 @@ def crawl():
     s.add(foot(J(-.275, -.095, .052), (-1, 0, -.12), (0, 0, -1), .72, bare=True), PERSON, 3.2, 1., h=.005)                              # 맨발
     s.add(foot(J(-.405, .090, .052), (-1, 0, -.12), (0, 0, -1), .74), KEY, 2.0, .8, h=.006)                                                # 양말 신은 발
     hd, hr, mk, W, M = headf(J(.215, -.010, .385), (1, -.42, -.05), (0, 0, 1), .118, 'baby'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.2, .55)
-    s.add(Tube([W(0, 0, .15), W(.02, .01, .20), W(.05, .0, .215)], [.008, .006, .003], 4), PERSON, 5., 1., h=.004, solid=False)       # 한 가닥 머리
     robot(s, .62, -.02, 90)
     # 벗겨진 양말
     q0 = A(-.40, -.40, .024); K = RZ(-28); sk = lambda x, y: q0 + K @ A(x, y, 0); FL = A(1, 1, 1 / .62)
@@ -105,7 +104,6 @@ def crayon():
     s.add(limb(J(.03, .100, .17), J(.150, .165, .045), J(.265, .085, .040), (.044, .038, .030)), PERSON, 1.5, .85); s.add(hand(J(.262, .085, .035), (1, -.25, 0), (0, 0, -1), .84, (0, -1, 0)), PERSON, 2.5, .95, h=.006)
     s.add(limb(J(.035, -.105, .185), J(.155, -.185, .085), J(.285, -.120, .178), (.045, .039, .031)), PERSON, 1.7, .95); hw = J(.285, -.120, .178); s.add(lambda p: smin(ell(p, hw + A(.040, .018, -.004), (.042, .034, .032), RZ(22)), rcone(p, hw + A(.03, .04, .01), hw + A(.075, .035, -.018), .014, .011), .014), PERSON, 3.2, 1., h=.005)
     hd, hr, mk, W, M = headf(J(.165, -.015, .345), (1, -.40, -.42), (.2, 0, 1), .125, 'apple'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.3, .60)
-    for i in range(5): t = 2*PI*i/5; s.add(rc(W(0, 0, .150), W(.055 * math.cos(t), .055 * math.sin(t), .245), .010, .006), PERSON, 6., 1., h=.005, solid=False)
     for a, b, c in legs: L_ = limb(J(*a), J(*b), J(*c), (.070, .056, .042)); lines(s, band(L_, mix(J(*b), J(*c), .72), A(*c) - A(*b)))
     rx, ry = .43, -.05; robot(s, rx, ry, 90); tip = A(rx + .000, ry - .020, .092)
     # 크레파스 (크게) 와 뚜껑에 그린 얼굴
@@ -125,7 +123,6 @@ def overtime():
     s.add(limb((.165, .195, .490), (.315, .150, .290), (.405, .020, .160), (.060, .052, .042)), PERSON, 1.6, .95); s.add(hand((.410, .010, .146), (.35, -1, -.30), (0, 0, -1), 1.12, (-1, 0, 0)), PERSON, 3.4, 1., h=.006)
     s.add(limb((-.190, .195, .490), (-.290, .130, .270), (-.185, -.060, .205), (.060, .052, .042)), PERSON, 1.6, .95); s.add(hand((-.180, -.070, .200), (.35, -1, -.12), (0, 0, -1), 1.12, (1, 0, 0)), PERSON, 3.0, 1., h=.006)
     hd, hr, mk, W, M = headf((-.030, .150, .705), (-.22, -1, .02), (-.30, 0, 1), .140, 'short'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.4, .6); s.add(rc((-.012, .185, .52), (-.022, .165, .62), .055, .052), PERSON, 1., .8)
-    for sx in (1, -1): e = [on_surface(hd, W(sx * .052 + dx, -.12, -.012 - dz), -M[:, 1] * -1, .2) for dx, dz in ((-.022, 0), (0, .010), (.022, 0))]; s.add(Tube(e, [.0058] * 3, 3), PERSON, 12., 1., h=.0035, solid=False)     # 감은 눈
     for a, b, c in LG: L_ = limb(a, b, c, (.083, .066, .050)); lines(s, band(L_, mix(A(*b), A(*c), .90), A(*c) - A(*b)))
     # 느슨한 넥타이와 깃
     fr = lambda x, z: on_surface(body, (x, .0, z), (0, 1, 0), .3) + A(0, -.007, 0); tie = Tube([fr(.004, .505), fr(.020, .42), fr(.034, .33), fr(.046, .235)], [.011, .020, .026, .031], 4, ref=(0, -1, 0))
@@ -226,7 +223,9 @@ def sample(sc, seed=3):
         tip, d, ln, half = sc.beam; k = N - len(P); u = rng.rand(k) ** .6; e1 = norm(np.cross(d, A(0, 0, 1))); e2 = np.cross(d, e1); an = rng.randint(0, 16, k) / 16 * 2 * PI; rr = np.tan(math.radians(half)) * u * ln + .024
         q = tip + d * (u * ln)[:, None] + (e1 * np.cos(an)[:, None] + e2 * np.sin(an)[:, None]) * rr[:, None]; ok = q[:, 2] > .001; q = q[ok]; P = np.concatenate([P, q]); kind = np.concatenate([kind, np.full(len(q), PROP)]); B = np.concatenate([B, .75 * (1 - u[ok] * .75)])
     m = kind == FACE; n = int(m.sum())
-    if n: h = P[m]; c = h.mean(0); u = rng.rand(n); up = clip01((h[:, 2] - c[2]) / .12 + .35); d = norm(h - c); P[m] = h + d * (u ** 4 * .11 * up)[:, None] + A(0, 0, 1) * (u ** 3 * .24 * up)[:, None] + rng.normal(0, .009, (n, 3)); B[m] *= .85 - .45 * u ** 2
+    if n:  # 머리 자리에는 먼지 한 줄기가 피어오른다. 눈코입 자리가 뭉쳐서 얼굴처럼 보이지 않게 고르게 새로 뿌린다
+        c = P[m].mean(0); u = rng.rand(n) ** 1.15; a = rng.rand(n) * 2 * PI; r = np.sqrt(rng.rand(n)) * (.062 + .035 * np.sin(u * 7 + a) * u + .055 * u)
+        P[m] = c + A(0, 0, -.095) + np.stack([np.cos(a) * r + .045 * np.sin(u * 5.2) * u, np.sin(a) * r + .035 * np.cos(u * 4.1) * u, u * .46], 1); B[m] = .62 * (1 - u) ** 1.5 + .05; z = np.ones(len(P), bool); z[np.where(m)[0][rng.rand(n) < .35]] = False; P, kind, B = P[z], kind[z], B[z]
     P = P @ RZ(sc.yaw).T; return P, kind, np.clip(B, .04, 1)
 
 clip01 = lambda x: np.clip(x, 0, 1)
