@@ -31,10 +31,10 @@ export class Actor {
   // 뼈 하나를 몸 기준 축으로 더 돌린다
   turn(n, x, y, z, a) { const o = this.n[n]; if (!o || !o.isBone) return; if (!o.userData.tn) { o.userData.tn = 1; (o.userData.q0 = o.userData.q0 || new T.Quaternion()).copy(o.quaternion); (this.tn = this.tn || []).push(o); } o.parent.updateWorldMatrix(true, false); o.parent.getWorldQuaternion(Q1).invert(); AX.set(x, y, z).applyQuaternion(this.root.getWorldQuaternion(Q2)).applyQuaternion(Q1).normalize(); o.quaternion.premultiply(Q2.setFromAxisAngle(AX, a)); }
   // 말할 때 한쪽 팔을 들어 손짓한다. side는 'L'·'R'
-  talk(side, d, amp = 1) { this.tk = { side, d, t: 0, amp }; }
+  talk(side, d, amp = 1, x = 0) { this.tk = { side, d, t: 0, amp, x }; }   // x: 팔뚝을 배 앞으로 가로질러 옆모습이 보이게 한다
   gesture(dt) {
     const k = this.tk; k.t += dt; if (k.t > k.d + .5) { this.tk = null; return; } const e = smooth(0, .45, k.t) * smooth(k.d + .5, k.d, k.t), b = Math.sin(k.t * 7.2) * .5 + Math.sin(k.t * 4.3 + 1) * .5, s = k.side === 'L' ? 1 : -1, q = k.side, turn = (n, x, y, z, a) => this.turn(n, x, y, z, a * e);
-    turn('spine', 1, 0, 0, .05 + b * .015); turn('chest', 0, 1, 0, s * (.06 + b * .03)); turn('upperarm_' + q, 1, 0, 0, (-.38 - b * .08) * k.amp); turn('forearm_' + q, 1, 0, 0, (-.95 - b * .22) * k.amp); turn('forearm_' + q, 0, 0, 1, s * -.18); turn('hand_' + q, 0, 1, 0, s * (-.5 + b * .2));
+    turn('spine', 1, 0, 0, .05 + b * .015); turn('chest', 0, 1, 0, s * (.06 + b * .03)); if (k.x) { turn('upperarm_' + q, 1, 0, 0, -.10 - b * .05); turn('forearm_' + q, 1, 0, 0, -1.42 - b * .16); turn('forearm_' + q, 0, 1, 0, s * (-1.02 + b * .20) * k.x); turn('hand_' + q, 0, 1, 0, s * (.18 + b * .18)); return; } turn('upperarm_' + q, 1, 0, 0, (-.38 - b * .08) * k.amp); turn('forearm_' + q, 1, 0, 0, (-.95 - b * .22) * k.amp); turn('forearm_' + q, 0, 0, 1, s * -.18); turn('hand_' + q, 0, 1, 0, s * (-.5 + b * .2));
   }
 }
 

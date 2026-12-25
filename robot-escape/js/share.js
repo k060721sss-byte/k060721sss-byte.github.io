@@ -15,9 +15,9 @@ export function encode(path, meta = {}, raw) {   // 점 최대 110개(이어 그
 const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 // 집 안에서 저지른 참사: 지나온 길과, 몇 번째부터 묻히고 다녔는지
-export function messLink(path) {
+export function messLink(path, kind = 1) {   // 1 참사, 2 집 안에서 멈춤, 3 충전대로 돌아감
   const k0 = path.findIndex(p => p[3]), step = Math.max(.12, yl(path) / 104), q = []; let acc = 9, k = 0; path.forEach((p, i) => { if (i) acc += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]); if (acc >= step || i === k0 || i === path.length - 1) { if (i === k0) k = q.length; q.push(p); acc = 0; } }); if (q.length < 4) return URL0;
-  const b = new Uint8Array(2 + q.length * 2); b[0] = 1; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/mess' + en() + '/?mess=' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b = new Uint8Array(2 + q.length * 2); b[0] = kind; b[1] = Math.min(255, k); q.forEach((a, i) => { b[2 + i * 2] = clamp(Math.round(a[0] / 15.8 * 255), 0, 255); b[3 + i * 2] = clamp(Math.round((a[1] + 8.1) / 8.2 * 255), 0, 255); }); return URL0 + 's/' + ['mess', 'stop', 'home'][kind - 1] + en() + (kind > 1 ? '/?way=' : '/?mess=') + b64(b);
 }
 // 무엇을 그렸는지 알아보면 그 모양의 미리보기를 붙인다. 서버가 없으니 미리 그려 둔 그림 가운데 가장 닮은 것을 고른다
 const arc = (x, y, r, a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + Math.cos(t) * r, y + Math.sin(t) * r]; }), TP = Math.PI * 2;
