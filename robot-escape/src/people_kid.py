@@ -223,7 +223,7 @@ def clips(ch):
     def hugarms(po, br=0):
         Rc = po.rot('chest')
         for sd in (1, -1):
-            po.off['upperarm' + ('_L' if sd > 0 else '_R')] = Rc @ A(-.006 * sd, -.036, -.006); armC(po, sd, (.184, -.286 - .004 * (sd > 0), .592 - .038 * sd), (1, .10, -.42), (-1, -.10, .14 * sd + .02), (-.10, 1, .02))
+            po.off['upperarm' + ('_L' if sd > 0 else '_R')] = Rc @ A(-.004 * sd, -.020, -.004); armC(po, sd, (.206, -.140, .580 - .010 * sd), (1, .30, -.55), (-.42, -1, .10), (-1, .42, 0))   # 양옆 테두리를 감싸 쥔다. 낙서가 다 보인다
     def armC(po, sd, w, pole, fing, palm):
         """가슴 기준 좌표 (쉬는 자세 공간)"""
         R = po.rot('chest'); c = po.at('chest'); f = lambda v: R @ (A(v[0] * sd, v[1], v[2])); ch.arm(po, sd, c + R @ (A(w[0] * sd, w[1], w[2]) - r.pos['chest']), f(pole), f(fing), f(palm))
