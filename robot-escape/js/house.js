@@ -14,7 +14,7 @@ export class House {
   async load(R, onp) {
     this.R = R; const S = this.scene = new T.Scene(), tl = new T.TextureLoader(), sm = R.tier.name === 'high' ? '' : '_s';
     const [L, lv] = await Promise.all([fetch(url('light.json')).then(r => r.json()), fetch(url('level.json')).then(r => r.json())]); this.lv = lv; onp(.05);
-    const tx = async (n, srgb) => { const t = await load(tl, url(n + sm + '.webp')); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.anisotropy = 2; return t; };
+    const tx = async (n, srgb) => { const t = await load(tl, url(n + sm + '.webp')); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.anisotropy = 2; return R.polish(t); };
     const atlas = {}; await Promise.all(['kid', 'living', 'kitchen', 'hall'].map(async g => { const [lm, dyn] = await Promise.all([tx('lm_' + g), tx('dyn_' + g)]); atlas[g] = { lm, dyn, s: L[g], hall: g === 'hall' }; onp(.08); }));
     const P = L.probe, dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), pb = P.data.map(dec), n = P.w * P.h, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { a[i * 4 + k] = pb[0][i * 3 + k]; b[i * 4 + k] = pb[k + 1][i]; } a[i * 4 + 3] = b[i * 4 + 3] = 255; }
@@ -60,6 +60,7 @@ export class House {
       const m = new T.MeshStandardMaterial({ color: 0x4d759f, roughness: 1 }); if (nm) { m.normalMap = nm.clone(); m.normalMap.wrapS = m.normalMap.wrapT = T.RepeatWrapping; m.normalMap.repeat.set(10, 2); m.normalMap.needsUpdate = true; m.normalScale.set(2, 2); } patchDyn(m); const o = new T.Mesh(g, m); o.position.set(7.15, 0, -3.5); o.castShadow = o.receiveShadow = true; this.scene.add(o); this.bed = o; }
     const S = this.scene, add = (n, x, y, z) => { const p = new T.Group(); p.position.set(x, y, z); p.add(this.make(n)); S.add(p); return p; };
     this.kidDoor = add('kid_door', 3.84, 0, -3.24); this.kidDoor.rotation.y = .16; this.kd = { a: .16, v: 0, max: 1.75 };
+    { const tm = new T.MeshStandardMaterial({ color: 0xd9d2c6, roughness: .5 }); patchDyn(tm); for (const [x0, x1, z] of [[9.588, 9.732, -5.206], [9.588, 9.732, -6.494]]) { const m = new T.Mesh(new T.BoxGeometry(x1 - x0, .07, .014), tm); m.position.set((x0 + x1) / 2, .035, z); S.add(m); } }   // 트인 벽 끝의 걸레받이
     this.slide = add('slide_door', 13.252, 0, -5.85); this.lever = add('lever', 13.235, .95, -5.26); this.slideX = 0; this.slide.add(this.lever); this.lever.position.set(-.017, .95, .59); this.lever.rotation.y = 0;
     this.front = add('front_door', 15.36, -.12, -6.24); this.front.rotation.y = .62; this.fridge = add('fridge_door', 8.305, 0, -7.26); this.fridge.rotation.y = 0;
     this.dock = add('dock', 0, 0, -1.75); this.newbox = add('newbox', 11.05, 0, -6.12); this.newbox.rotation.y = -.55; this.ribbon = add('ribbon', 0, 0, 0); this.newbox.add(this.ribbon);

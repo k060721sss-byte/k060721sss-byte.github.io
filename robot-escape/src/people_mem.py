@@ -7,7 +7,7 @@ from people_lib import *
 from mathutils import kdtree
 OUT = os.environ.get('MEM_OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'))
 N = 9000
-PERSON, ROBOT, PROP, KEY = 0, 1, 2, 3
+PERSON, ROBOT, PROP, KEY, FACE = 0, 1, 2, 3, 4   # FACE: 먼지는 얼굴을 모른다. 머리는 흩어지는 점으로만 남는다
 VIEW = norm(A(0, -math.cos(math.radians(42)), math.sin(math.radians(42))))
 LIGHT = norm(A(-.45, -.55, .75))
 
@@ -87,8 +87,7 @@ def crawl():
     s.add(lambda p: smax(np.abs(dz(p) - .003) - .003, np.abs((p - hip - A(.070, 0, 0)) @ norm(A(1, 0, -.12))) - .006, .002), PERSON, 5., 1., h=.0045, solid=False)
     s.add(foot(J(-.275, -.095, .052), (-1, 0, -.12), (0, 0, -1), .72, bare=True), PERSON, 3.2, 1., h=.005)                              # 맨발
     s.add(foot(J(-.405, .090, .052), (-1, 0, -.12), (0, 0, -1), .74), KEY, 2.0, .8, h=.006)                                                # 양말 신은 발
-    hd, hr, mk, W, M = headf(J(.215, -.010, .385), (1, -.42, -.05), (0, 0, 1), .118, 'baby'); s.add(hd, PERSON, 2.2, 1.); s.add(hr, PERSON, 1.2, .55)
-    for m in mk: s.add(m, PERSON, 7., 1., h=.0035, solid=False)
+    hd, hr, mk, W, M = headf(J(.215, -.010, .385), (1, -.42, -.05), (0, 0, 1), .118, 'baby'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.2, .55)
     s.add(Tube([W(0, 0, .15), W(.02, .01, .20), W(.05, .0, .215)], [.008, .006, .003], 4), PERSON, 5., 1., h=.004, solid=False)       # 한 가닥 머리
     robot(s, .62, -.02, 90)
     # 벗겨진 양말
@@ -105,8 +104,7 @@ def crayon():
     for i, (a, b, c) in enumerate(legs): s.add(limb(J(*a), J(*b), J(*c), (.070, .056, .042)), PERSON, 1.5, .9); d = norm(A(*c) - A(*b)); s.add(foot(J(*c) + d * .025, (-.9 if i == 0 else -.75, 0, .42 if i == 0 else .62), -d, .86, bare=True), PERSON, 2.8, 1., h=.005)
     s.add(limb(J(.03, .100, .17), J(.150, .165, .045), J(.265, .085, .040), (.044, .038, .030)), PERSON, 1.5, .85); s.add(hand(J(.262, .085, .035), (1, -.25, 0), (0, 0, -1), .84, (0, -1, 0)), PERSON, 2.5, .95, h=.006)
     s.add(limb(J(.035, -.105, .185), J(.155, -.185, .085), J(.285, -.120, .178), (.045, .039, .031)), PERSON, 1.7, .95); hw = J(.285, -.120, .178); s.add(lambda p: smin(ell(p, hw + A(.040, .018, -.004), (.042, .034, .032), RZ(22)), rcone(p, hw + A(.03, .04, .01), hw + A(.075, .035, -.018), .014, .011), .014), PERSON, 3.2, 1., h=.005)
-    hd, hr, mk, W, M = headf(J(.165, -.015, .345), (1, -.40, -.42), (.2, 0, 1), .125, 'apple'); s.add(hd, PERSON, 2.2, 1.); s.add(hr, PERSON, 1.3, .60); lines(s, hairline(hd, hr))
-    for m in mk: s.add(m, PERSON, 7., 1., h=.0035, solid=False)
+    hd, hr, mk, W, M = headf(J(.165, -.015, .345), (1, -.40, -.42), (.2, 0, 1), .125, 'apple'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.3, .60)
     for i in range(5): t = 2*PI*i/5; s.add(rc(W(0, 0, .150), W(.055 * math.cos(t), .055 * math.sin(t), .245), .010, .006), PERSON, 6., 1., h=.005, solid=False)
     for a, b, c in legs: L_ = limb(J(*a), J(*b), J(*c), (.070, .056, .042)); lines(s, band(L_, mix(J(*b), J(*c), .72), A(*c) - A(*b)))
     rx, ry = .43, -.05; robot(s, rx, ry, 90); tip = A(rx + .000, ry - .020, .092)
@@ -126,8 +124,7 @@ def overtime():
     for i, (a, b, c) in enumerate(LG): s.add(limb(a, b, c, (.083, .066, .050)), PERSON, 1.45, .85); s.add(foot(A(*c) + A(0, -.030, .015), (.25 if i == 0 else -.35, -.22, 1), (0, 1, .1), 1.12), PERSON, 2.4, 1., h=.007)
     s.add(limb((.165, .195, .490), (.315, .150, .290), (.405, .020, .160), (.060, .052, .042)), PERSON, 1.6, .95); s.add(hand((.410, .010, .146), (.35, -1, -.30), (0, 0, -1), 1.12, (-1, 0, 0)), PERSON, 3.4, 1., h=.006)
     s.add(limb((-.190, .195, .490), (-.290, .130, .270), (-.185, -.060, .205), (.060, .052, .042)), PERSON, 1.6, .95); s.add(hand((-.180, -.070, .200), (.35, -1, -.12), (0, 0, -1), 1.12, (1, 0, 0)), PERSON, 3.0, 1., h=.006)
-    hd, hr, mk, W, M = headf((-.030, .150, .705), (-.22, -1, .02), (-.30, 0, 1), .140, 'short'); s.add(hd, PERSON, 2.2, 1.); s.add(hr, PERSON, 1.4, .6); lines(s, hairline(hd, hr)); s.add(rc((-.012, .185, .52), (-.022, .165, .62), .055, .052), PERSON, 1., .8)
-    for m in mk[2:]: s.add(m, PERSON, 7., 1., h=.0035, solid=False)
+    hd, hr, mk, W, M = headf((-.030, .150, .705), (-.22, -1, .02), (-.30, 0, 1), .140, 'short'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.4, .6); s.add(rc((-.012, .185, .52), (-.022, .165, .62), .055, .052), PERSON, 1., .8)
     for sx in (1, -1): e = [on_surface(hd, W(sx * .052 + dx, -.12, -.012 - dz), -M[:, 1] * -1, .2) for dx, dz in ((-.022, 0), (0, .010), (.022, 0))]; s.add(Tube(e, [.0058] * 3, 3), PERSON, 12., 1., h=.0035, solid=False)     # 감은 눈
     for a, b, c in LG: L_ = limb(a, b, c, (.083, .066, .050)); lines(s, band(L_, mix(A(*b), A(*c), .90), A(*c) - A(*b)))
     # 느슨한 넥타이와 깃
@@ -152,7 +149,7 @@ def crying():
         s.add(limb((sx * .080, .13, .12), (sx * .072, -.175, .415), (sx * .078, -.205, .085), (.085, .066, .046)), PERSON, 1.35, .8); s.add(foot((sx * .080, -.215, .068), (sx * .10, -1, -.02), (0, 0, 1), 1.06), PERSON, 2.4, 1., h=.007)
         s.add(limb((sx * .160, .075, .455), (sx * .235, -.125, .300), (sx * .075, -.290, .262), (.056, .049, .038)), PERSON, 2.0, 1.); lines(s, band(limb((sx * .160, .075, .455), (sx * .235, -.125, .300), (sx * .075, -.290, .262), (.056, .049, .038)), (sx * .110, -.255, .270), (sx * -.70, -.70, -.15)), band(limb((sx * .080, .13, .12), (sx * .072, -.175, .415), (sx * .078, -.205, .085), (.085, .066, .046)), (sx * .078, -.200, .150), (0, -.1, -1)))
     s.add(hand((.080, -.288, .262), (-1, -.10, -.05), (0, 1, 0), 1.0, (0, 0, 1)), PERSON, 3., 1., h=.006); s.add(hand((-.075, -.300, .245), (1, -.12, .06), (0, 1, 0), 1.0, (0, 0, 1)), PERSON, 2.4, .95, h=.006)
-    hd, hr, mk, W, M = headf((0, -.085, .565), (0, -.60, -1), (0, -1, .55), .128, 'bun', look=False); s.add(hd, PERSON, 1.6, .9); s.add(hr, PERSON, 1.9, .90); s.add(rc((0, .03, .49), (0, -.03, .55), .055, .050), PERSON, 1., .8)
+    hd, hr, mk, W, M = headf((0, -.085, .565), (0, -.60, -1), (0, -1, .55), .128, 'bun', look=False); s.add(hd, FACE, 1.6, .9); s.add(hr, FACE, 1.9, .90); s.add(rc((0, .03, .49), (0, -.03, .55), .055, .050), PERSON, 1., .8)
     for i, (a, b, c) in enumerate(((.10, -.16, .50), (-.105, -.15, .49), (.085, -.20, .47))): s.add(Tube([W(a / .128 * .13, -.02, .04), A(a * 1.1, b, c), A(a * 1.05, b - .02, c - .075)], [.008, .007, .003], 4), PERSON, 4., 1., h=.005, solid=False)
     robot(s, -.13, -.545, 180)
     # 구겨진 휴지
@@ -169,8 +166,7 @@ def tooth():
     for sx, dx in ((-1, .02), (1, -.03)): s.add(limb(J(-.70, sx * .070, .33), J(-.585 + dx, sx * .100, .064), J(-.845 + dx, sx * .100, .062), (.080, .060, .044)), PERSON, 1.45, .9); s.add(foot(J(-.862 + dx, sx * .100, .075), (-.75, 0, -.55), (-.5, 0, .8), .95, bare=True), PERSON, 2.6, 1., h=.006)
     s.add(limb(J(-.40, .115, .215), J(-.300, .195, .055), J(-.150, .130, .035), (.050, .044, .034)), PERSON, 1.4, .85); s.add(hand(J(-.150, .130, .032), (1, -.2, 0), (0, 0, -1), .95, (0, -1, 0)), PERSON, 2.4, .95, h=.006)
     s.add(limb(J(-.395, -.120, .225), J(-.305, -.225, .070), J(-.145, -.205, .075), (.051, .045, .035)), PERSON, 1.7, 1.); hw = J(-.110, -.203, .078); s.add(lambda p: smin(ell(p, hw, (.042, .034, .036)), rcone(p, hw + A(-.01, .01, .03), hw + A(.04, .012, .036), .014, .011), .012), PERSON, 3.2, 1., h=.005)
-    hd, hr, mk, W, M = headf(J(-.195, -.030, .170), (1, -.38, -.10), (-.05, .62, 1), .138, 'bowl'); s.add(hd, PERSON, 2.2, 1.); s.add(hr, PERSON, 1.4, .60); lines(s, hairline(hd, hr))
-    for m in mk: s.add(m, PERSON, 7., 1., h=.0035, solid=False)
+    hd, hr, mk, W, M = headf(J(-.195, -.030, .170), (1, -.38, -.10), (-.05, .62, 1), .138, 'bowl'); s.add(hd, FACE, 2.2, 1.); s.add(hr, FACE, 1.4, .60)
     # 손전등과 빛줄기
     f0 = hw + A(-.045, 0, 0); dr = norm(A(1, .10, -.12)); s.add(U(.004, rc(f0, f0 + dr * .125, .0155, .0155), rc(f0 + dr * .130, f0 + dr * .165, .019, .029)), PROP, 7., 1., h=.005, minpts=330)
     tip = f0 + dr * .17; s.beam = (tip, dr, .36, 13)
@@ -229,14 +225,17 @@ def sample(sc, seed=3):
     if hasattr(sc, 'beam'):                                                            # 손전등 빛줄기: 성긴 원뿔
         tip, d, ln, half = sc.beam; k = N - len(P); u = rng.rand(k) ** .6; e1 = norm(np.cross(d, A(0, 0, 1))); e2 = np.cross(d, e1); an = rng.randint(0, 16, k) / 16 * 2 * PI; rr = np.tan(math.radians(half)) * u * ln + .024
         q = tip + d * (u * ln)[:, None] + (e1 * np.cos(an)[:, None] + e2 * np.sin(an)[:, None]) * rr[:, None]; ok = q[:, 2] > .001; q = q[ok]; P = np.concatenate([P, q]); kind = np.concatenate([kind, np.full(len(q), PROP)]); B = np.concatenate([B, .75 * (1 - u[ok] * .75)])
+    m = kind == FACE; n = int(m.sum())
+    if n: h = P[m]; c = h.mean(0); u = rng.rand(n); up = clip01((h[:, 2] - c[2]) / .12 + .35); d = norm(h - c); P[m] = h + d * (u ** 4 * .11 * up)[:, None] + A(0, 0, 1) * (u ** 3 * .24 * up)[:, None] + rng.normal(0, .009, (n, 3)); B[m] *= .85 - .45 * u ** 2
     P = P @ RZ(sc.yaw).T; return P, kind, np.clip(B, .04, 1)
 
+clip01 = lambda x: np.clip(x, 0, 1)
 def main(only=None):
-    blob = bytearray(); js = dict(format='int16 x,y,z (three.js axes, y up, metres = value * scale) + uint8 kind + uint8 brightness', stride=8, kinds=['person', 'robot', 'prop', 'key'], scenes=[]); res = {}
+    blob = bytearray(); js = dict(format='int16 x,y,z (three.js axes, y up, metres = value * scale) + uint8 kind + uint8 brightness', stride=8, kinds=['person', 'robot', 'prop', 'key', 'face'], scenes=[]); res = {}
     for fn in (crawl, crayon, overtime, crying, tooth):
         if only and fn.__name__ not in only: continue
         P, k, b = sample(fn()); lo, hi = P.min(0), P.max(0); P = P - A((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0); G = P @ C4.T; sc = float(np.abs(G).max() / 32767); o = np.random.RandomState(1).permutation(len(G)); G, k, b = G[o], k[o], b[o]
-        a = np.zeros(len(G), dtype=[('p', '<i2', 3), ('k', 'u1'), ('b', 'u1')]); a['p'] = np.round(G / sc); a['k'] = k; a['b'] = u8(b); js['scenes'].append(dict(name=fn.__name__, offset=len(blob), count=len(G), scale=sc, min=[round(float(x), 4) for x in G.min(0)], max=[round(float(x), 4) for x in G.max(0)], kinds=[int((k == i).sum()) for i in range(4)])); blob += a.tobytes(); print(js['scenes'][-1], flush=True)
+        a = np.zeros(len(G), dtype=[('p', '<i2', 3), ('k', 'u1'), ('b', 'u1')]); a['p'] = np.round(G / sc); a['k'] = k; a['b'] = u8(b); js['scenes'].append(dict(name=fn.__name__, offset=len(blob), count=len(G), scale=sc, min=[round(float(x), 4) for x in G.min(0)], max=[round(float(x), 4) for x in G.max(0)], kinds=[int((k == i).sum()) for i in range(5)])); blob += a.tobytes(); print(js['scenes'][-1], flush=True)
     if not only:
         os.makedirs(OUT, exist_ok=True); open(os.path.join(OUT, 'memories.bin'), 'wb').write(blob); json.dump(js, open(os.path.join(OUT, 'memories.json'), 'w'), indent=1)
     else: open('/tmp/claude-0/s/183381342805/scratchpad/ppl/mem.bin', 'wb').write(blob); json.dump(js, open('/tmp/claude-0/s/183381342805/scratchpad/ppl/mem.json', 'w'))

@@ -5,7 +5,7 @@ const PI = Math.PI, LB = 1.65, LD = 1.3 /* 구운 빛을 화면 밝기에 맞추
 export const U = {
   dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 },
   p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, time: { value: 0 },
-  trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, fillX: { value: C(0, 0, 0) }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
+  trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, key: { value: 1 }, low: { value: C(0, 0, 0) }, fillX: { value: C(0, 0, 0) }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
 };
 export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처가 덮는 범위
 const SCAN_F = `
@@ -24,16 +24,16 @@ export function patchEnv(m, L, kind) {
   m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
   const floor = kind === 'floor';
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { dyn: { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time });
+    Object.assign(s.uniforms, { dyn: { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB; uniform float base, envK, time; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop;' : ''}
+      varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB, low; uniform float base, envK, time, key; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop;' : ''}
       float hh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
       ${SCAN_F}`);
     f = f.replace('#include <lights_fragment_maps>', `
       irradiance = texture2D(lightMap, vLightMapUv).rgb * lightMapIntensity * base;
-      { vec3 dt = texture2D(dyn, vLightMapUv).rgb * dK; irradiance += dt.r * dR + dt.g * dG + dt.b * dB; }
+      { vec3 dt = texture2D(dyn, vLightMapUv).rgb * dK; irradiance += dt.r * dR + dt.g * dG + dt.b * dB + low; float q = max(irradiance.r, max(irradiance.g, irradiance.b)); if (q > 2.) irradiance *= (2. + 1.5 * (1. - exp((2. - q) / 1.5))) / q; vec3 dd = reflectedLight.directDiffuse * key; q = max(dd.r, max(dd.g, dd.b)); if (q > .35) dd *= (.35 + .35 * (1. - exp((.35 - q) / .35))) / q; reflectedLight.directDiffuse = dd; reflectedLight.directSpecular *= key; }   // 창가가 하얗게 날아가지 않게 누른다
       #ifdef USE_ENVMAP
       { float li = dot(irradiance, vec3(.3, .55, .15)); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * clamp(li * 1.1 + .03, 0., 1.3); }
       #endif`);
@@ -42,7 +42,7 @@ export function patchEnv(m, L, kind) {
         { vec2 tu = vec2((vWP.x - ${HOUSE.x.toFixed(2)}) / ${HOUSE.w.toFixed(2)}, (vWP.z - ${HOUSE.z.toFixed(2)}) / ${HOUSE.h.toFixed(2)}); vec4 tr = texture2D(trail, tu); gClean = tr.r; gPoop = tr.b;
           float fz = vn(vWP.xz * 7.) * .6 + vn(vWP.xz * 23.) * .4; float dust = (1. - gClean) * (.16 + .22 * fz); dust += (1. - gClean) * smoothstep(.72, .95, vn(vWP.xz * 34.)) * .22 * smoothstep(.45, .8, fz);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .565, .52), dust); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))) * vec3(1.07, 1.02, .94), gClean * .82) * mix(1., 1.06, gClean);
-          float pm = gPoop * (.72 + .5 * vn(vWP.xz * 60.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .05, .018), clamp(pm, 0., 1.)); }`);
+          vec2 pq = mat2(.8, .6, -.6, .8) * vWP.xz; float pn = vn(pq * 17.) * .5 + vn(pq.yx * 41. + 7.) * .32 + vn(pq * 97.) * .18; float pm = smoothstep(.40, .52, gPoop + (pn - .5) * .62) * (.86 + .28 * vn(pq * 60.)); gPoop = pm; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .05, .018), clamp(pm, 0., 1.)); }`);
       f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor * .72 + .3, roughnessFactor * .5 + .1, gClean); roughnessFactor = mix(roughnessFactor, .28, gPoop);`);
       f = f.replace('#include <opaque_fragment>', `
@@ -71,6 +71,7 @@ export function patchDyn(m, o = {}) {
         { vec2 c = (modelMatrix * vec4(0., 0., 0., 1.)).xz; c = mix(c, vWP.xz, .6); vPI = probe(c); float e = .28; vPD = vec3(dot(probe(c + vec2(e, 0.)) - probe(c - vec2(e, 0.)), lk), 0., dot(probe(c + vec2(0., e)) - probe(c - vec2(0., e)), lk)) / (dot(vPI, lk) + .02); }`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP, vPI, vPD; uniform float envK, ext; uniform vec3 fill, fillX; ${o.fpars || ''}\n${SCAN_F}`);
     f = f.replace('#include <lights_fragment_maps>', `
+      ${o.hero ? '' : '{ vec3 dd = reflectedLight.directDiffuse; float q = max(dd.r, max(dd.g, dd.b)); if (q > .35) reflectedLight.directDiffuse = dd * (.35 + .35 * (1. - exp((.35 - q) / .35))) / q; }'}
       { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec3 ld = normalize(vec3(clamp(vPD.x, -1.4, 1.4), .75, clamp(vPD.z, -1.4, 1.4))); float w = dot(wn, ld) * .5 + .5; irradiance += vPI * PI * mix(.30, 1.22, w * w) + mix(fill, fillX, ext) * ${o.hero ? '2.2' : '1.'} * (.65 + .35 * wn.y); }
       #ifdef USE_ENVMAP
       { float li = dot(vPI, vec3(.3, .55, .15)) * PI; radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * envK * (clamp(li * 1.2 + .06, 0., 1.4) + ext); }
@@ -93,7 +94,7 @@ export class Trail {
     this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, w: { value: w }, k: { value: 1 }, poop: { value: 0 }, bx: { value: new T.Vector4(box.x, box.z, box.w, box.h) } },
       vertexShader: 'varying vec2 p; uniform vec4 bx; uniform vec2 a, b; uniform float w; void main(){ vec2 lo = min(a, b) - w * 2.2, hi = max(a, b) + w * 2.2; p = mix(lo, hi, uv); vec2 n = (p - bx.xy) / bx.zw; gl_Position = vec4(n * 2. - 1., 0., 1.); }',
       fragmentShader: `varying vec2 p; uniform vec2 a, b; uniform float w, k, poop; float hh(vec2 q){ return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); } float vn(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
-        void main(){ vec2 d = b - a; float t = clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0., 1.); float l = length(p - a - d * t) + (vn(p * 26.) - .5) * w * .09; float c = smoothstep(w, w * .82, l); float rim = smoothstep(w * .8, w * 1.06, l) * smoothstep(w * 1.75, w * 1.1, l) * (.55 + .75 * vn(p * 15.)); float s = poop * smoothstep(w * .62, w * .3, l + (vn(p * 38.) - .5) * w * .5); gl_FragColor = vec4(c * k, rim * k, s, 1.); }` });
+        void main(){ vec2 d = b - a; float t = clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0., 1.); float l = length(p - a - d * t) + (vn(p * 26.) - .5) * w * .09; float c = smoothstep(w, w * .82, l); float rim = smoothstep(w * .8, w * 1.06, l) * smoothstep(w * 1.75, w * 1.1, l) * (.55 + .75 * vn(p * 15.)); float s = poop * smoothstep(w * .86, w * .22, l); gl_FragColor = vec4(c * k, rim * k, s, 1.); }` });
     const q = new T.Mesh(new T.PlaneGeometry(1, 1), this.m); q.frustumCulled = false; this.sc.add(q); this.clear();
   }
   clear() { const c = new T.Color(); this.r.getClearColor(c); const a = this.r.getClearAlpha(); this.r.setRenderTarget(this.rt); this.r.setClearColor(0, 1); this.r.clear(); this.r.setRenderTarget(null); this.r.setClearColor(c, a); }

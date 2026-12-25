@@ -26,8 +26,8 @@ export class Render {
       void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.); c += texture2D(t, vUv + d * px).rgb * 2.; vec2 e = vec2(i < 2 ? -1. : 1., mod(float(i), 2.) * 2. - 1.); c += texture2D(t, vUv + e * px).rgb; } gl_FragColor = vec4(c / 16. * k, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
     this.up.blending = T.AdditiveBlending; this.up.transparent = true;
     const u = this.u = { tC: { value: null }, tB: { value: null }, tD: { value: null }, asp: { value: 1 }, res: { value: new T.Vector2() }, near: { value: .02 }, far: { value: 60 }, time: { value: 0 }, toneMappingExposure: { value: 1 },
-      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .42 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .035 }, slow: { value: 0 }, bars: { value: 0 } };
-    this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars; uniform vec3 fadeC;
+      focus: { value: 1 }, dof: { value: 0 }, bloom: { value: .5 }, fade: { value: 1 }, fadeC: { value: new T.Color(0, 0, 0) }, glitch: { value: 0 }, mem: { value: 0 }, vig: { value: .42 }, sat: { value: 1.06 }, warm: { value: 0 }, grain: { value: .019 }, slow: { value: 0 }, bars: { value: 0 }, barK: { value: .085 } };
+    this.fin = pass(`varying vec2 vUv; uniform sampler2D tC, tB; uniform highp sampler2D tD; uniform vec2 res; uniform float asp, near, far, time, focus, dof, bloom, fade, glitch, mem, vig, sat, warm, grain, slow, bars, barK; uniform vec3 fadeC;
       #include <common>
       #include <tonemapping_pars_fragment>
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -39,7 +39,7 @@ export class Render {
         #ifdef DOF
           float z = lin(texture2D(tD, uv).r); float coc = clamp(abs(z - focus) / max(z, .05) * dof, 0., 1.);
           if (z < focus) coc *= .8;
-          if (coc > .06) { c = vec3(0.); float a0 = h(uv * res) * 6.283; float w = 0.; for (int i = 0; i < 9; i++) { float a = a0 + float(i) * 2.399963; float rr = sqrt((float(i) + .5) / 9.); vec2 o = vec2(cos(a) / asp, sin(a)) * rr * coc * .017; float z2 = lin(texture2D(tD, uv + o).r); float k = z2 < focus * .97 || z2 > z - .3 ? 1. : .12; c += min(textureLod(tC, uv + o, coc * 2.2).rgb, vec3(9.)) * k; w += k; } c /= w; }
+          if (coc > .06) { c = vec3(0.); float a0 = h(uv * res) * 1.4; float w = 0.; for (int i = 0; i < DOF; i++) { float a = a0 + float(i) * 2.399963; float rr = sqrt((float(i) + .5) / float(DOF)); vec2 o = vec2(cos(a) / asp, sin(a)) * rr * coc * .017; float z2 = lin(texture2D(tD, uv + o).r); float c2 = clamp(abs(z2 - focus) / max(z2, .05) * dof, 0., 1.) * (z2 < focus ? .8 : 1.); float k = z2 > z - .12 ? 1. : clamp((c2 - rr * coc) * 9. + .6, .03, 1.); c += min(textureLod(tC, uv + o, coc * 2.2).rgb, vec3(9.)) * k; w += k; } c /= w; }
           else c = texture2D(tC, uv).rgb;
         #else
           c = textureLod(tC, uv, 0.).rgb;
@@ -61,7 +61,7 @@ export class Render {
         c = mix(c, c * vec3(1.07, 1., .9), warm); c = mix(c, c * c * (3. - 2. * c), .16);
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(vec3(.0031308), c));
         c += (h(uv * res + fract(time) * 91.) - .5) * grain;
-        c = mix(c, fadeC, fade); if (bars > 0. && abs(vUv.y - .5) > .5 - bars * .085) c = vec3(0.);
+        c = mix(c, fadeC, fade); if (bars > 0. && abs(vUv.y - .5) > .5 - bars * barK) c = vec3(0.);
         gl_FragColor = vec4(c, 1.);
       }`, u);
     this.make();
@@ -70,7 +70,7 @@ export class Render {
     const t = this.tier; this.rt && this.rt.dispose(); (this.bl || []).forEach(x => x.dispose());
     const rt = this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: t.msaa, minFilter: t.dof ? T.LinearMipmapLinearFilter : T.LinearFilter, generateMipmaps: !!t.dof, depthTexture: t.dof ? new T.DepthTexture(4, 4, T.UnsignedIntType) : null });
     this.bl = Array.from({ length: t.bloom }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
-    this.fin.defines = Object.assign({}, t.dof && { DOF: 1 }, !t.msaa && { FXAA: 1 }); this.fin.needsUpdate = true;
+    this.fin.defines = Object.assign({}, t.dof && { DOF: t.name === 'high' ? 16 : 10 }, !t.msaa && { FXAA: 1 }); this.fin.needsUpdate = true;
     this.u.tC.value = rt.texture; this.u.tB.value = this.bl[0].texture; this.u.tD.value = t.dof ? rt.depthTexture : null;
     this.size();
   }
@@ -88,6 +88,14 @@ export class Render {
     const w = innerWidth, h = innerHeight, d = this.dprForce || Math.min(devicePixelRatio || 1, this.tier.dpr); this.r.setPixelRatio(d); this.r.setSize(w, h, false);
     const W = this.W = Math.max(2, Math.floor(w * d)), H = this.H = Math.max(2, Math.floor(h * d)); this.rt.setSize(W, H); let a = W >> 1, b = H >> 1; for (const x of this.bl) { x.setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; }
     this.u.res.value.set(W, H); this.u.asp.value = w / h;
+  }
+  // 구운 빛의 압축 얼룩을 켤 때 한 번 편다. 밝기가 비슷한 이웃끼리만 섞어서 그림자 경계는 남긴다
+  polish(t) {
+    const w = t.image.width, h = t.image.height, o = { colorSpace: T.SRGBColorSpace, depthBuffer: false, generateMipmaps: false }, m = this.pol = this.pol || pass(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float st, last;
+      void main(){ vec3 c = sqrt(texture2D(t, vUv).rgb), s = c, d; float w = 1., k; for (int i = 0; i < 8; i++) { float a = float(i) * .7854 + st * .37; d = sqrt(texture2D(t, vUv + vec2(cos(a), sin(a)) * px * st).rgb); vec3 e = d - c; k = exp(-dot(e, e) / (.0011 + .0035 * dot(c, c))); s += d * k; w += k; }
+        s /= w; if (last > .5) s += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; s = max(s, 0.); gl_FragColor = vec4(s * s, 1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, st: { value: 1 }, last: { value: 0 } });
+    let a = new T.WebGLRenderTarget(w, h, o), b = new T.WebGLRenderTarget(w, h, o); m.uniforms.px.value.set(1 / w, 1 / h); let src = t; for (const st of [15, 8, 4, 2, 1.2]) { m.uniforms.t.value = src; m.uniforms.st.value = st; m.uniforms.last.value = st < 2 ? 1 : 0; this.full(m, a); src = a.texture; [a, b] = [b, a]; }
+    this.r.setRenderTarget(null); a.dispose(); t.dispose(); b.texture.anisotropy = t.anisotropy; return b.texture;
   }
   full(m, rt) { quad.material = m; this.r.setRenderTarget(rt); this.r.render(qs, qc); }
   frame(scene, cam, target = null) {

@@ -38,8 +38,8 @@ def build(anim=True):
     # 머리카락
     def hair(p):
         x, y, z = p.T; o = ell(p, (0, .010, .936), (.1545, .150, .152)); o -= .0035 * np.abs(np.sin(np.arctan2(x, -y) * 13 + z * 14))
-        wav = .0075 * np.cos(x * 58 + .5) + .010 * np.cos(x * 23); q = p.copy(); q[:, 2] += wav * (y < 0)
-        d = smax(o, -ell(q, (0, -.155, .888), (.113, .125, .086)), .014); d = smax(d, .848 - .032 * sstep(-.02, .06, y) - z + .012 * np.abs(np.sin(np.arctan2(x, y) * 7)), .016); return smax(d, -ell(p, (0, .006, .930), (.128, .122, .128)), .01)
+        wav = .0042 * np.cos(x * 64 + .4) + .0035 * np.cos(x * 25); q = p.copy(); q[:, 2] += wav * (y < 0)
+        d = smax(o, -ell(q, (0, -.155, .884), (.113, .125, .086)), .008); d = smax(d, .848 - .032 * sstep(-.02, .06, y) - z + .012 * np.abs(np.sin(np.arctan2(x, y) * 7)), .016); return smax(d, -ell(p, (0, .006, .930), (.128, .122, .128)), .01)
     ch.add('hair', 'hair', hair, .0045, 2600, rigid('head'), lambda p, n: mix(HAIR * .75, HAIR * 1.25, sstep(.84, .99, p[:, 2])[:, None]), dens=lambda p: np.where((p[:, 1] < -.04) & (p[:, 2] < 1.0), .12, 1), factor=3., box=((-.2, -.2, .8), (.2, .2, 1.12)), uv=uv_wrap(lambda p: (np.arctan2(p[:, 0], -p[:, 1]) / (2*PI) * 4, p[:, 2] / .3), 4))
     # 비니
     tilt = norm(A(0, .26, 1)); C0 = A(0, .01, .976)

@@ -2,6 +2,9 @@
 import numpy as np, sys, os, json, glob, bpy
 from PIL import Image
 import cv2
+from scipy.ndimage import distance_transform_edt
+def fill(d, hole):  # 빈 칸을 가장 가까운 칸 색으로 메운다. 안 메우면 압축할 때 검은색이 얇은 걸레받이로 번진다
+    t, i = distance_transform_edt(hole, return_indices=True); f = d[i[0], i[1]].astype('f4'); b = cv2.GaussianBlur(f, (0, 0), 12); m = np.clip((t-3)/5, 0, 1); return f+(b-f)*(m if d.ndim == 2 else m[:, :, None])   # 먼 곳은 뭉개서 가볍게
 S = '/tmp/claude-0/s/183381342805/scratchpad'; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/')
 BIG = int(sys.argv[1]) if len(sys.argv) > 1 else 2048
 def oidn(a):
@@ -23,12 +26,12 @@ def enc(a, sc):
 def save(x, name, q): Image.fromarray(x).save(OUT+name+'.webp', quality=q, method=6); Image.fromarray(x).resize((x.shape[1]//2, x.shape[0]//2), Image.BOX).save(OUT+name+'_s.webp', quality=q, method=6)
 for g in ('kid', 'living', 'kitchen', 'hall'):
     a = np.load(f'{S}/lm/{g}_base.npy').astype('f4'); d = np.maximum(oidn(a), 0); hole = a.max(2) <= 0
-    sc = float(max(.6, np.percentile(d.max(2)[~hole], 99.8))); save(enc(d, sc), f'lm_{g}', 88); m = {'base': round(sc, 3)}
+    sc = float(max(.6, np.percentile(d.max(2)[~hole], 99.8))); save(enc(fill(d, hole), sc), f'lm_{g}', 90); m = {'base': round(sc, 3)}
     ch = []
     for k in 'rgb':
         f = f'{S}/lm/{g}_{k}.npy'
         if not os.path.exists(f): ch.append(None); m[k] = 0; continue
-        a = np.load(f).astype('f4'); v = np.maximum(oidn(a), 0) @ np.array([.3, .55, .15], 'f4'); sc = float(max(.05, np.percentile(v[v > 0], 99.7) if (v > 0).any() else .05)); ch.append(np.clip(v/sc, 0, 1)); m[k] = round(sc, 3)
+        a = np.load(f).astype('f4'); v = fill(np.maximum(oidn(a), 0) @ np.array([.3, .55, .15], 'f4'), a.max(2) <= 0); sc = float(max(.05, np.percentile(v[v > 0], 99.7) if (v > 0).any() else .05)); ch.append(np.clip(v/sc, 0, 1)); m[k] = round(sc, 3)
     n = max(c.shape[0] for c in ch if c is not None); x = np.dstack([(c if c is not None else np.zeros((n, n), 'f4')) for c in ch]); save(enc(x, 1), f'dyn_{g}', 88); meta[g] = m
 P = [np.load(f'{S}/lm/probe_{k}.npy').astype('f4') for k in ('base', 'r', 'g', 'b')]
 P = [cv2.GaussianBlur(p, (5, 5), 1.2) for p in P]; h, w = P[0].shape[:2]
