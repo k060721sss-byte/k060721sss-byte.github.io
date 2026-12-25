@@ -24,6 +24,7 @@ def rebuild(j, b, new):   # 그림 바이트를 바꾸거나(new[i]) 비우고 �
         out += b'\0' * (-len(out) % 4); h['byteOffset'] = len(out); h['byteLength'] = len(x); out += x
     j['buffers'][0]['byteLength'] = len(out); return out
 
+NQ = {'floor': (1024, 78), 'terry_white': (384, 70), 'knit_cream': (384, 70), 'mustard': (384, 74), 'knit_navy': (384, 72), 'runner': (384, 74)}; RQ = {'floor': (512, 62)}   # 올이 촘촘한 결은 조금 줄여도 티가 나지 않는다
 H = os.path.join(A, 'house.glz'); j, b = rd(H)
 if not j['asset'].get('extras', {}).get('q'):
     rj, rb = rd(sys.argv[1]); raw = {m['name']: src(rj, m['pbrMetallicRoughness']['baseColorTexture']['index']) for m in rj['materials'] if 'baseColorTexture' in m.get('pbrMetallicRoughness', {})}; new = {}
@@ -33,6 +34,14 @@ if not j['asset'].get('extras', {}).get('q'):
             i = src(j, t['index']); size = Image.open(io.BytesIO(img(j, b, i))).size; im = Image.open(io.BytesIO(img(rj, rb, raw[m['name']]))); im = im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'P') and im.convert('RGBA').getextrema()[3][0] < 255 else 'RGB')
             if im.size != size: im = im.resize(size, Image.LANCZOS)
             o = io.BytesIO(); im.save(o, 'webp', quality=Q[m['name']], method=6); print(' ', m['name'], len(img(j, b, i)), '->', len(o.getvalue())); new[i] = o.getvalue()
+    for tab, get in ((NQ, lambda m: m.get('normalTexture')), (RQ, lambda m: m.get('pbrMetallicRoughness', {}).get('metallicRoughnessTexture'))):
+        rr = {m['name']: src(rj, get(m)['index']) for m in rj['materials'] if get(m)}
+        for m in j['materials']:
+            if m['name'] in tab and get(m):
+                i = src(j, get(m)['index']); z, q = tab[m['name']]; im = Image.open(io.BytesIO(img(rj, rb, rr[m['name']]))).convert('RGB')
+                if im.size[0] > z: im = im.resize((z, z), Image.LANCZOS)
+                o = io.BytesIO(); im.save(o, 'webp', quality=q, method=6); print(' ', m['name'], '결', len(img(j, b, i)), '->', len(o.getvalue()))
+                if len(o.getvalue()) < len(img(j, b, i)): new[i] = o.getvalue()
     b = rebuild(j, b, new); j['asset'].setdefault('extras', {})['q'] = 1; wr(H, j, b)
 own = {}
 for m in j['materials']:
