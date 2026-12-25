@@ -2,12 +2,12 @@
 import * as T from '../vendor/lib.js';
 import { G, clamp, lerp, damp, wrap, smooth, rnd } from './core.js';
 import { U, patchDyn, blob } from './shade.js';
-import { gltf, url } from './house.js';
+import { glb, url } from './house.js';
 const PI = Math.PI, R = .176;
 
 export class Robot {
   async load() {
-    const g = await gltf.loadAsync(url('robot.glb')); this.root = new T.Group(); this.body = g.scene; this.root.add(g.scene); this.n = {};
+    const g = await glb('robot'); this.root = new T.Group(); this.body = g.scene; this.root.add(g.scene); this.n = {};
     g.scene.traverse(o => { this.n[o.name] = o; if (o.isMesh) { const m = o.material; if (m.name === 'screen') { this.eyeInit(o); } else if (m.name === 'led') { this.led = m; m.emissive = new T.Color(.25, .9, 1); m.emissiveIntensity = 2; patchDyn(m, { hero: 1 }); } else { if (m.name === 'crayon') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; } if (!m.userData.p) { m.userData.p = 1; patchDyn(m, { hero: 1 }); } } o.castShadow = false; } });
     this.shadow = blob(.47, .47, .85); this.root.add(this.shadow); this.shadow.position.y = .0025;
     const sp = this.lamp = new T.SpotLight(0xcfe8ff, 3.4, 5.5, .62, .75, 1.5); sp.position.set(0, .066, .17); sp.target.position.set(0, .02, 1.6); this.root.add(sp, sp.target); sp.shadow.bias = -.002; sp.shadow.normalBias = .004; sp.shadow.radius = 3; sp.shadow.camera.near = .03; this.lampK = 1;
@@ -36,6 +36,8 @@ export class Robot {
     this.et.needsUpdate = true;
   }
   place(x, z, h, y = 0) { this.x = x; this.z = z; if (h !== undefined) this.h = h; this.y = y; this.vy = 0; this.sp = 0; this.kx = this.kz = 0; this.last.x = x; this.last.z = z; }
+  // 떠 있을 때 그림자는 바닥에 남는다
+  lift(y, f = 0) { this.shadow.position.y = .0025 - (y - f); this.shadow.material.opacity = .85 * (1 - clamp((y - f) / .2) * .55); this.shadow.scale.setScalar(1 + clamp((y - f) / .2) * .35); }
   kick(x, z) { this.kx += x; this.kz += z; }
   // 원 하나를 가구·벽·의자다리에서 밀어낸다. 가장 센 충돌을 돌려준다
   collide(W) {

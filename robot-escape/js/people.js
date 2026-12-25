@@ -2,7 +2,7 @@
 import * as T from '../vendor/lib.js';
 import { G, clamp, lerp, damp, wrap, rnd, pick, smooth } from './core.js';
 import { U, patchDyn, blob } from './shade.js';
-import { gltf, url } from './house.js';
+import { glb, url } from './house.js';
 const PI = Math.PI;
 
 export class Actor {
@@ -19,8 +19,8 @@ export class Actor {
 }
 
 export class Cat extends Actor {
-  static async load(house, furN) { const [g, lod] = await Promise.all([gltf.loadAsync(url('cat.glb')), fetch(url('cat_lod.bin')).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]); const c = new Cat(g); c.lod = lod; c.fur(furN); c.house = house; c.init(); return c; }
-  fur(N) {   // 털: 몸통을 겹겹이 부풀린 껍질
+  static async load(house, furN) { const [g, lod] = await Promise.all([glb('cat'), fetch(url('cat_lod.bin')).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]); const c = new Cat(g); c.lod = lod; c.fur(furN); c.house = house; c.init(); return c; }
+  fur(N, A2C = true) {   // 털: 몸통을 겹겹이 부풀린 껍질
     const b = this.body = this.n.cat_body; if (!b) return; const list = b.isSkinnedMesh ? [b] : b.children.filter(o => o.isSkinnedMesh); this.shells = []; if (!list.length) return; for (const o of list) { o.material.vertexColors = false; o.material.needsUpdate = true; } // 꼭짓점 색은 털 길이라 색으로 쓰지 않는다
     for (const src of list) { const hasCol = !!src.geometry.attributes.color; let geo = src.geometry;
       if (this.lod) { const h = new Uint32Array(this.lod, 0, 2); if (h[0] === geo.attributes.position.count) { const a = geo; geo = new T.BufferGeometry(); for (const k in a.attributes) geo.setAttribute(k, a.attributes[k]); geo.setIndex(new T.BufferAttribute(new Uint16Array(this.lod, 8, h[1]), 1)); geo.boundingSphere = a.boundingSphere; } }
@@ -28,7 +28,7 @@ export class Cat extends Actor {
       const m = src.material.clone(); m.vertexColors = false; m.userData = {}; m.normalMap = null; m.roughness = .95; const k = i / N;
       patchDyn(m, { key: 'fur', hero: 1, uniforms: { sh: { value: k }, flen: { value: .02 } }, vpars: `uniform float sh, flen; varying vec3 vR; ${hasCol ? 'attribute vec4 color;' : ''}`, vert: `vR = position; { float L = ${hasCol ? 'color.r' : '.8'}; vec3 nn = normalize(objectNormal); transformed += nn * flen * L * sh; transformed.y -= flen * L * sh * sh * .35; }`,
         fpars: `varying vec3 vR; uniform float sh; float h3(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }`,
-        frag: `{ vec3 q = vR * 520.; vec3 i = floor(q); vec3 f = fract(q) - .5; float h = h3(i); float r = length(f); if (h < sh * .92 || r > .62 * (1.15 - sh)) discard; diffuseColor.rgb *= mix(.62, 1.14, sh); }` });
+        frag: `{ vec3 q = vR * 520.; vec3 i = floor(q); vec3 f = fract(q) - .5; float h = h3(i); float r = length(f); float R0 = .62 * (1.15 - sh), fw = max(max(fwidth(q.x), fwidth(q.y)), fwidth(q.z)), on = step(sh * .92, h); float a = on * (1. - smoothstep(R0 - fw * .5, R0 + fw * .5, r)); a = mix(a, (1. - sh * .92) * min(1., R0 * R0 * 4.4), smoothstep(.75, 2., fw)); float ed = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); a *= mix(1., .55, smoothstep(.6, 1., ed) * sh); ${A2C ? 'if (a < .04) discard; diffuseColor.a = a;' : 'if (a < .5) discard;'} diffuseColor.rgb *= mix(.62, 1.14, sh); }` }); m.alphaToCoverage = A2C;
       const s = src.clone(); s.geometry = geo; s.material = m; s.castShadow = false; s.frustumCulled = false; if (src.isSkinnedMesh) s.bind(src.skeleton, src.bindMatrix); src.parent.add(s); this.shells.push(s);
     } }
   }
@@ -52,7 +52,7 @@ export class Memory {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2));
     const m = this.m = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, g: { value: 1.1 }, z: { value: 1 }, h: { value: 800 }, time: U.time }, vertexShader: `attribute vec2 k; uniform float t, h, z, time; varying vec3 c; varying float al;
       float hh(float n){ return fract(sin(n) * 43758.5); }
-      void main(){ vec3 p = position; float r = hh(dot(position, vec3(12.98, 78.2, 37.7))); float ap = smoothstep(r * .5 + p.y * .35, r * .5 + p.y * .35 + .35, t * 1.5); p += (vec3(hh(r * 91.), hh(r * 57.) + .3, hh(r * 23.)) - .5) * (1. - ap) * 1.6; float ds = smoothstep(1., 1.35, t + r * .35 - .0); p += (vec3(hh(r * 31.), hh(r * 17.) + .6, hh(r * 77.)) - .5) * ds * 1.4; p += sin(time * 2. + position.yzx * 14.) * .0022;
+      void main(){ vec3 p = position; float r = hh(dot(position, vec3(12.98, 78.2, 37.7))); float ap = smoothstep(r * .5 + p.y * .35, r * .5 + p.y * .35 + .35, t * 1.5); p += (vec3(hh(r * 91.), hh(r * 57.) + .3, hh(r * 23.)) - .5) * (1. - ap) * 1.6; float ds = smoothstep(1., 1.3, t - r * .3); p += (vec3(hh(r * 31.), hh(r * 17.) + .6, hh(r * 77.)) - .5) * ds * 1.4; p += sin(time * 2. + position.yzx * 14.) * .0022;
         vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float kd = k.x; c = kd < .5 ? vec3(1., .66, .34) * 2.5 : kd < 1.5 ? vec3(.35, .95, 1.) * 1.7 : kd < 2.5 ? vec3(.16, .5, .8) * 1.4 : vec3(1., .9, .5) * 2.; c *= .35 + .85 * k.y; float sw = smoothstep(.06, 0., abs(p.y - mod(time * .55, 1.9))); c += vec3(.3, .9, 1.) * sw * .7; al = ap * (1. - ds); gl_PointSize = z * h * (kd > 2.5 ? .0056 : .0052) / -mv.z; }`, fragmentShader: 'varying vec3 c; varying float al; uniform float a, g; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(c * smoothstep(.5, .2, d) * al * a * g, 1.); }' });
     const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = 20; return o;
   }

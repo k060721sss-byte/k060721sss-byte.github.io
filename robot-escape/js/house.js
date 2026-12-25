@@ -7,6 +7,8 @@ const load = (l, u) => new Promise((a, b) => l.load(u, a, undefined, b));
 export const gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder);
 export const V = window.ASSET_V || '';
 export const url = f => `assets/${f}${V}`;
+// glz = gzip으로 한 번 더 누른 glb
+export const glb = async n => { const r = await fetch(url(n + '.glz')); if (!r.ok) throw new Error(n + ' ' + r.status); const b = window.DecompressionStream ? await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : (await import('../vendor/gunzip.js')).gunzip(new Uint8Array(await r.arrayBuffer())).buffer; return gltf.parseAsync(b, ''); };
 
 export class House {
   async load(R, onp) {
@@ -17,7 +19,7 @@ export class House {
     const P = L.probe, dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), pb = P.data.map(dec), n = P.w * P.h, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { a[i * 4 + k] = pb[0][i * 3 + k]; b[i * 4 + k] = pb[k + 1][i]; } a[i * 4 + 3] = b[i * 4 + 3] = 255; }
     const dt = d => { const t = new T.DataTexture(d, P.w, P.h); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; }; U.p0.value = dt(a); U.p1.value = dt(b); this.pb = { a, b, w: P.w, h: P.h };
-    const [H, pr] = await Promise.all([gltf.loadAsync(url('house.glb')), gltf.loadAsync(url('props.glb'))]); onp(.3);
+    const [H, pr] = await Promise.all([glb('house'), glb('props')]); onp(.3);
     this.trail = new Trail(R.r, HOUSE, R.tier.name === 'low' ? 1024 : 2048); U.trail.value = this.trail.rt.texture;
     this.groups = {}; this.floorMats = [];
     H.scene.updateMatrixWorld(true);
@@ -26,11 +28,18 @@ export class House {
       if (/^crayon/.test(name)) { o.material = new T.MeshBasicMaterial({ map: m0.map, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }); if (name === 'crayon_home') { this.homeDraw = { value: 1 }; o.material.onBeforeCompile = sh => { sh.uniforms.uK = this.homeDraw; sh.fragmentShader = 'uniform float uK;\n' + sh.fragmentShader.replace(/\}\s*$/, '  gl_FragColor.rgb = mix(vec3(1.), gl_FragColor.rgb, uK);\n}'); }; } o.castShadow = o.receiveShadow = false; return; }   // 크레파스 낙서는 벽 빛에 곱한다
       if (g === 'free') { const m = o.material = m0.clone(); if (/bulb|star/.test(name)) { m.emissiveIntensity = 3.4; (this.bulbs = this.bulbs || []).push(m); m.color.set(0); } if (name === 'needles') { o.castShadow = false; m.side = T.DoubleSide; this.needles = m; patchDyn(m, { key: 'tree', out: '{ float dd = distance(vWP, vec3(8.72, vWP.y, -.82)); outgoingLight += diffuseColor.rgb * treeG * vec3(1., .5, .18) * (1.6 - dd * 1.2); }', fpars: 'uniform float treeG;', uniforms: { treeG: this.treeG = { value: 1.2 } } }); } else patchDyn(m); return; }
       const key = g + name; this.mats = this.mats || {}; let m = this.mats[key];
-      if (!m) { m = this.mats[key] = m0.clone(); const isF = name === 'floor'; patchEnv(m, atlas[g], isF ? 'floor' : 'env'); if (isF) this.floorMats.push(m); if (/glow_/.test(name)) { m.emissiveIntensity = { glow_warm: 2.6, glow_moon: 1.5, glow_green: 3, glow_strip: 1.6 }[name] || 1.5; m.color.multiplyScalar(.2); } if (m.transparent) { m.depthWrite = false; m.opacity = name === 'ribbed_glass' ? .5 : .14; m.envMapIntensity = 2; } if (name === 'black_gloss') m.envMapIntensity = 1.6; }
+      if (!m) { m = this.mats[key] = m0.clone(); const isF = name === 'floor'; patchEnv(m, atlas[g], isF ? 'floor' : 'env'); if (isF) this.floorMats.push(m); if (/glow_/.test(name)) { m.emissiveIntensity = { glow_warm: 2.6, glow_moon: 1.5, glow_green: 3, glow_strip: 1.6 }[name] || 1.5; m.color.multiplyScalar(.2); } if (m.transparent) { m.depthWrite = false; m.opacity = name === 'ribbed_glass' ? .5 : .14; m.envMapIntensity = 2; } if (name === 'black_gloss') m.envMapIntensity = 1.6; if (g === 'hall' && name === 'black') { m.color.setRGB(.075, .058, .046); m.emissive.setRGB(.011, .008, .006); } if (g === 'hall' && name === 'metal') { m.metalness = .15; m.color.setRGB(.50, .44, .36); m.emissive.setRGB(.035, .028, .021); } }
       o.material = m; o.castShadow = !m.transparent && !/wall|ceil|floor|growth|family|photo|notice/.test(name); o.receiveShadow = !m.transparent; o.matrixAutoUpdate = false; });
     S.add(H.scene); this.root = H.scene;
     this.src = {}; pr.scene.children.slice().forEach(o => { this.src[o.name] = o; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (!m.material.userData.p) { m.material.userData.p = 1; patchDyn(m.material); if (m.material.transparent) m.material.depthWrite = false; } } }); });
-    this.doors(); this.window(tl); this.tv(); this.physics(); this.dust(); this.shafts(); this.setRefl();
+    this.sled(); this.doors(); this.window(tl); this.tv(); this.physics(); this.dust(); this.shafts(); this.setRefl();
+  }
+  // 벽에 기대 둔 눈썰매: 나무 날 두 개와 가로대, 끄는 끈
+  sled() {
+    const g = new T.Group(), ca = Math.cos(74 * PI / 180), sa = Math.sin(74 * PI / 180), at = (a, b, z) => new T.Vector3(14.1 - a, -.11 + b * sa + z * ca, -4.98 + b * ca - z * sa), mk = (c, r) => patchDyn(new T.MeshStandardMaterial({ color: c, roughness: r })), wood = mk(0xc98a4b, .55), rope = mk(0xf3e3bf, .95), tube = (p, r, m) => { const o = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), 28, r, 8), m); o.castShadow = false; o.receiveShadow = true; g.add(o); };
+    for (const s of [-1, 1]) tube([at(s * .145, .01, .05), at(s * .145, .25, .048), at(s * .145, .48, .052), at(s * .145, .58, .085), at(s * .145, .625, .145), at(s * .145, .59, .19)], .0125, wood);
+    for (const b of [.10, .24, .38, .52]) tube([at(-.17, b, .062), at(0, b, .064), at(.17, b, .062)], .011, wood);
+    tube([at(-.145, .59, .19), at(-.135, .47, .20), at(-.085, .35, .15), at(-.01, .305, .11), at(.07, .34, .13), at(.13, .47, .19), at(.145, .59, .19)], .0055, rope); this.scene.add(g);
   }
   // 상자 라벨. 이야기 중에는 먼지가 못 알아들은 만큼만 보이고, 마지막에 온전히 보인다
   label(full) {
@@ -115,7 +124,7 @@ export class House {
     for (const t of [2.05, 1.6, 1.1, .6]) for (const x of [4.95, 6.2, 7.58]) add(x, 1.15, t, 3.4); for (const t of [1.9, 1.5, 1.1]) add(.95, 1.5, t, 2.8);
   }
   // 집 안을 한 번 찍어 반사용 환경맵으로
-  capture(pos) { const r = this.R.r, rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), c = new T.CubeCamera(.05, 30, rt); c.position.copy(pos); this.scene.add(c); const e = this.scene.environment; this.scene.environment = null; U.reflOn.value = 0; c.update(r, this.scene); const pm = new T.PMREMGenerator(r), t = pm.fromCubemap(rt.texture).texture; this.scene.remove(c); rt.dispose(); this.scene.environment = t; return t; }
+  capture(pos) { const r = this.R.r, rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), c = new T.CubeCamera(.05, 30, rt); c.position.copy(pos); this.scene.add(c); U.reflOn.value = 0; c.update(r, this.scene); const pm = new T.PMREMGenerator(r), t = pm.fromCubemap(rt.texture).texture; this.scene.remove(c); rt.dispose(); this.scene.environment = t; return t; }
   setRefl() {
     const k = this.R.tier.refl; this.floorMats.forEach(m => { m.defines = m.defines || {}; if (k) m.defines.REFL = 1; else delete m.defines.REFL; m.needsUpdate = true; });
     if (k && !this.rfl) { this.rfl = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.rc = new T.PerspectiveCamera(); U.refl.value = this.rfl.texture; }

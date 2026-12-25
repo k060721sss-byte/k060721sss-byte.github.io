@@ -1,6 +1,7 @@
 // 소리: 파일 재생 + 먼지의 안내 음성(브라우저 음성합성, 없으면 삑삑)
 import { G, clamp, lerp, damp, pick, rnd } from './core.js';
 import { V } from './house.js';
+let primed = 0, mum = 0;
 export const A = { ctx: null, buf: {}, meta: {}, loops: {}, muted: false, lineEnd: 0 };
 try { A.muted = localStorage.getItem('5bunman.robot-escape.mute') === '1'; } catch (e) {}
 const raw = {};
@@ -11,6 +12,7 @@ export async function preload(first, onp) {
 function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; A.ctx.decodeAudioData(b, d => { A.buf[n] = d; const w = A.want && A.want[n]; if (w) { delete A.want[n]; w(); } }, () => {}); } }
 export function unlock() {
   if (!A.ctx) { const X = window.AudioContext || window.webkitAudioContext; if (!X) return; try { A.ctx = new X(); } catch (e) { return; } const c = A.ctx; A.out = c.createGain(); const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 3; A.out.connect(cp); cp.connect(c.destination); A.out.gain.value = A.muted ? 0 : 1; A.mus = c.createGain(); A.mus.gain.value = .8; A.mus.connect(A.out); A.sfx = c.createGain(); A.sfx.connect(A.out); A.want = {}; decode(); } if (A.ctx.state === 'suspended') A.ctx.resume();
+  if (!primed && window.speechSynthesis) { primed = 1; try { const u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.rate = 4; speechSynthesis.speak(u); } catch (e) {} }   // 아이폰은 손짓 안에서 한 번 말해 둬야 나중에도 말한다
 }
 export function mute(v) { A.muted = v; try { localStorage.setItem('5bunman.robot-escape.mute', v ? '1' : '0'); } catch (e) {} if (A.out) A.out.gain.setTargetAtTime(v ? 0 : 1, A.ctx.currentTime, .03); if (v && window.speechSynthesis) speechSynthesis.cancel(); }
 export function sfx(n, vol = 1, rate = 1, delay = 0) { const b = A.buf[n]; if (!b || A.muted || A.ctx.state !== 'running') return; const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * ((A.meta[n] || {}).gain ?? 1); s.connect(g); g.connect(A.sfx); s.start(A.ctx.currentTime + delay); return s; }
@@ -27,7 +29,10 @@ export function duck(v, s = .25) { if (A.mus) A.mus.gain.setTargetAtTime(v * .8,
 let voice, looked = 0;
 function findVoice() { if (!window.speechSynthesis) return null; const vs = speechSynthesis.getVoices(), l = window.LANG === 'en' ? 'en' : 'ko'; if (voice && voice.lang.startsWith(l)) return voice; const c = vs.filter(v => v.lang && v.lang.toLowerCase().startsWith(l)); voice = c.find(v => /yuna|sora|heami|sunhi|google|samantha|aria|jenny/i.test(v.name)) || c[0] || null; return voice; }
 export function say(text) {
-  if (A.muted) return; if (G.quiet) return; const v = findVoice(); if (v) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[^0-9A-Za-z가-힣.,:!? ]/g, ' ')); u.voice = v; u.lang = v.lang; u.pitch = 1.25; u.rate = 1.06; u.volume = .9; speechSynthesis.speak(u); return; } catch (e) {} }
+  if (A.muted) return; if (G.quiet) return; const v = mum < 2 && findVoice(); if (v) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[^0-9A-Za-z가-힣.,:!? ]/g, ' ')); u.voice = v; u.lang = v.lang; u.pitch = 1.25; u.rate = 1.06; u.volume = .9; let on = 0; u.onstart = () => { on = 1; mum = 0; }; speechSynthesis.speak(u); setTimeout(() => { if (!on && !A.muted) { mum++; try { speechSynthesis.cancel(); } catch (e) {} beeps(text); } }, 650); return; } catch (e) {} }
+  beeps(text);
+}
+function beeps(text) {
   const n = Math.min(14, Math.ceil(text.replace(/\s/g, '').length * .8)); for (let i = 0; i < n; i++) sfx('voice_blip', .5, .9 + ((text.charCodeAt(i % text.length) * 7) % 9) * .045, i * .1);
 }
 if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = findVoice; }

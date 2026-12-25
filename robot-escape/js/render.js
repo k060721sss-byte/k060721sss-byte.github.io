@@ -74,6 +74,15 @@ export class Render {
     this.u.tC.value = rt.texture; this.u.tB.value = this.bl[0].texture; this.u.tD.value = t.dof ? rt.depthTexture : null;
     this.size();
   }
+  // 실제로 그릴 곳(HDR)을 걸어 두고 미리 굽는다. 안 그러면 쓰지도 않을 셰이더가 한 벌 더 생긴다
+  compile(what, cam, scene = null) { const r = this.r; if (!r.compileAsync) return Promise.resolve(); r.setRenderTarget(this.rt); const p = r.compileAsync(what, cam, scene); r.setRenderTarget(null); return Promise.race([p, new Promise(q => setTimeout(q, 9000))]).catch(() => {}); }
+  // 반사가 아직 없을 때 자리만 채우는 까만 환경 (있고 없고에 따라 셰이더가 달라지므로)
+  blankEnv(n) { const rt = new T.WebGLCubeRenderTarget(n, { type: T.HalfFloatType }), t = new T.PMREMGenerator(this.r).fromCubemap(rt.texture).texture; rt.dispose(); return t; }
+  // 시작 전에 몇 장 그려 보고, 느리면 한 단계씩 낮춘다 (readPixels로 GPU가 끝나길 기다려 잰다)
+  bench(draw) {
+    const gl = this.r.getContext(), px = new Uint8Array(4), one = () => { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    try { for (let n = 0; n < 2; n++) { one(); one(); const t = []; for (let i = 0; i < 4; i++) { const a = performance.now(); one(); t.push(performance.now() - a); } const ms = Math.min(...t), i = TIERS.indexOf(this.tier); this.ms = ms; if (ms < 20 || !i) break; this.setTier(ms > 45 ? 0 : i - 1); } } catch (e) {}
+  }
   setTier(i) { this.tier = TIERS[clamp(i, 0, 2)]; this.make(); this.onTier && this.onTier(this.tier); }
   size() {
     const w = innerWidth, h = innerHeight, d = this.dprForce || Math.min(devicePixelRatio || 1, this.tier.dpr); this.r.setPixelRatio(d); this.r.setSize(w, h, false);

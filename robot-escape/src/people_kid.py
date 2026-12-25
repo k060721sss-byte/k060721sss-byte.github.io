@@ -32,15 +32,15 @@ def build(anim=True):
         for sd in (1, -1):
             c = on_surface(head, (ex * sd + dx, -.13, ez + dz)) + A(0, -.0062, 0); ch.add('hl%d' % i, 'gloss', lambda p, c=c, rr=rr: ell(p, c, (rr, .0025, rr)), .0014, 30, rigid('eyes'), A(1, 1, 1), ao=0, occ=False, box=((-.1, -.2, .88), (.1, -.05, .96)))
     b = [on_surface(head, (x, -.13, z)) + A(0, -.001, 0) for x, z in ((.035, .9515), (.052, .9535), (.069, .9465))]
-    ch.add('brow', 'hair', Tube(b, [.0028, .0038, .0025], 3), .0035, 80, rigid('head'), HAIR * 1.1, mirror=True, ao=0, occ=False, box=((0, -.2, .9), (.12, 0, 1.)))
+    ch.add('brow', 'skin', Tube(b, [.0021, .0031, .0018], 3), .0022, 140, rigid('head'), HAIR * .9, mirror=True, ao=0, occ=False, box=((0, -.2, .9), (.12, 0, 1.)))
     m = [on_surface(head, (x, -.13, z)) + A(0, .0005, 0) for x, z in ((-.017, .8745), (-.009, .8705), (0, .8692), (.009, .8705), (.017, .8745))]
     ch.add('mouth', 'skin', Tube(m, [.0024, .0030, .0033, .0030, .0024], 3), .0028, 90, rigid('head'), hexc('#a03a34'), ao=0, occ=False, box=((-.05, -.2, .84), (.05, 0, .9)))
     # 머리카락
     def hair(p):
         x, y, z = p.T; o = ell(p, (0, .010, .936), (.1545, .150, .152)); o -= .0035 * np.abs(np.sin(np.arctan2(x, -y) * 13 + z * 14))
-        wav = .012 * np.abs(np.sin(x * 62 + .5)) + .010 * np.cos(x * 23); q = p.copy(); q[:, 2] += wav * (y < 0)
+        wav = .0075 * np.cos(x * 58 + .5) + .010 * np.cos(x * 23); q = p.copy(); q[:, 2] += wav * (y < 0)
         d = smax(o, -ell(q, (0, -.155, .888), (.113, .125, .086)), .014); d = smax(d, .848 - .032 * sstep(-.02, .06, y) - z + .012 * np.abs(np.sin(np.arctan2(x, y) * 7)), .016); return smax(d, -ell(p, (0, .006, .930), (.128, .122, .128)), .01)
-    ch.add('hair', 'hair', hair, .007, 1500, rigid('head'), lambda p, n: mix(HAIR * .75, HAIR * 1.25, sstep(.84, .99, p[:, 2])[:, None]), box=((-.2, -.2, .8), (.2, .2, 1.12)), uv=uv_wrap(lambda p: (np.arctan2(p[:, 0], -p[:, 1]) / (2*PI) * 4, p[:, 2] / .3), 4))
+    ch.add('hair', 'hair', hair, .0045, 2600, rigid('head'), lambda p, n: mix(HAIR * .75, HAIR * 1.25, sstep(.84, .99, p[:, 2])[:, None]), dens=lambda p: np.where((p[:, 1] < -.04) & (p[:, 2] < 1.0), .12, 1), factor=3., box=((-.2, -.2, .8), (.2, .2, 1.12)), uv=uv_wrap(lambda p: (np.arctan2(p[:, 0], -p[:, 1]) / (2*PI) * 4, p[:, 2] / .3), 4))
     # 비니
     tilt = norm(A(0, .26, 1)); C0 = A(0, .01, .976)
     dome = lambda p: smin(ell(p, (0, .014, .960), (.1655, .161, .150)), ell(p, (0, .022, 1.055), (.08, .08, .052)), .07)
