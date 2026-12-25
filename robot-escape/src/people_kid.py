@@ -107,7 +107,7 @@ def build(anim=True):
         o = np.where(isa[:, None, None], uv_wrap(fa, 2)(P.copy(), N), uv_wrap(fb, 5)(P.copy(), N)); return np.where(ist[:, None, None], np.stack([P[:, :, 0] / .3, .5 + (P[:, :, 2] - c[:, None, 2]) * 3 + c[:, None, 2] * 0], -1), o)
     def coatcol(p, n):
         q = p * 1; q[:, 0] = np.abs(q[:, 0]); seam = np.where(ARM(q) < B(q), 1, qb(q[:, 2])); c = MUST * mix(.80, 1.0, sstep(0, .6, seam))[:, None]; return c * mix(.9, 1.03, sstep(.35, .7, p[:, 2]))[:, None]
-    ch.add('coat', 'coat', coat, .0065, 7000, w_coat, coatcol, uv=uv_coat, box=((-.5, -.3, .3), (.5, .3, .85)), ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .03, ARM.len[-1], ARM.coord(p * A(1, 1, 1) * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)))[1]), aotint=hexc('#8a4a12'), ne=.0025)
+    ch.add('coat', 'coat', coat, .0055, 11500, w_coat, coatcol, uv=uv_coat, box=((-.5, -.3, .3), (.5, .3, .85)), ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .03, ARM.len[-1], ARM.coord(p * A(1, 1, 1) * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)))[1]), aotint=hexc('#8a4a12'), ne=.0025)
     for k in range(5):
         z = Z0 + RB * (k + .5) ; c = on_surface(coat, (0, -.17, z)); ch.add('snap', 'gloss', lambda p, c=c: ell(p, c + A(0, -.001, 0), (.0088, .0042, .0088)), .0035, 70, rigid('chest' if z > .56 else 'spine' if z > .46 else 'hips'), hexc('#7a3f10'), ao=0, occ=False, box=((-.03, -.25, .3), (.03, -.1, .8)))
     # ---------------------------------------------------- 잠옷 바지

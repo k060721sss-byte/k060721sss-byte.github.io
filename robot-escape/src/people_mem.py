@@ -29,13 +29,10 @@ def headf(c, face, up, r, hair='bowl', look=True):
     """얼굴 방향 face, 위 up. 반환: 머리 SDF, 머리카락 SDF, 눈/입 점선"""
     c = A(*c); f = norm(A(*face)); u = A(*up); u = norm(u - f * (u @ f)); x = np.cross(-f, u); M = np.stack([x, -f, u], 1); s = r / .14
     L = lambda p: (p - c) @ M / s; W = lambda *v: c + M @ (A(*v) * s)
-    def hd(p):
-        q = L(p); q[:, 0] = np.abs(q[:, 0]); d = ell(q, (0, 0, 0), (.138, .132, .138)); d = smin(d, ell(q, (.054, -.055, -.046), (.074, .070, .060)), .06); d = smin(d, ell(q, (0, -.132, -.030), (.016, .016, .014)), .014); return smin(d, ell(q, (.140, .012, -.020), (.016, .026, .032)), .01) * s
+    # 이목구비는 만들지 않는다. 눈코입도 귀도 없는 둥근 머리와 머리 모양만 있다
+    def hd(p): q = L(p); d = ell(q, (0, 0, 0), (.138, .132, .138)); return smin(d, ell(q, (0, -.040, -.060), (.100, .090, .076)), .06) * s
     def hr(p):
-        q = L(p); x_, y, z = q.T; o = ell(q, (0, .010, .008), (.158, .154, .158)); o -= .006 * np.abs(np.sin(np.arctan2(x_, -y) * 11 + z * 12)); a = q * 1; a[:, 2] += .014 * np.abs(np.sin(x_ * 55)) * (y < 0)
-        if hair in ('bowl', 'baby', 'apple'): d = smax(o, -ell(a, (0, -.155, -.040), (.122, .130, .090)), .012); d = smax(d, (-.085 if hair != 'baby' else -.02) - z, .02)
-        elif hair == 'short': d = smax(o, -ell(a, (0, -.150, -.036), (.122, .135, .112)), .012); d = smax(d, -.055 - .03 * (y > .02) - z, .02); d -= .010 * np.maximum(0, np.sin(x_ * 60 + y * 40) * np.sin(y * 55 + 1)) * (z > .04)
-        else: d = smax(o, -ell(a, (0, -.150, -.055), (.112, .125, .105)), .012); d = smax(d, -.085 - z, .02)
+        q = L(p); x_, y, z = q.T; d = ell(q, (0, .004, .006), (.156, .154, .158)); d = d - (.006 * np.abs(np.sin(np.arctan2(x_, -y) * 11 + z * 12)) if hair != 'short' else .009 * np.maximum(0, np.sin(x_ * 60 + y * 40) * np.sin(y * 55 + 1)) * (z > .02)); d = smin(d, ell(q, (0, -.040, -.060), (.106, .098, .084)), .05)
         if hair == 'bun': d = smin(d, ell(q, (0, .175, .02), (.066, .060, .062)) - .004 * np.sin(np.arctan2(z - .02, x_) * 3 + np.hypot(x_, z - .02) * 160), .014)
         if hair == 'apple':
             for i in range(5): t = 2*PI*i/5; d = smin(d, rcone(q, (0, .0, .160), (.050 * math.cos(t), .050 * math.sin(t), .228), .013, .009), .012)
@@ -222,10 +219,7 @@ def sample(sc, seed=3):
     if hasattr(sc, 'beam'):                                                            # 손전등 빛줄기: 성긴 원뿔
         tip, d, ln, half = sc.beam; k = N - len(P); u = rng.rand(k) ** .6; e1 = norm(np.cross(d, A(0, 0, 1))); e2 = np.cross(d, e1); an = rng.randint(0, 16, k) / 16 * 2 * PI; rr = np.tan(math.radians(half)) * u * ln + .024
         q = tip + d * (u * ln)[:, None] + (e1 * np.cos(an)[:, None] + e2 * np.sin(an)[:, None]) * rr[:, None]; ok = q[:, 2] > .001; q = q[ok]; P = np.concatenate([P, q]); kind = np.concatenate([kind, np.full(len(q), PROP)]); B = np.concatenate([B, .75 * (1 - u[ok] * .75)])
-    m = kind == FACE; n = int(m.sum())
-    if n:  # 머리 자리에는 먼지 한 줄기가 피어오른다. 눈코입 자리가 뭉쳐서 얼굴처럼 보이지 않게 고르게 새로 뿌린다
-        c = P[m].mean(0); u = rng.rand(n) ** 1.15; a = rng.rand(n) * 2 * PI; r = np.sqrt(rng.rand(n)) * (.062 + .035 * np.sin(u * 7 + a) * u + .055 * u)
-        P[m] = c + A(0, 0, -.095) + np.stack([np.cos(a) * r + .045 * np.sin(u * 5.2) * u, np.sin(a) * r + .035 * np.cos(u * 4.1) * u, u * .46], 1); B[m] = .62 * (1 - u) ** 1.5 + .05; z = np.ones(len(P), bool); z[np.where(m)[0][rng.rand(n) < .35]] = False; P, kind, B = P[z], kind[z], B[z]
+    m = kind == FACE; n = int(m.sum()); P[m] += rng.randn(n, 3) * .0035; B[m] *= .8   # 머리는 살짝 번져 보인다
     P = P @ RZ(sc.yaw).T; return P, kind, np.clip(B, .04, 1)
 
 clip01 = lambda x: np.clip(x, 0, 1)

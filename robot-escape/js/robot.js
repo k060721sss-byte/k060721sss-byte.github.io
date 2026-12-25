@@ -55,7 +55,7 @@ export class Robot {
     const I = G.input; let mag = 0, want = this.h; this.cool -= dt; const riding = this.carry; const boosted = this.boostT > 0;
     if (this.auto) { const dx = this.auto.x - this.x, dz = this.auto.z - this.z, d = Math.hypot(dx, dz); if (d > .03) { want = Math.atan2(dx, dz); mag = Math.min(this.auto.v || .5, d * 3 + .12) / .82; } else { const r = this.auto.r; this.auto = null; r && r(); } }
     else if (G.control && this.act <= 0) { mag = Math.min(1, Math.hypot(I.x, I.y)); if (mag > .08) { const a = cam.yaw; want = Math.atan2(Math.sin(a) * I.y - Math.cos(a) * I.x, Math.cos(a) * I.y + Math.sin(a) * I.x); } else mag = 0; }
-    if (I.boost && this.cool <= 0 && G.control && this.act <= 0) { this.boostT = .42; this.cool = .95; I.boost = false; if (G.running && G.battery > 8 && G.scene === 'house') G.battery -= 2; if (mag > .08) this.h = this.h + wrap(want - this.h) * .5; this.onBoost && this.onBoost(); } I.boost = false;
+    if (I.boost && this.cool <= 0 && G.control && this.act <= 0) { this.boostT = .42; this.cool = .95; I.boost = false; if (mag > .08) this.h = this.h + wrap(want - this.h) * .5; this.onBoost && this.onBoost(); } I.boost = false;
     const da = wrap(want - this.h); if (mag > 0) this.h += clamp(da, -dt * (boosted ? 2.6 : 6.2), dt * (boosted ? 2.6 : 6.2));
     const slow = this.slow || 1, max = (riding ? .74 : .84) * slow; let tgt = mag * max * clamp(Math.cos(da) * 1.25, 0, 1); if (this.boostT > 0) { this.boostT -= dt; tgt = Math.max(tgt, (riding ? 1.85 : 2.05) * slow); }
     this.sp = damp(this.sp, tgt, this.boostT > 0 ? 16 : tgt > this.sp ? 6 : 8, dt); if (this.act > 0) { this.act -= dt; if (this.zig != null) { this.h = this.zig + Math.sin(this.act * 7.4) * 1.05; this.sp = damp(this.sp, .5, 8, dt); if (this.act <= 0) { this.h = this.zig; this.zig = null; } } else { this.h += dt * 5.6; this.sp = damp(this.sp, 0, 8, dt); } }
@@ -93,6 +93,9 @@ export class Cam {
   }
   update(dt, r, W) {
     if (this.mode === 'shot') { this.apply(dt); this.guard(dt); this.jolt(dt); return; }
+    if (this.top) {   // 눈밭을 위에서 본다. 위로 밀면 사진의 위쪽으로 간다
+      const b = this.top, h = Math.max(b.w / Math.max(.3, this.c.aspect * (this.port ? 1 : .74)), b.d * (this.port ? 1.3 : 1.12), 6) / 2 / Math.tan(.384), P = this.tp = (this.tp || new T.Vector3()).set(b.cx, h, b.cz + h * .16), L = this.tl = (this.tl || new T.Vector3()).set(b.cx, 0, b.cz), k = 1 - Math.exp(-dt * 4.5); this.yaw = PI; this.off = 0; this.p.lerp(P, k); this.l.lerp(L, k); this.fov = damp(this.fov, 44, 5, dt); this.c.fov = this.fov; this.c.updateProjectionMatrix(); this.c.position.copy(this.p); this.c.lookAt(this.l); this.fdist = this.p.distanceTo(this.l); return;
+    }
     const mv = r.real || 0; if (mv > .12 && !this.drag) { this.yaw += wrap(r.h - this.yaw) * (1 - Math.exp(-dt * (1.5 * clamp(mv / .7, 0, 1.3)))) * smooth(2.9, 1.9, Math.abs(wrap(r.h - this.yaw))); this.off = damp(this.off, 0, 1.1, dt); } const yaw = this.yaw + this.off;
     const roof = W.roof ? W.roof(r.x, r.z) : 9, low = roof < .3; let D = (low ? .5 : roof < .9 ? .72 : W.camD || .98) * this.zoom * (this.port ? 1.16 : 1), H = low ? Math.min(.075, roof - .045) : Math.min(roof - .06, (W.camH || .42) + this.pit); const sx = -Math.sin(yaw), sz = -Math.cos(yaw);
     // 벽과 큰 가구에 막히면 당긴다
