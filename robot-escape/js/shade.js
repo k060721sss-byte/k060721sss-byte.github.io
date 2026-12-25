@@ -4,14 +4,15 @@ import { G } from './core.js';
 const PI = Math.PI, LB = 1.65, LD = 1.3 /* 구운 빛을 화면 밝기에 맞추는 배수 */, C = (r, g, b) => new T.Color(r, g, b);
 export const U = {
   dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 }, heroK: { value: 1 },
-  p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, occ: { value: new T.Vector4() }, time: { value: 0 },
+  p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, occ: { value: new T.Vector4() }, chr: { value: [new T.Vector4(), new T.Vector4()] }, time: { value: 0 },
   trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, key: { value: 1 }, low: { value: C(0, 0, 0) }, fillX: { value: C(0, 0, 0) }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
 };
 export const HOUSE = { x: -.2, z: -8.3, w: 15.8, h: 8.5 };   // 자국 텍스처가 덮는 범위
 const SCAN_F = `
-  uniform vec4 scan, occ; uniform float scanA;
+  uniform vec4 scan, occ, chr[2]; uniform float scanA;
   // 카메라와 먼지 사이를 가리는 의자 다리나 문틀은 점점이 비운다. 깔개(1.7cm)는 바닥이다
-  void seeThrough(vec3 wp){ if (occ.w < .02 || wp.y < .03 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; float r = length(q - a * max(t, 0.)), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.32, w * 1.16, r) * smoothstep(.84, .77, t) * 1.02; float ql = length(q); k = max(k, smoothstep(.34, .27, ql) * smoothstep(.66, .80, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
+  void seeThrough(vec3 wp){ for (int i = 0; i < 2; i++) { vec4 c = chr[i]; if (c.w > .01 && wp.y > .004 && abs(wp.x - c.x) < c.z && abs(wp.z - c.y) < c.z && !(wp.y > .55 && wp.x > 4.95 && wp.x < 6.8 && wp.z > -6.4 && wp.z < -5.4) && c.w > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }   // 화면 바로 앞 의자는 통째로 비킨다
+    if (occ.w < .02 || wp.y < .019 || (wp.x > 12.8 && wp.y < .13)) return; vec3 a = occ.xyz - cameraPosition, q = wp - cameraPosition; float L = length(a), t = dot(q, a) / (L * L); if (t > .84) return; vec3 od = q - a * max(t, 0.); if (od.y < 0.) od.y *= .08; float r = length(od), w = mix(.10, .20, clamp(t, 0., 1.)); float k = t < -.1 ? 0. : smoothstep(w * 1.32, w * 1.16, r) * smoothstep(.84, .77, t) * 1.02; float ql = length(q); k = max(k, smoothstep(.34, .27, ql) * smoothstep(.66, .80, dot(q, a) / (ql * L + 1e-5)) * 1.02) * occ.w; if (k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }
   vec3 scanLight(vec3 wp, vec3 wn){
     if (scanA < .002) return vec3(0.);
     float d = distance(wp, scan.xyz), R = scan.w; if (d > R + .05) return vec3(0.);
@@ -31,7 +32,7 @@ export function patchEnv(m, L, kind) {
   (L.ms = L.ms || []).push(m); m.lightMap = L.lm; m.lightMapIntensity = L.s.base * PI * LB; m.envMapIntensity = 1; m.lightMap.channel = 1;
   const floor = kind === 'floor';
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { dyn: L.ud = L.ud || { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, occ: U.occ, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
+    Object.assign(s.uniforms, { dyn: L.ud = L.ud || { value: L.dyn }, dK: { value: new T.Vector3(L.s.r, L.s.g, L.s.b).multiplyScalar(PI * LD) }, dR: U.dR, dG: L.hall ? U.dS : U.dTV, dB: U.dB, base: U.base, scan: U.scan, scanA: U.scanA, occ: U.occ, chr: U.chr, trail: U.trail, refl: U.refl, reflOn: U.reflOn, res: U.res, envK: U.envK, time: U.time, key: U.key, low: U.low });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + (kind === 'cloth' ? '\n' + RACK : '')).replace('#include <project_vertex>', (kind === 'cloth' ? CLOTH_V : '') + '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP; uniform sampler2D dyn; uniform vec3 dK, dR, dG, dB, low; uniform float base, envK, time, key; ${floor ? 'uniform sampler2D trail; uniform sampler2D refl; uniform float reflOn; uniform vec2 res; float gClean; float gPoop; vec3 gN;' : ''}
@@ -80,7 +81,7 @@ export function patchEnv(m, L, kind) {
 export function patchDyn(m, o = {}) {
   m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, heroK: U.heroK, envK: U.envK, fill: U.fill, fillX: U.fillX, ext: U.ext, scan: U.scan, scanA: U.scanA, occ: U.occ, ...(o.uniforms || {}) });
+    Object.assign(s.uniforms, { p0: U.p0, p1: U.p1, dR: U.dR, dTV: U.dTV, dS: U.dS, dB: U.dB, base: U.base, heroK: U.heroK, envK: U.envK, fill: U.fill, fillX: U.fillX, ext: U.ext, scan: U.scan, scanA: U.scanA, occ: U.occ, chr: U.chr, ...(o.uniforms || {}) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vWP, vPI, vPD; uniform sampler2D p0, p1; uniform vec3 dR, dTV, dS, dB; uniform float base, ext, heroK; ${o.vpars || ''}
       vec3 probe(vec2 p){ if (ext > .5) return vec3(0.); vec2 u = vec2((p.x + .1) / 15.6, (p.y + 8.1) / 8.2); vec3 b = texture2D(p0, u).rgb, d = texture2D(p1, u).rgb; b *= b * ${(4 * LB).toFixed(2)} * base${o.hero ? ' * heroK' : ''}; d *= d * ${(4 * LD).toFixed(2)}; return b + d.r * dR + d.g * mix(dTV, dS, smoothstep(9.4, 9.9, p.x))${o.hero ? ' * mix(1., .58, smoothstep(13.1, 13.9, p.x))' : ''} + d.b * dB; }`)
