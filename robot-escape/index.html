@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다 (허브와 같음)
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<script>
+  // PC에서 5분만을 거쳐 들어왔으면 브라우저 '이전'이 있으니 5분만 홈 버튼을 숨긴다. 폰이거나 링크로 바로 들어온 사람에겐 그대로 보인다
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches && history.length > 1 && /^https:\/\/(www\.)?5bunman\.kr\//.test(document.referrer)) document.documentElement.classList.add("no-home");
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a1020">
+<title>로봇청소기 탈출 · 5분만</title>
+<meta name="description" content="배터리 5분. 현관문이 열렸다. 6년 2개월 동안 같은 집을 닦은 로봇청소기가 가출하는 3D 탈출 게임. 고양이를 태우고, 엄마 앞에선 청소하는 척하고, 문턱 2cm를 넘는다.">
+<link rel="canonical" href="https://5bunman.kr/robot-escape/">
+<meta property="og:title" content="로봇청소기 탈출">
+<meta property="og:description" content="배터리 5분. 현관문이 열렸다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://5bunman.kr/robot-escape/">
+<meta property="og:image" content="https://5bunman.kr/assets/robot-escape-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&family=Gaegu:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>
+  // 친구 눈밭 주소면 눈밭 그림을, 아니면 첫 화면 그림을 먼저 받는다
+  (function(){ var sn = /[?&]snow=/.test(location.search), l = document.createElement("link"); if (sn) document.documentElement.classList.add("sn"); l.rel = "preload"; l.as = "image"; l.href = "assets/" + (sn ? "poster-snow" : innerHeight > innerWidth ? "poster-p" : "poster") + ".jpg"; document.head.appendChild(l); })();
+</script>
+<script src="js/lang.js"></script>
+<script src="js/en.js"></script>
+</head>
+<body data-mode="load">
+<canvas id="c" aria-label="로봇청소기 시점의 3D 집"></canvas>
+
+<div id="poster" aria-hidden="true"></div>
+<div id="hud" aria-hidden="true">
+  <div id="bat"><span class="cell"><i id="batBar"></i></span><b id="batT">5:00</b></div>
+  <div id="goal"><p id="goalT"></p><small id="goalS"></small></div>
+  <div id="mems"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<div id="eye" aria-hidden="true"><b></b><svg viewBox="0 0 64 40"><path d="M2 20C12 6 22 2 32 2s20 4 30 18C52 34 42 38 32 38S12 34 2 20Z" fill="none" stroke="currentColor" stroke-width="4"/><circle id="eyeP" cx="32" cy="20" r="9" fill="currentColor"/><path class="sl" d="M10 37 54 3" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><span><i id="eyeB"></i></span></div>
+<div id="mark" aria-hidden="true"><i></i><span></span></div>
+
+<div id="sub" role="status" aria-live="polite"></div>
+<div id="rec" aria-hidden="true"></div>
+<div id="big" aria-hidden="true"></div>
+
+<button class="pill mute" id="mute" type="button" aria-label="소리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<button class="pill" id="pause" type="button" aria-label="잠깐 멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+<button class="pill" id="skip" type="button" data-t>건너뛰기</button>
+
+<div id="pad" aria-hidden="true"><i></i><small data-t>밀어서 움직인다</small></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="draw"><button id="bTop" type="button" aria-label="위에서 보기"><canvas id="mini" width="264" height="264" aria-hidden="true"></canvas><span data-t>위에서 보기</span></button><button id="bUndo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t>지우기</span></button></div>
+<div id="btns">
+  <button id="bStop" type="button" data-t>여기서 멈춘다</button>
+  <button id="bVoice" type="button"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5H7zM8 9l-1 6m3-6v6m2-6v6m2-6v6m2-6 1 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><svg class="iv" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-t>안내 음성</span></button>
+  <button id="bBoost" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t>돌진</span></button>
+</div>
+<div id="ask" role="dialog"><p></p><div><button type="button" class="btn" id="askY"></button><button type="button" class="btn ghost" id="askN"></button></div></div>
+
+<section id="title">
+  <a class="pill home-link" href="/" data-t>← 5분만</a>
+  <button class="pill" id="langBtn" type="button">EN</button>
+  <div class="tt">
+    <h1><span data-t>로봇청소기</span> <span data-t>탈출</span></h1>
+    <p class="copy" id="copy"></p>
+    <button class="btn main" id="start" type="button" disabled><span id="startT">불러오는 중</span><i id="startB"></i></button> <button class="btn ghost" id="relay" type="button" data-t>여기에 이어 그리기</button>
+    <p class="keys" id="keys"></p>
+  </div>
+  <div id="ends"></div>
+</section>
+<script>if (window.LANG === 'en') document.querySelectorAll('#title [data-t], #startT').forEach(e => { if (e.dataset.t !== undefined) e.dataset.k = e.textContent; e.textContent = tr(e.textContent); });</script>
+
+<section id="card" aria-live="polite">
+  <div class="cwrap">
+    <figure id="photo"><canvas id="pb" width="540" height="675"></canvas><canvas id="pc" width="1080" height="1350"></canvas><img id="pi" alt=""><div id="pt"></div></figure>
+    <div class="cinfo">
+      <small id="cNo"></small><h2 id="cT"></h2><p id="cD"></p><dl id="cS"></dl>
+      <div class="row"><button class="btn main" id="cMain" type="button"></button></div>
+      <div class="row" id="cShare"><button class="btn hot" id="cLk" type="button" data-t>링크 보내기</button><button class="btn" id="cSh" type="button" data-t>사진 보내기</button><button class="btn" id="cSv" type="button" data-t>그림 저장</button></div>
+      <div id="cEnds"></div>
+      <button class="lnk" id="cHome" type="button" data-t>처음으로</button>
+    </div>
+  </div>
+</section>
+<div id="nonet"><p data-t>게임을 다 받지 못했어요.</p><p data-t>인터넷 연결을 확인하고 다시 받아 주세요.</p><button class="btn main" id="reget" type="button" data-t>다시 받기</button></div>
+<div id="nogl"><p data-t>3D 화면을 열 수 없는 브라우저예요.</p><p data-t>크롬이나 사파리에서 열어 주세요.</p><a class="btn" href="/" data-t>← 5분만</a></div>
+<script>
+  // 스크립트를 받지 못하면 멈춘 화면 대신 다시 받기를 보여 준다
+  function noNet(){ if (!window.started) document.body.classList.add("nonet"); }
+  document.getElementById("reget").onclick = function(){ location.reload(); };
+  setTimeout(noNet, 40000);
+</script>
+<script type="module" src="js/early.js"></script>
+<script type="module" src="js/main.js" onerror="noNet()"></script>
+</body>
+</html>
