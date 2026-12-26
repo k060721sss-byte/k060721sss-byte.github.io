@@ -1,6 +1,7 @@
 // 그리기: 장면 → 번짐(블룸) → 초점 흐림·색보정까지 한 번에
 import * as T from '../vendor/lib.js';
 import { clamp, G } from './core.js';
+import { U } from './shade.js';
 
 const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -90,9 +91,9 @@ export class Render {
   }
   setTier(i) { this.tier = TIERS[clamp(i, 0, 2)]; this.make(); this.onTier && this.onTier(this.tier); }
   size() {
-    const w = innerWidth, h = innerHeight, d = this.dprForce || Math.min(devicePixelRatio || 1, this.tier.dpr); this.r.setPixelRatio(d); this.r.setSize(w, h, false);
+    const w = innerWidth, h = innerHeight, d = this.dprForce || Math.min(devicePixelRatio || 1, this.tier.dpr) * (this.fine && !this.tier.msaa ? 1.4 : 1); this.r.setPixelRatio(d);   /* 위에서 볼 때는 그릴 것이 적으니 낮은 화질도 촘촘히 그린다 */ this.r.setSize(w, h, false);
     const W = this.W = Math.max(2, Math.floor(w * d)), H = this.H = Math.max(2, Math.floor(h * d)); this.rt.setSize(W, H); let a = W >> 1, b = H >> 1; for (const x of this.bl) { x.setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; }
-    this.u.res.value.set(W, H); this.u.asp.value = w / h;
+    this.u.res.value.set(W, H); this.u.asp.value = w / h; U.vh.value = H;
   }
   // 구운 빛의 압축 얼룩을 켤 때 한 번 편다. 밝기가 비슷한 이웃끼리만 섞어서 그림자 경계는 남긴다
   polish(t) {

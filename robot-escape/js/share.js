@@ -1,16 +1,21 @@
 // 눈밭 그림 카드와, 그림이 든 링크 (서버 없이 주소에 길을 담는다)
 import { G, $, clamp } from './core.js';
 import { fmt } from './ui.js';
-export { decode, decodeMess } from './path.js';
+import { decode, decodeMess } from './path.js';
+export { decode, decodeMess };
 const URL0 = 'https://5bunman.kr/robot-escape/';
 export const en = () => LANG === 'en' ? '-en' : '';   // 미리보기 글과 그림도 보내는 사람 말로
-export function encode(path, meta = {}, raw) {   // 점 최대 110개(이어 그린 그림은 200개), 좌표 하나에 1바이트
-  const p = path, step = Math.max(.09, yl(p) / (raw ? 84 : meta.n > 1 ? 190 : 104)), q = [p[0]]; let acc = 0;
-  for (let i = 1; i < p.length; i++) { if (p[i][2]) { q.push(p[i][2] === 2 ? 1 : 0, p[i]); acc = 0; continue; } acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc >= step || i === p.length - 1 || p[i + 1][2]) { q.push(p[i]); acc = 0; } }   // 획이 끊기는 곳은 0,0, 그린 사람이 바뀌는 곳은 0,1로 적는다
-  const b = new Uint8Array(3 + q.length * 2); b[0] = 1 | (meta.cat ? 2 : 0) | (meta.all ? 4 : 0) | (Math.min(31, (meta.n || 1) - 1) << 3); const sec = clamp(Math.round(meta.time || 0), 0, 3599); b[1] = sec >> 8; b[2] = sec & 255; q.forEach((a, i) => { if (!a) return; if (a === 1) { b[4 + i * 2] = 1; return; } b[3 + i * 2] = clamp(Math.round((a[0] + 9.6) / 19.2 * 255), 1, 255); b[4 + i * 2] = clamp(Math.round((a[1] + 9.6) / 19.2 * 255), 1, 255); });
-  while (raw && raw.length > 1100) { const o = []; let k = 0; for (let i = 0; i < raw.length; i += 2) { const cut = !raw[i] || !raw[i - 2] || !raw[i + 2]; if (cut || k++ % 3) o.push(raw[i], raw[i + 1]); } if (o.length >= raw.length) break; raw = Uint8Array.from(o); }
-  if (raw && raw.length) { const o = new Uint8Array(b.length + 2 + raw.length); o.set(b.subarray(0, 3)); o.set(raw, 3); o[4 + raw.length] = 1; o.set(b.subarray(3), 5 + raw.length); return b64(o); }   /* 받은 점은 다시 고르지 않고 그대로 싣는다. 몇 사람을 거쳐도 앞 그림이 뭉개지지 않는다 */
-  return b64(b);
+// 길을 줄여 담는다. 휜 곳은 촘촘히, 곧은 곳은 성기게. 푸는 법은 path.js에 있다
+function pack(p, e = .4) {
+  const c = v => clamp((v + 9.6) / 19.2 * 255, 1, 255), Q = p.map(a => [c(a[0]), c(a[1]), a[2] && a.length === 3 ? a[2] : 0]), o = []; let x = 0, y = 0; const abs = (k, q) => { x = Math.round(q[0]); y = Math.round(q[1]); o.push(k, x, y); };
+  for (let i = 0; i < Q.length;) {
+    if (!i || Q[i][2]) { abs(i ? Q[i][2] : 0, Q[i]); i++; continue; } let near = i, far = 0; for (let j = i; j < Q.length && !Q[j][2]; j++) { const dx = Q[j][0] - x, dy = Q[j][1] - y, l = Math.hypot(dx, dy) || 1; let ok = 1; for (let k = i; k < j && ok; k++) { const u = Q[k][0] - x, v = Q[k][1] - y, t = (u * dx + v * dy) / l; if (Math.abs(u * dy - v * dx) / l > e || t < -e || t > l + e) ok = 0; } if (!ok) break; if (Math.max(Math.abs(Math.round(Q[j][0]) - x), Math.abs(Math.round(Q[j][1]) - y)) <= 7) near = j; else if (l > 21) far = j; }
+    if (far) { abs(0, Q[far]); i = far + 1; continue; } const n = Math.max(Math.abs(Math.round(Q[near][0]) - x), Math.abs(Math.round(Q[near][1]) - y)); if (n > 7) { abs(0, Q[near]); i = near + 1; continue; } const nx = Math.round(Q[near][0]), ny = Math.round(Q[near][1]); if (nx !== x || ny !== y) o.push((nx - x + 8) << 4 | (ny - y + 8)); x = nx; y = ny; i = near + 1;
+  } return Uint8Array.from(o);
+}
+export function encode(path, meta = {}, raw) {   // 앞사람이 보낸 점은 다시 고르지 않고 그대로 싣는다. 몇 사람을 거쳐도 앞 그림이 뭉개지지 않는다
+  let e = .4, a = pack(path, e); while (a.length > 260 && e < 3) a = pack(path, e *= 1.35); if (raw && raw.length) { if (raw.length > 900) { const f = decode(b64(Uint8Array.from([1, 0, 0, ...raw]))); raw = f ? pack(f.path, 1.6) : raw; } a[0] = 2; a = Uint8Array.from([...raw, ...a]); }
+  const sec = clamp(Math.round(meta.time || 0), 0, 3599); return b64(Uint8Array.from([1 | (meta.cat ? 2 : 0) | (meta.all ? 4 : 0) | (Math.min(31, (meta.n || 1) - 1) << 3), sec >> 8, sec & 255, ...a]));
 }
 const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -53,7 +58,7 @@ export function shapeOf(path) {
   { const x = Math.abs(t) > 8 ? 'flower' : 'star'; if (k === (x === 'star' ? 'flower' : 'star')) o = o.filter(q => q[0] !== x); }   /* 별은 한 바퀴를 두 번 돈다 */
   if (/^(circle|square|house|tree|_)/.test(k)) return ''; if (k === 'spiral') { const m = v => Math.hypot(v[0] - (a + b) / 2, v[1] - (c + d) / 2); if (!(Math.abs(t) > 8.6 && Math.abs(t) > w * .82 && Math.min(m(p[0]), m(end)) < z * .26)) return ''; } if (/eight|star|flower|fish|heart|bolt/.test(k) && !shut) return ''; if (k === 'eight' && Math.abs(t) > 3.4) return ''; return s > .84 && s - o[1][1] > (k === 'fish' || k === 'eight' ? .035 : .02) ? k : '';
 }
-export const link = (path, meta, raw) => URL0 + 's/' + (shapeOf(path) || (meta && meta.cat ? 'cat' : 'snow')) + en() + '/?snow=' + encode(path, meta, raw);
+export const link = (path, meta, raw) => URL0 + 's/' + (k => k ? k + (meta && meta.cat ? '-cat' : '') : meta && meta.cat ? 'cat' : 'snow')(shapeOf(path)) + en() + '/?snow=' + encode(path, meta, raw);
 
 const yl = path => path.reduce((s, a, i) => i && !(a[2] && a.length === 3) ? s + Math.hypot(a[0] - path[i - 1][0], a[1] - path[i - 1][1]) : s, 0);
 export const lengthOf = yl;

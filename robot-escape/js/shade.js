@@ -2,7 +2,7 @@
 import * as T from '../vendor/lib.js';
 import { G } from './core.js';
 const PI = Math.PI, LB = 1.65, LD = 1.3 /* 구운 빛을 화면 밝기에 맞추는 배수 */, C = (r, g, b) => new T.Color(r, g, b);
-export const U = {
+export const U = { vh: { value: 720 },
   dR: { value: C(1, .56, .24) }, dTV: { value: C(.6, .75, 1) }, dS: { value: C(1, .82, .6) }, dB: { value: C(.92, .97, 1) }, base: { value: 1 }, heroK: { value: 1 },
   p0: { value: null }, p1: { value: null }, scan: { value: new T.Vector4(0, 0, 0, -1) }, scanA: { value: 0 }, occ: { value: new T.Vector4() }, chr: { value: [new T.Vector4(), new T.Vector4()] }, time: { value: 0 },
   trail: { value: null }, refl: { value: null }, reflOn: { value: 0 }, res: { value: new T.Vector2(1, 1) }, envK: { value: 1 }, key: { value: 1 }, low: { value: C(0, 0, 0) }, fillX: { value: C(0, 0, 0) }, fill: { value: C(.085, .095, .125) }, ext: { value: 0 } /* 1이면 마당: 집 빛 격자를 쓰지 않는다 */,
@@ -107,7 +107,7 @@ export function patchDyn(m, o = {}) {
     if (!o.hero) f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nseeThrough(vWP);');
     if (o.frag) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag);
     if (o.diff) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.diff);
-    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero && o.key !== 'fur' ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .32;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
+    s.fragmentShader = f.replace('#include <opaque_fragment>', `outgoingLight += scanLight(vWP, inverseTransformDirection(normal, viewMatrix)) * .8;\n${o.hero && !/^fur/.test(o.key || '') ? 'outgoingLight += (vPI * .55 + fill) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * .32;' : ''}${o.out || ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'dyn' + (o.key || '') + (o.hero ? 'h' : '');
   return m;

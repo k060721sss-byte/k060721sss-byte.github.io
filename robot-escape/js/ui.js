@@ -44,7 +44,7 @@ export function update(cam) {
 }
 export const ENDS = [
   null, ['세상에서 제일 큰 먼지', '눈밭까지 나갔다.', '눈밭으로 나간다'], ['공범', '사장님과 함께 나갔다.', '사장님을 태운 채 나간다'], ['집으로 가는 지도', '기억 다섯 개를 전부 가지고 나갔다.', '기억 다섯 개를 모아 나간다'],
-  ['5분이 지났다', '집 안에서 멈췄다.', '배터리가 다 된다'], ['참사', '고양이가 남긴 것을 온 집에 발랐다.', '밟으면 안 되는 것을 밟는다'], ['퇴근', '스스로 충전대로 돌아왔다.', '충전대로 돌아간다'],
+  ['5분이 지났다', '문도 5분, 나도 5분이었다. 문이 이겼다.', '배터리가 다 된다'], ['참사', '고양이가 남긴 것을 온 집에 발랐다.', '밟으면 안 되는 것을 밟는다'], ['퇴근', '가출하러 나갔다가 6년 만에 정시에 퇴근했다.', '충전대로 돌아간다'],
 ];
 export function endList(box, cur) {
   box.textContent = ''; const d = document.createElement('div'); d.className = 'el'; const s = document.createElement('span'); s.textContent = `${tr('결말')} ${save.ends.length}/6`; d.append(s); for (let i = 1; i <= 6; i++) { const e = document.createElement('i'), on = save.ends.includes(i); e.textContent = on ? i : '?'; e.classList.toggle('on', on); e.title = on ? tr(ENDS[i][0]) : '?'; d.append(e); } box.append(d);

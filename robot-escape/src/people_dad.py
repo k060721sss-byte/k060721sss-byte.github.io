@@ -185,7 +185,7 @@ def clips(ch):
     def armC(po, sd, w, pole, fing, palm):
         R = po.rot('chest'); c = po.at('chest'); f = lambda v: R @ A(v[0] * sd, v[1], v[2]); return ch.arm(po, sd, c + R @ (A(w[0] * sd, w[1], w[2]) - r.pos['chest']), f(pole), f(fing), f(palm))
     def bagarm(po, dx=0, dy=0, dz=0, sw=0, sx=0):
-        armC(po, -1, (.325 + dx, -.030 + dy, .860 + dz), (.45, 1, 0), (.06, -.02, -1), (-1, .0, -.05)); po.R['bag'] = RY(sx) @ RX(sw) @ RZ(80)
+        armC(po, -1, (.378 + dx * .4, -.030 + dy, .866 + dz), (.45, 1, 0), (.06, -.02, -1), (-1, .0, -.05)); po.R['bag'] = RY(sx + 5) @ RX(sw) @ RZ(80)
     def boxarm(po, d=0):
         armC(po, 1, (.366, -.075, .905 + d), (.55, 1, -.2), (-.10, -.12, -1), (-1, .0, -.12)); po.R['box'] = po.rot('chest')
     def idle(po, ph):

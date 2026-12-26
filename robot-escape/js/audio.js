@@ -6,8 +6,9 @@ export const A = { ctx: null, buf: {}, meta: {}, loops: {}, muted: false, lineEn
 try { A.muted = localStorage.getItem('5bunman.robot-escape.mute') === '1'; } catch (e) {}
 const raw = {};
 const FIRST = ['title', 'ui', 'ui_ok', 'tick', 'jingle_start', 'jingle_error', 'mumble_dad', 'mumble_mom', 'door_creak', 'motor', 'suction', 'bump_soft', 'bump_hard', 'boost', 'voice_blip', 'memory_in', 'blocks'];
+const SNOW = ['snow', 'morning'];   // 집 안에서는 쓰지 않는 음악. 중문이 열린 뒤에 받는다
 export async function preload(first, onp) {
-  if (first) try { A.meta = await fetch('audio/index.json' + V).then(r => r.json()); if (A.meta.files) A.meta = A.meta.files; } catch (e) { return; } const names = Object.keys(A.meta).filter(n => FIRST.includes(n) === first); await Promise.all(names.map(async n => { try { raw[n] = await fetch('audio/' + (A.meta[n].file || n + '.mp3') + V).then(r => r.arrayBuffer()); } catch (e) {} onp && onp(1 / names.length); if (A.ctx) decode(); }));
+  if (first === true) try { A.meta = await fetch('audio/index.json' + V).then(r => r.json()); if (A.meta.files) A.meta = A.meta.files; } catch (e) { return; } const names = Object.keys(A.meta).filter(n => first === 2 ? SNOW.includes(n) : FIRST.includes(n) === first && (first || !SNOW.includes(n))); await Promise.all(names.map(async n => { try { raw[n] = await fetch('audio/' + (A.meta[n].file || n + '.mp3') + V).then(r => r.arrayBuffer()); } catch (e) {} onp && onp(1 / names.length); if (A.ctx) decode(); }));
 }
 function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; A.ctx.decodeAudioData(b, d => { A.buf[n] = d; const w = A.want && A.want[n]; if (w) { delete A.want[n]; w(); } }, () => {}); } }
 export function unlock() {

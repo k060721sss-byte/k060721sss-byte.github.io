@@ -73,4 +73,7 @@ window.EN = {
   "또 혼자 나갔네.": "It ran off by itself again.", "눈 오는 건 어떻게 알았대.": "How did it know it was snowing?", "새 배터리 끼우면 같이 나오자.": "New battery first, then we all come out.",
   "집에 가자. 이빨은 네가 가져도 돼.": "Let's go home. You can keep the tooth.", "집에 가자. 사장님도.": "Let's go home. You too, Boss.",
   "앞을 막은 상자. 신형 ▒▒▒.": "A box in the way. New ▒▒▒▒▒▒▒.",
+  "열린 문으로 나간다": "Go out through the open door", "밖": "Out", "저기 기억 하나가 떨어져 있다.": "A memory, lying on the floor.",
+  "센서등이 켜졌다. 나를 사람으로 안다.": "The sensor light came on. It thinks I'm a person.", "여보? 벌써 왔어?": "Honey? Home already?", "불이 꺼질 때까지 가만히": "Stay still until the light goes out", "손을 뗀다": "Let go of the screen", "키에서 손을 뗀다": "Let go of the keys", "거기 누구야?": "Who's there?", "발소리가 온다. 밖으로": "Footsteps. Get out", "바람인가.": "Must be the wind.",
+  "문도 5분, 나도 5분이었다. 문이 이겼다.": "Door: five minutes. Me: five minutes. The door won.", "가출하러 나갔다가 6년 만에 정시에 퇴근했다.": "Set out to run away. Clocked out on time for the first time in 6 years.",
 };
