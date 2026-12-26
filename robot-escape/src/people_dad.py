@@ -57,19 +57,19 @@ def build(anim=True):
     def armq(p): d, s, a, rr = ARM.coord(p); return ARM(p) - .0160 * np.where(s < ARM.len[-1] - .022, np.abs(np.sin(PI * s / RAQ)) ** .58, .25)
     def trim(q, d0):
         fr = q[:, 1] < 0; z = q[:, 2]; pl = smax(smax(q[:, 0] - .024, d0 - .0225, .010), np.where(fr, HEM + .01 - z, 1), .008); an = B.ang(q); arc = (an - .92) * .20; zz = z - .895 + arc * 1.3; wl = np.ones(len(z)); return pl, wl   # 주머니 입술은 누빔과 겹쳐 찢어져 보여서 뺐다
-    ZJ = Z0 + 4 * RBQ
+    ZJ = Z0 + 4 * RBQ; SC = 2 * RAQ   # 소매는 이 솔기부터 아래로 결을 맞춘 관으로 따로 만든다 (팔을 굽혀도 솔기가 찢어지지 않게)
     def coat(p, up=False):
         q = p * 1; q[:, 0] = np.abs(q[:, 0]); d0, d = bodyq(q); da = armq(q); pl, wl = trim(q, d0)
         if up: d = np.where(q[:, 2] < ZJ, d0, d); pl = smax(pl, ZJ - q[:, 2], .001)
         d = smin(d, pl, .006); y_ = q[:, 1]
         roll = torus(q - A(0, .024, 1.342) + q[:, 1:2] * A(0, 0, .20)[None], (0, 0, 0), .118, .030, sq=(1, .92), rz=.044); hood = smin(ell(q, (0, .165, 1.235), (.118, .058, .100)), smax(roll, -.02 - y_, .03), .05); hood -= .004 * np.sin(q[:, 2] * 78 + 1.8 * np.cos(q[:, 0] * 14)) * sstep(1.38, 1.28, q[:, 2]); d = smin(d, hood, .016)
-        col = smax(smax(np.abs(B(q) - .000) - .016, 1.30 - q[:, 2], .012), q[:, 2] - 1.402 - .010 * (y_ > 0), .014); d = smin(d, col, .010); d = smin(d, da, .040) + wrk(p)
+        col = smax(smax(np.abs(B(q) - .000) - .016, 1.30 - q[:, 2], .012), q[:, 2] - 1.402 - .010 * (y_ > 0), .014); d = smin(d, col, .010); d = smin(d, smax(da, ARM.coord(q)[1] - SC - .004, .003) if up else da, .040) + wrk(p)
         qi = q * 1; qi[:, 2] = np.maximum(qi[:, 2], HEM + .07); inner = B(qi) + .020; d = smax(d, -smax(inner, q[:, 2] - .90, .03), .010); d = smax(d, ZJ - .015 - q[:, 2], .002) if up else d; return smax(d, -smax(smax(q[:, 0] - (.0125 + .026 * sstep(.62, HEM, q[:, 2])), y_, .01), q[:, 2] - .60, .01), .010)
     def w_coat(p):
         q = p * 1; sd = np.sign(q[:, 0]); q[:, 0] = np.abs(q[:, 0]); da = ARM(q); db = B(q); s = (q - SH) @ D; ta = sstep(.034, -.034, da - db) * sstep(-.03, .06, s) * (p[:, 2] > .8)
         T = chain_w(p, [(0, 0, .87), (0, 0, .98), (0, 0, 1.13), (0, 0, 1.4)], ['hips', 'spine', 'chest'], .06); W = {'spine': T['spine'], 'chest': T['chest']}
         for b, w in skirt_w(ch, p, B.ang(p)).items(): W[b] = w * T['hips']
-        AW = chain_w(q, [SH, EL, WR], ['upperarm', 'forearm'], .06, {1: 'elbow'}); hb = sstep(ARM.len[-1] - .06, ARM.len[-1], ARM.coord(q)[1]) * .45; AW['hand'] = AW['forearm'] * hb; AW['forearm'] = AW['forearm'] * (1 - hb); W = {b: w * (1 - ta) for b, w in W.items()}
+        AW = chain_w(q, [SH, EL, WR], ['upperarm', 'forearm'], .088, {1: 'elbow'}); hb = sstep(ARM.len[-1] - .06, ARM.len[-1], ARM.coord(q)[1]) * .45; AW['hand'] = AW['forearm'] * hb; AW['forearm'] = AW['forearm'] * (1 - hb); W = {b: w * (1 - ta) for b, w in W.items()}
         for b, w in AW.items(): W[b + '_L'] = w * ta * (sd > 0); W[b + '_R'] = w * ta * (sd <= 0)
         return W
     def uv_coat(P, N):
@@ -111,9 +111,30 @@ def build(anim=True):
         for i, (z, of) in enumerate(RW):
             if z >= .606: n = N[i * M] + N[i * M + M - 1]; N[i * M] = N[i * M + M - 1] = n * A(0, 1, 1)
         g = Geo(); g.P = P; g.T = T; g.N = norm(N); return g
+    def slv_geo(m=26):
+        L = ARM.len; e = L[-1]; W = [SC - .004] + [s for s in ((2 + i + u) * RAQ for i in range(4) for u in (0, .07, .20, .38, .62, .80, .93)) if s < e - .024 and s > SC - .001] + [e - .020, e - .010]; f = lambda p: armq(p) + wrk(p) * .55
+        an = np.arange(m) / m * 2 * PI - PI; T0 = norm(ARM.P[-1] - ARM.P[0]); e1 = norm(ARM.ref - T0 * (T0 @ ARM.ref)); e2 = np.cross(T0, e1); R = np.cos(an)[:, None] * e1 + np.sin(an)[:, None] * e2; G = []
+        def cast(c, d):
+            lo = np.full(len(d), .012); hi = np.full(len(d), .15)
+            for _ in range(22): t = (lo + hi) / 2; v = f(c + d * t[:, None]) < 0; lo = np.where(v, t, lo); hi = np.where(v, hi, t)
+            return c + d * lo[:, None]
+        at = lambda s: A(*[np.interp(s, L, ARM.P[:, i]) for i in range(3)])
+        for s in W: G.append(cast(at(s), R))
+        for ph in (18, 38, 58, 78): G.append(cast(at(e - .010), math.cos(math.radians(ph)) * R + math.sin(math.radians(ph)) * T0))
+        P = np.concatenate(G + [cast(at(e - .010), T0[None])]); n = len(G); T = []
+        for i in range(n - 1):
+            for j in range(m):
+                a, b, c, d = i*m+j, i*m+(j+1) % m, (i+1)*m+j, (i+1)*m+(j+1) % m; T += [(a, c, d), (a, d, b)] if (i + j) % 2 else [(a, c, b), (b, c, d)]
+        T += [((n-1)*m+j, n*m, (n-1)*m+(j+1) % m) for j in range(m)]; T = np.array(T); fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); T = T if fn[0] @ R[0] > 0 else T[:, ::-1]; fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], fn) for k in range(3)]
+        g = Geo(); g.P = P; g.T = T; g.N = norm(N); return g
+    def w_slv(p):
+        W = w_coat(p); s = ARM.coord(p)[1]; k = sstep(SC, SC + .07, s); F = chain_w(p, [SH, EL, WR], ['upperarm', 'forearm'], .088, {1: 'elbow'}); hb = sstep(ARM.len[-1] - .06, ARM.len[-1], s) * .45; F['hand'] = F['forearm'] * hb; F['forearm'] = F['forearm'] * (1 - hb)
+        return {b: w * (1 - k) + (F[b[:-2]] * k if b.endswith('_L') and b[:-2] in F else 0) for b, w in W.items() if not (b.endswith('_R') and b[:-2] in F)}
+    def uv_slv(P, N): return uv_wrap(lambda p: (lambda c: (c[2] / (2*PI) * 2, c[1] / RAQ))(ARM.coord(p)), 2)(P.copy(), N)
     coatcol = lambda p, n: BLACK * mix(.62, 1.0, sstep(0, .55, qb(np.abs(p[:, 2]))))[:, None]
     ch.sd.append(coat); ch.add('skirt', 'coat', None, 0, 0, w_coat, coatcol, uv=uv_coat, geo=skirt_geo(), occ=False, aotint=hexc('#3a4058'))
-    ch.add('coat', 'coat', lambda p: coat(p, True), .0075, 4600, w_coat, coatcol, uv=uv_coat, occ=False, box=((-.62, -.35, .72), (.62, .35, 1.46)), aotint=hexc('#3a4058'), ne=.003, ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .03, ARM.len[-1], ARM.coord(p * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)))[1]))
+    ch.add('coat', 'coat', lambda p: coat(p, True), .0070, 5200, w_coat, coatcol, uv=uv_coat, occ=False, box=((-.62, -.35, .72), (.62, .35, 1.46)), aotint=hexc('#3a4058'), ne=.003, ao=1.)
+    ch.add('sleeve', 'coat', None, 0, 0, w_slv, coatcol, uv=uv_slv, mirror=True, geo=slv_geo(), occ=False, aotint=hexc('#3a4058'), ao=lambda p: 1 - .75 * sstep(ARM.len[-1] - .012, ARM.len[-1] + .03, (p * np.where(p[:, :1] < 0, A(-1, 1, 1), A(1, 1, 1)) - ARM.P[0]) @ D))
     zp = Tube([on_surface(coat, (0, -.2, z)) + A(0, -.0018, 0) for z in np.linspace(.64, 1.37, 16)], [.0056] * 16, 2); ch.add('zip', 'gloss', zp, 0.005, 200, lambda p: (lambda T: {'sk1_FL': T['hips'] * .5 * sstep(.95, .8, p[:, 2]), 'sk1_FR': T['hips'] * .5 * sstep(.95, .8, p[:, 2]), 'hips': T['hips'] * sstep(.8, .95, p[:, 2]), 'spine': T['spine'], 'chest': T['chest']})(chain_w(p, [(0, 0, .87), (0, 0, .98), (0, 0, 1.13), (0, 0, 1.4)], ['hips', 'spine', 'chest'], .06)), hexc('#8e95a5'), ao=0, occ=False, box=((-.04, -.35, .55), (.04, 0, 1.45)))
     # ---------------------------------------------------- 추리닝 바지
     LEG = Tube([(.080, -.012, .84), (.092, -.010, .65), (.097, -.008, .455), (.100, .006, .30), (.102, .014, .20), (.102, .016, .150)], [.080, .088, .084, .082, .076, .052], 6, ref=(-1, 0, 0))
@@ -155,7 +176,7 @@ def build(anim=True):
         for i, (y_, l) in enumerate(((.0260, .032), (.0092, .039), (-.0078, .035), (-.0238, .024))):
             a = hp(.077, y_, .004); b_ = hp(.077 + l * .60, y_ * .96, .018); c = hp(.077 + l * .60, y_ * .93, .018 + l * .95); d = smin(d, np.minimum(rcone(p, a, b_, .0125, .0116), rcone(p, b_, c, .0116, .0102)), .0112 if i == 0 else .009)
         th = np.minimum(rcone(p, hp(.024, .027, .007), hp(.054, .052, .020), .0150, .0138), rcone(p, hp(.054, .052, .020), hp(.080, .050, .036), .0138, .0112)); return smin(d, th, .011)
-    ch.add('hand', 'skin', hand, .005, 600, rigid('hand_L'), lambda p, n: mix(np.repeat(SKIN[None], len(p), 0), BLUSH, (sstep(.09, .13, (p - WR) @ D) * .22)[:, None]), mirror=True, box=((.38, -.1, .75), (.70, .1, 1.02)), aotint=hexc('#dd9478'))
+    ch.add('hand', 'skin', hand, .0042, 1100, rigid('hand_L'), lambda p, n: mix(np.repeat(SKIN[None], len(p), 0), BLUSH, (sstep(.09, .13, (p - WR) @ D) * .22)[:, None]), mirror=True, box=((.38, -.1, .75), (.70, .1, 1.02)), aotint=hexc('#dd9478'))
     # ---------------------------------------------------- 분리수거: 파란 가방 + 납작한 상자
     G = r.pos['bag']; gz = G[2]
     def bag(p):

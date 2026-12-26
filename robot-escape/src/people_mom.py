@@ -145,7 +145,7 @@ def build(anim=True):
         for i, (y, l) in enumerate(((.0235, .030), (.0085, .037), (-.0070, .033), (-.0215, .022))):
             a = hp(.072, y, .003); b = hp(.072 + l * .75, y * .96, .012); c = hp(.072 + l * 1.05, y * .93, .012 + l * .75); f = np.minimum(rcone(p, a, b, .0112, .0104), rcone(p, b, c, .0104, .0090)); d = smin(d, f, .0105 if i == 0 else .0085)
         th = np.minimum(rcone(p, hp(.022, .024, .006), hp(.050, .048, .016), .0135, .0125), rcone(p, hp(.050, .048, .016), hp(.076, .053, .025), .0125, .0098)); return smin(d, th, .011)
-    ch.add('hand', 'skin', hand, .0045, 640, rigid('hand_L'), lambda p, n: mix(np.repeat(SKIN[None], len(p), 0), BLUSH, (sstep(.085, .125, (p - WR) @ D) * .22)[:, None]), mirror=True, box=((.35, -.1, .7), (.62, .1, .95)), aotint=hexc('#dd9478'))
+    ch.add('hand', 'skin', hand, .0040, 1100, rigid('hand_L'), lambda p, n: mix(np.repeat(SKIN[None], len(p), 0), BLUSH, (sstep(.085, .125, (p - WR) @ D) * .22)[:, None]), mirror=True, box=((.35, -.1, .7), (.62, .1, .95)), aotint=hexc('#dd9478'))
     # ---------------------------------------------------- 유리컵 (오른손)
     M = A(-1, 1, 1); gc = (WR + H @ A(.062, .004, .052)) * M; ga = norm((H @ A(0, 1, 0)) * M); G = lambda p: ((p - gc) @ ga, np.linalg.norm(p - gc - ((p - gc) @ ga)[:, None] * ga, axis=1))
     gr = lambda h: .0315 + .05 * (h + .05)
