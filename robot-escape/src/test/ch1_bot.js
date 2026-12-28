@@ -17,7 +17,7 @@ module.exports = () => {
     for (const c of house.circles)
       if (
         !c.off &&
-        !/mom|kid/.test(c.tag || '') &&
+        !/mom|dad|kid/.test(c.tag || '') &&
         c.y0 < 0.1 &&
         Math.hypot(x - c.x, z - c.z) < c.r + (c.r < 0.04 ? 0.166 : r)
       )
@@ -127,98 +127,136 @@ module.exports = () => {
     }
     return false;
   };
+  // 삼킨 부스러기는 한 칸에 모인다
+  window.slotOf = i => play.th.slot.findIndex(q => q && (q === i || (q.pack || []).includes(i)));
   window.eat = async i => {
     for (let k = 0; k < 6 && !i.in; k++) {
-      if (play.stuck) unstuck();
-      if (!play.th.slot.includes(null)) {
-        play.spit(0);
+      if (!play.th.slot.includes(null) && !(i.type === 'crumb' && play.th.has('crumb'))) {
+        const n = play.th.slot.findIndex(q => q.type !== 'card' && q.type !== 'mouse');
+        play.spit(n);
         await run(12);
       }
-      await nav(i.x, i.z, 0.33, 30);
+      await nav(i.x, i.z, 0.33, 25, () => i.in);
       push(i.x, i.z, 0.25);
       await run(6);
       stop();
-      play.gulp();
+      if (!i.in) play.gulp();
       await run(8);
     }
     return i.in;
   };
-  window.unstuck = () => {
-    const k = play.th.slot.findIndex(i => i && i.type === 'sock');
-    if (k >= 0) play.spit(k);
-  };
   window.out = async (i, x, z, near = 0.2) => {
     const r = await nav(x, z, near, 40);
-    play.spit(play.th.slot.indexOf(i));
-    await run(10);
+    for (let k = 0; k < 9 && i.in; k++) {
+      play.spit(slotOf(i));
+      await run(8);
+    }
     return r && !i.in;
   };
-  // 지금 상태에서 끝까지. 어디에 있든 푼다
-  window.finish = async log => {
+  const T = () => play.th,
+    near = t =>
+      T()
+        .out(t)
+        .sort((a, b) => Math.hypot(a.x - rob.x, a.z - rob.z) - Math.hypot(b.x - rob.x, b.z - rob.z))[0];
+  window.nearest = near;
+  // 가르치는 단추가 깜빡이면 누른다
+  window.taught = () => {
+    const n = play.teach.now;
+    if (n === 's1') play.beep(0);
+    if (n === 's2') play.beep(1);
+    if (n === 'spit') play.spit();
+  };
+  const go = {
+    async s1() {
+      if (play.lego.in && T().slot.includes(play.lego)) return void play.spit(T().slot.indexOf(play.lego));
+      const c = near('crumb');
+      if (c && !c.busy && !T().slot.includes(play.lego)) await eat(c);
+    },
+    async s2() {
+      if (!play.teach.on.s1) await nav(5.3, -1.6, 0.15, 6, () => play.teach.on.s1);
+    },
+    async s3() {
+      await nav(9.75, -5.3, 0.25, 9);
+    },
+    async s4() {
+      if (!play.eye) await nav(9.6, -5.5, 0.25, 6, () => play.eye);
+      if (play.eye) await nav(10.76, -5.42, 0.07, 6, () => !play.eye);
+    },
+    async s5() {
+      await nav(5.95, -3.6, 0.2, 9);
+      if (said('응. 로봇.')) await nav(7.9, -6.1, 0.4, 9);
+    },
+    async s6() {
+      await nav(11.1, -5.6, 0.2, 9);
+      if (G.control) push(12.3, -6.3, 0.3);
+      await run(3);
+      stop();
+    },
+    async s7() {
+      if (play.den.g.visible) await nav(6.25, -5.9, 0.12, 12);
+    },
+    async s8(L, how) {
+      const Z = play.Z;
+      if (!play.onGive || !Z) return;
+      if (play.gate.off && door.a > 0.5 && /cat|crunch|in/.test(Z.st)) {
+        await nav(10.9, -4.0, 0.2, 14);
+        L('안방에 들어감 ' + (rob.z > -4.8));
+        return void (await till(() => play.stage !== 's8' || door.a < 0.1, 30));
+      }
+      if (Z.st !== 'in') return;
+      if (how === 'crumb') {
+        if (!Z.crumbAt()) {
+          let c = T().slot.find(i => i && i.type === 'crumb');
+          if (!c) await eat((c = near('crumb')));
+          await out(c, 10.55, -5.72, 0.12);
+          L('부스러기를 문 앞에 뱉음 ' + !!Z.crumbAt());
+        }
+      } else {
+        const m = play.cats.mouse;
+        if (play.cats.doorAt(m.x, m.z) !== 'bed' || m.in) {
+          if (!m.in) await eat(m);
+          if (m.in) await out(m, 10.6, -5.6, 0.12);
+          L('방울 쥐를 문 앞에 뱉음 ' + play.cats.doorAt(m.x, m.z));
+        }
+      }
+      await nav(11.5, -5.75, 0.15, 9);
+      await till(() => play.gate.off && door.a > 0.5 && /cat|crunch/.test(Z.st), 50);
+      L('문이 열림 ' + Z.st + ' ' + door.a.toFixed(1));
+    },
+    async s9(L) {
+      const c = play.card;
+      if (!c.in) return void L('조각 삼킴 ' + (await eat(c)));
+      if (door.a < 0.5) await nav(10.65, -4.7, 0.25, 9, () => door.a > 0.5);
+    },
+    async s10(L) {
+      const c = play.card;
+      if (play.onGive) {
+        if (!c.in && c.g.visible && !c.busy) await eat(c);
+        await nav(6.3, -5.9, 0.12, 30);
+        if (T().slot.includes(c)) {
+          play.spit(T().slot.indexOf(c));
+          L('조각을 건우에게');
+        }
+      } else if (said('……쟤가 웬일이래.') && !said('아이야.')) await nav(12.2, -6.0, 0.3, 9);
+      else if (said('아이야.')) await nav(6.6, -2.8, 0.4, 9);
+    },
+    async s11() {
+      if (play.night > 0.9) await nav(12.3, -5.95, 0.2, 9, () => !G.control);
+    },
+    async push() {
+      await nav(2.7, -2.6, 0.2, 20, () => play.stage !== 'push' || G.mode !== 'play');
+    },
+  };
+  // 지금 상태에서 끝까지. how: mouse 또는 crumb
+  window.finish = async (log, how = 'mouse', max = 900) => {
     const L = s => log.push(G.t.toFixed(0) + '초 ' + s),
       t0 = G.t;
-    while (play.stage !== 'end' && G.t - t0 < 900) {
-      const T = play.th,
-        w = play.wrap;
-      unstuck();
-      if (play.stage === 'dawn' || play.stage === 'eve' || play.stage === 'give' || play.stage === 'title') {
-        if (G.control) await nav(12.6, -5.85, 0.3, 6, () => !G.control);
-        else await run(20);
-        continue;
-      }
-      if (play.stage === 'den') {
-        if (play.onBeep) {
-          play.beep(1);
-          L('▲');
-        }
-        await run(30);
-        continue;
-      }
-      if (play.stage === 'follow') {
-        await nav(9.9, -5.85, 0.3, 20, () => play.stage !== 'follow' || !G.control);
-        await run(20);
-        continue;
-      }
-      if (!play.met) {
-        await nav(6.3, -5.9, 0.15, 30, () => play.stage !== 'free');
-        L('이불 밑 ' + play.met);
-        await run(5);
-        continue;
-      }
-      if (!play.free.solved) {
-        if (!play.free.stepOn()) {
-          let c = T.slot.find(i => i && i.type === 'crumb');
-          if (!c) {
-            c = T.out('crumb').sort(
-              (a, b) => Math.hypot(a.x - rob.x, a.z - rob.z) - Math.hypot(b.x - rob.x, b.z - rob.z),
-            )[0];
-            L('부스러기 삼킴 ' + (await eat(c)));
-          }
-          if (c.in) {
-            await nav(10.6, -5.78, 0.12, 40);
-            const a = [0, 1, 2];
-            push(10.6, -5.2, 0.3);
-            await run(8);
-            stop();
-            await out(c, 10.6, -5.75, 0.4);
-            L('문 앞에 뱉음 ' + play.free.stepOn());
-          }
-          await nav(9.6, -5.9, 0.2, 20);
-        }
-        await till(() => play.free.solved, 60);
-        L('엄마가 밟음 ' + play.free.solved);
-        continue;
-      }
-      if (!w.in) {
-        const r = await eat(w);
-        L('포장 조각 삼킴 ' + r);
-        if (!r) await run(30);
-        continue;
-      }
-      await nav(6.35, -5.9, 0.12, 40);
-      play.spit(T.slot.indexOf(w));
+    let last = '';
+    while (play.stage !== 'end' && G.t - t0 < max) {
+      if (play.stage !== last) L('── ' + (last = play.stage));
+      taught();
+      if (G.control && go[play.stage]) await go[play.stage](L, how);
       await run(10);
-      L('건우에게 뱉음 ' + play.stage);
     }
     stop();
     await run(5);

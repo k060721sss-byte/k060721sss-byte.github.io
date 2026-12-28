@@ -1,139 +1,12 @@
 // 엄마, 아빠, 건우의 걸음과 자리. 얼굴은 화면에 들어오지 않는다
 import * as T from '../../vendor/lib.js';
-import { wrap, clamp, damp, until } from '../core.js';
-import * as AU from '../audio.js';
-import { mat, mesh, box } from './mats.js';
+import { wrap, damp } from '../core.js';
+import { mat, mesh } from './mats.js';
+import { Walker } from './walker.js';
 import { homeKid, hand, denKid } from './body.js';
 import { KID } from './plan.js';
 
 const PI = Math.PI;
-export class Walker {
-  constructor(a, rob, o) {
-    Object.assign(this, { a, rob, v: 0.85, walk: 'walk', idle: 'idle', r: 0.15, path: [], vol: 0.7 }, o);
-    a.ground();
-    a.root.visible = false;
-    this.c = { x: 0, z: 0, r: this.r, y0: 0, y1: 1.2, off: true, tag: this.tag };
-    a.onStep = () => this.step();
-  }
-  step() {
-    if (!this.a.root.visible || this.mute) return;
-    const d = Math.hypot(this.x - this.rob.x, this.z - this.rob.z);
-    AU.sfx(this.snd || 'slipper', this.vol * clamp(1.25 - d * 0.16, 0.12, 1), 0.92 + Math.random() * 0.16);
-  }
-  get x() {
-    return this.a.root.position.x;
-  }
-  get z() {
-    return this.a.root.position.z;
-  }
-  put(x, z, h) {
-    this.a.root.visible = true;
-    this.a.at(x, z, h);
-    this.path = [];
-    this.c.off = false;
-    this.to = h;
-    this.a.play(this.idle, { fade: 0 });
-    this.sync();
-    return this;
-  }
-  hide() {
-    this.a.root.visible = false;
-    this.c.off = true;
-    this.path = [];
-  }
-  face(h) {
-    this.to = h;
-  }
-  look(x, z) {
-    this.to = Math.atan2(x - this.x, z - this.z);
-  }
-  // 점들을 따라 걷는다. 다 가면 풀린다
-  go(pts, v = this.v) {
-    this.path = pts.map(p => p.slice());
-    this.sp = v;
-    this.halt = false;
-    const k = (this.gid = (this.gid || 0) + 1);
-    return until(() => this.gid !== k || !this.path.length);
-  }
-  sync() {
-    this.c.x = this.x;
-    this.c.z = this.z;
-  }
-  update(dt) {
-    if (!this.a.root.visible) return;
-    const R = this.a.root,
-      q = this.path[0];
-    let mv = false;
-    if (q && !this.halt) {
-      const dx = q[0] - this.x,
-        dz = q[1] - this.z,
-        d = Math.hypot(dx, dz);
-      if (d < 0.04) this.path.shift();
-      else {
-        const h = Math.atan2(dx, dz),
-          e = wrap(h - R.rotation.y);
-        R.rotation.y += clamp(e, -dt * 5, dt * 5);
-        this.to = R.rotation.y;
-        // 앞을 막은 먼지는 발로 살살 민다
-        const rx = this.rob.x - this.x,
-          rz = this.rob.z - this.z,
-          rd = Math.hypot(rx, rz),
-          bl = this.solid !== false && rd < 0.42 && (rx * dx + rz * dz) / (rd * d) > 0.5 ? 0.35 : 1;
-        const s = Math.min(d, this.sp * dt * bl * clamp(1.4 - Math.abs(e), 0.08, 1));
-        R.position.x += (dx / d) * s;
-        R.position.z += (dz / d) * s;
-        mv = true;
-      }
-    } else if (this.to !== undefined) R.rotation.y += clamp(wrap(this.to - R.rotation.y), -dt * 3.5, dt * 3.5);
-    if (mv) {
-      const a = this.a.play(this.walk);
-      if (a) a.timeScale = (this.sp / this.v) * (this.rate || 1);
-    } else if (this.a.curN === this.walk) this.a.play(this.idle);
-    this.sync();
-  }
-}
-// 소파에 누운 아빠: 양말 신은 발과 늘어진 손, 덮은 담요
-export function sofaDad(S) {
-  const g = new T.Group(),
-    sk = mat(0xe7ae8a, 0.6),
-    X = 4.62,
-    Y = 0.4,
-    py = mat(0x8b909a, 1),
-    so = mat(0x3c4250, 1);
-  for (const s of [0, 1]) {
-    const z = -0.52 - s * 0.02,
-      x = X - 0.06 + s * 0.15,
-      a = new T.CapsuleGeometry(0.062, 0.5, 6, 16).rotateX(PI / 2);
-    g.add(mesh(a, py, x, Y + 0.1 + s * 0.01, z - 0.28));
-    const f = new T.SphereGeometry(1, 24, 16).scale(0.047, 0.115, 0.045);
-    const o = mesh(f, so, x + s * 0.01, Y + 0.165, z + 0.055);
-    o.rotation.set(0.18, 0, s ? -0.35 : 0.25);
-    g.add(o);
-    g.add(mesh(new T.SphereGeometry(0.05, 18, 12), so, x, Y + 0.09, z + 0.03));
-  }
-  const bg = new T.CapsuleGeometry(0.24, 0.72, 8, 30).rotateX(PI / 2).scale(0.95, 0.72, 1),
-    p = bg.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 0.012 * Math.sin(p.getX(i) * 24 + p.getZ(i) * 9));
-  bg.computeVertexNormals();
-  g.add(mesh(bg, mat(0x4d6b5a, 1), X - 0.04, Y + 0.14, -1.3));
-  const h = (g.hand = hand(1, 0x8b909a));
-  h.scale.setScalar(1.5);
-  h.position.set(4.985, 0.24, -1.42);
-  h.rotation.set(PI / 2, 0, 0.1);
-  h.userData.grip(0.35);
-  g.add(h);
-  const c = new T.SphereGeometry(1, 24, 16).scale(0.2, 0.085, 0.17);
-  g.add(mesh(c, mat(0xc9893c, 1), X - 0.06, Y + 0.27, -1.93)); // 얼굴 위에 얹은 방석
-  const bag = (g.bag = box(0.13, 0.17, 0.06, mat(0xe2a02c, 0.35), 4.86, Y + 0.1, -1.1));
-  bag.rotation.set(-0.9, 0.4, 0.3);
-  g.add(bag);
-  g.traverse(o => {
-    o.castShadow = false;
-  });
-  S.add(g);
-  g.visible = false;
-  return g;
-}
 // 이불 밑의 건우. 손 둘이 움직인다
 export class Den {
   constructor(S) {
@@ -231,5 +104,21 @@ export function cast(p) {
     vol: 0.3,
   });
   p.den = new Den(S);
-  p.sofa = sofaDad(S);
+  p.folks = [p.M, p.D, p.K];
+  hairCap(kid);
+}
+// 엎드린 건우의 뒤통수. 얼굴은 바닥 쪽이라 안 보인다
+function hairCap(k) {
+  const g = new T.Group(),
+    m = mat(0x2c211c, 0.9),
+    e = new T.SphereGeometry(1, 24, 18).scale(0.098, 0.105, 0.1);
+  g.add(mesh(e, m, 0, 0.1, 0));
+  const w = new T.Vector3();
+  k.root.updateMatrixWorld(true);
+  const sc = k.n.neck.getWorldScale(w).x;
+  g.scale.setScalar(1 / sc);
+  g.quaternion.copy(k.n.neck.getWorldQuaternion(new T.Quaternion()).invert());
+  k.n.neck.add(g);
+  g.visible = false;
+  k.cap = g;
 }

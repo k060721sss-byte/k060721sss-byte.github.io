@@ -1,10 +1,11 @@
 // 안방: 바닥, 벽, 침대, 침대 밑 상자, 널린 포장지. 문은 복도 벽에 새로 낸다
 import * as T from '../../vendor/lib.js';
 import { U } from '../shade.js';
-import { DOOR as D, ROOM as R, BED as B } from './plan.js';
-import { mat, tex, mesh, box, sr, deer, machine } from './mats.js';
+import { DOOR, BDOOR, BATH, ROOM as R, BED as B, BOX } from './plan.js';
+import { mat, tex, mesh, box, sr, deer, machine, KF } from './mats.js';
 
-const PI = Math.PI;
+const PI = Math.PI,
+  D = DOOR;
 // 새 방에는 구운 빛이 없다. 빛 격자에 안방 등 하나를 직접 그려 넣는다
 export function lightRoom(house, k) {
   const { w, h, a } = house.pb,
@@ -16,7 +17,9 @@ export function lightRoom(house, k) {
       // 문은 벽 속에 있어 어둡다. 복도 빛을 옮겨 온다
       const x = (i / w) * 15.6 - 0.1,
         z = (j / h) * 8.2 - 8.1;
-      if (x < 10 || x > 11.2 || z < -5.4 || z > -5.06) continue;
+      const a1 = x > 10 && x < 11.2 && z > -5.4 && z < -5.06,
+        a2 = x > 11.7 && x < 12.9 && z > -6.7 && z < -6.3;
+      if (!a1 && !a2) continue;
       for (let q = 0; q < 4; q++) {
         a[(j * w + i) * 4 + q] = a[(jh * w + i) * 4 + q];
         b[(j * w + i) * 4 + q] = b[(jh * w + i) * 4 + q];
@@ -38,6 +41,11 @@ export function lightRoom(house, k) {
     for (let i = 0; i < w; i++) {
       const x = (i / w) * 15.6 - 0.1,
         z = (j / h) * 8.2 - 8.1;
+      if (x > BATH.x0 - 0.1 && x < BATH.x1 + 0.1 && z < BATH.z1) {
+        const n = (j * w + i) * 4,
+          v = 0.16 + 0.3 * Math.exp(-((x - 12) ** 2 + (z + 7.3) ** 2) * 0.5);
+        [0.95, 0.97, 0.9].forEach((c, q) => (a[n + q] = Math.min(255, Math.sqrt((v * c) / 4) * 255 * 1.35)));
+      }
       if (x < R.x0 - 0.1 || x > R.x1 + 0.1 || z < -5.06 || z > R.z1 + 0.15) continue;
       const d = Math.hypot(x - 11.2, z + 3.3),
         v = k * (0.075 + 0.22 * Math.exp(-d * d * 0.42)),
@@ -49,7 +57,10 @@ export function lightRoom(house, k) {
 // 복도 벽의 문 자리를 비운다
 export function cutWall(house) {
   const g = v => v.toFixed(3);
-  const hole = `if (vWP.x > ${g(D.x0)} && vWP.x < ${g(D.x1)} && vWP.y > .004 && vWP.y < ${g(D.h)} && vWP.z > -5.32 && vWP.z < -5.0) discard;`;
+  const H = (d, a, b) =>
+    `if (vWP.x > ${g(d.x0)} && vWP.x < ${g(d.x1)} && vWP.y > .004 && vWP.y < ${g(d.h)} && ` +
+    `vWP.z > ${g(a)} && vWP.z < ${g(b)}) discard;`;
+  const hole = H(DOOR, -5.32, -5.0) + H(BDOOR, -6.7, -6.38);
   for (const k in house.mats) {
     if (!/^hall/.test(k)) continue;
     const m = house.mats[k],
@@ -65,19 +76,26 @@ export function cutWall(house) {
     m.customProgramCacheKey = () => k0() + 'cut';
     m.needsUpdate = true;
   }
-  const S = house.solids,
-    i = S.findIndex(s => s.wall && s.x0 === 9.72 && s.z0 === -5.2),
-    w = S[i];
-  S.splice(i, 1, { ...w, x1: D.x0 }, { ...w, x0: D.x1 });
+  for (const [d, z] of [
+    [DOOR, -5.2],
+    [BDOOR, -6.62],
+  ]) {
+    const S = house.solids,
+      i = S.findIndex(s => s.wall && s.x0 === 9.72 && s.z0 === z),
+      w = S[i];
+    S.splice(i, 1, { ...w, x1: d.x0 }, { ...w, x0: d.x1 });
+  }
 }
-export function buildDoor(S) {
-  const o = {},
+// D: 어느 문인지. 문짝은 늘 방 안쪽으로 열린다
+export function buildDoor(S, D = DOOR, tag = 'door') {
+  const o = { D },
+    si = D.zi > D.zo ? 1 : -1,
     W = D.x1 - D.x0,
     wh = mat(0xe9e2d4, 0.55),
     fr = mat(0xf3ede0, 0.6),
     br = mat(0xb99a62, 0.35, { metalness: 0.6 });
   const p = (o.pivot = new T.Group());
-  p.position.set(D.x0 + 0.03, 0, D.zi - 0.03);
+  p.position.set(D.x0 + 0.03, 0, D.zi - 0.03 * si);
   p.add(box(W - 0.06, D.h - 0.05, 0.036, wh, W / 2 - 0.03, D.h / 2 + 0.005, 0));
   for (const [y, h] of [
     [0.52, 0.72],
@@ -115,16 +133,16 @@ export function buildDoor(S) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
-  const a = mesh(new T.PlaneGeometry(W - 0.07, 0.01), lm, (D.x0 + D.x1) / 2, 0.012, D.zo + 0.062, false);
-  a.rotation.y = PI;
-  const b = mesh(new T.PlaneGeometry(0.007, D.h - 0.1), lm, D.x1 - 0.034, D.h / 2, D.zo + 0.062, false);
-  b.rotation.y = PI;
+  const a = mesh(new T.PlaneGeometry(W - 0.07, 0.01), lm, (D.x0 + D.x1) / 2, 0.012, D.zo + 0.062 * si, false);
+  a.rotation.y = si > 0 ? PI : 0;
+  const b = mesh(new T.PlaneGeometry(0.007, D.h - 0.1), lm, D.x1 - 0.034, D.h / 2, D.zo + 0.062 * si, false);
+  b.rotation.y = si > 0 ? PI : 0;
   const c = mesh(
-    new T.PlaneGeometry(W - 0.06, 0.46).rotateX(-PI / 2).rotateY(PI),
+    new T.PlaneGeometry(W - 0.06, 0.46).rotateX(-PI / 2).rotateY(si > 0 ? PI : 0),
     o.spill,
     (D.x0 + D.x1) / 2,
     0.006,
-    D.zo - 0.18,
+    D.zo - 0.18 * si,
     false,
   );
   for (const q of [a, b, c]) {
@@ -134,15 +152,23 @@ export function buildDoor(S) {
   o.leaks = [a, b, c];
   o.a = 0;
   o.to = 0;
-  o.solid = { x0: D.x0, x1: D.x1, z0: D.zo + 0.04, z1: D.zi, y0: 0, y1: 2.05, tag: 'door', wall: 1 };
-  o.leaf = { x0: D.x0 - 0.01, x1: D.x0 + 0.05, z0: D.zi, z1: D.zi + W, y0: 0, y1: 2.05, tag: 'leaf', off: true };
+  o.solid = { x0: D.x0, x1: D.x1, y0: 0, y1: 2.05, tag, wall: 1 };
+  [o.solid.z0, o.solid.z1] = si > 0 ? [D.zo + 0.04, D.zi] : [D.zi, D.zo - 0.04];
+  o.leaf = { x0: D.x0 - 0.01, x1: D.x0 + 0.05, y0: 0, y1: 2.05, tag: 'leaf', off: true };
+  [o.leaf.z0, o.leaf.z1] = si > 0 ? [D.zi, D.zi + W] : [D.zi - W, D.zi];
+  o.leaking = v => {
+    o.leak.opacity = v;
+    o.spill.opacity = v * 0.8;
+    o.leaks.forEach(q => (q.visible = v > 0));
+  };
+  o.leaking(0);
   o.set = (v, now) => {
     o.to = v;
     if (now) o.a = v;
   };
   o.update = dt => {
     o.a += Math.sign(o.to - o.a) * Math.min(Math.abs(o.to - o.a), dt * 2.6);
-    p.rotation.y = -o.a;
+    p.rotation.y = -o.a * si;
     o.solid.off = o.a > 0.5;
     o.leaf.off = !(o.a > 0.9);
   };
@@ -249,8 +275,10 @@ export function buildRoom(S) {
     G.add(box(0.012, 0.2, 1.02, mat(0xd6b48b, 0.55), R.x0 + 0.446, y, -2.35));
     for (const z of [-2.62, -2.08]) G.add(box(0.02, 0.02, 0.07, kn, R.x0 + 0.46, y, z));
   }
-  G.add(newBox());
+  const gift = newBox();
+  G.add(gift);
   scraps(G);
+  ribbonRoll(G);
   S.add(G);
   const s = (x0, x1, z0, z1, o = {}) => ({ x0, x1, z0, z1, y0: 0, y1: 2, ...o });
   const solids = [
@@ -259,32 +287,53 @@ export function buildRoom(S) {
     s(R.x0, R.x1, R.z1, R.z1 + 0.1, { wall: 1 }),
     s(R.x0, R.x0 + 0.45, -2.9, -1.8, { y1: 0.8 }),
     s(B.x0, B.x1, B.z0, B.z1, { y0: B.h, y1: 0.7, tag: 'rack' }),
-    s(12.4, 12.86, -2.12, -1.66, { y1: 0.2, tag: 'gift' }),
+    s(BOX.x - 0.23, BOX.x + 0.23, BOX.z - 0.23, BOX.z + 0.23, { y1: 0.2, tag: 'gift' }),
   ];
   const legs = [];
   for (const x of [B.x0 + 0.05, B.x1 - 0.05])
     for (const z of [B.z0 + 0.05, B.z1 - 0.05]) legs.push({ x, z, r: 0.035, y0: 0, y1: B.h });
-  return { G, solids, legs, under: { x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, h: B.h } };
+  return { G, gift, solids, legs, under: { x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, h: B.h } };
 }
-// 침대 밑의 상자. 옆면에 둥글고 납작한 기계
+// 침대 밑의 상자. 옆면에 둥글고 납작한 기계. 글씨는 왼쪽이 뜯겨 '소기'만 남았다
 function newBox() {
   const g = new T.Group(),
     side = mat(0xffffff, 0.55, {
-      map: tex(512, 224, (x, w, h) => {
+      map: tex(1024, 424, (x, w, h) => {
         x.fillStyle = '#f6f3ec';
         x.fillRect(0, 0, w, h);
         x.fillStyle = '#3f7f93';
-        x.fillRect(0, h - 26, w, 26);
-        machine(x, w / 2, 92, 1.25);
+        x.fillRect(0, h - 40, w, 40);
+        machine(x, 770, 110, 1.55);
+        x.fillStyle = '#1c2b3a';
+        x.font = `900 190px ${KF}`;
+        x.textAlign = 'left';
+        x.fillText('소기', 560, 350);
+        x.fillStyle = '#b98d5c';
+        x.beginPath();
+        x.moveTo(0, 150);
+        for (let i = 0; i <= 14; i++) x.lineTo(i * 39, 150 + (i % 2) * 12 - (i % 3) * 7);
+        for (let i = 0; i <= 8; i++) x.lineTo(548 - (i % 2) * 20, 160 + i * 28);
+        for (let i = 14; i >= 0; i--) x.lineTo(i * 38, 380 - (i % 2) * 13);
+        x.fill();
+        x.fillStyle = 'rgba(90,60,30,.25)';
+        for (let i = 0; i < 13; i++) x.fillRect(0, 172 + i * 16, 520, 3);
       }),
     });
-  const top = mat(0xf0ece2, 0.6),
+  const plain = mat(0xffffff, 0.55, {
+      map: tex(64, 64, (x, w, h) => {
+        x.fillStyle = '#f6f3ec';
+        x.fillRect(0, 0, w, h);
+        x.fillStyle = '#3f7f93';
+        x.fillRect(0, h - 6, w, 6);
+      }),
+    }),
+    top = mat(0xf0ece2, 0.6),
     rib = mat(0xb8392f, 0.5);
-  const b = new T.Mesh(new T.BoxGeometry(0.46, 0.19, 0.46), [side, side, top, top, side, side]);
+  const b = new T.Mesh(new T.BoxGeometry(0.46, 0.19, 0.46), [side, plain, top, top, side, plain]);
   b.position.y = 0.096;
   g.add(b);
   g.add(box(0.05, 0.004, 0.464, rib, 0, 0.193, 0));
-  g.position.set(12.63, 0, -1.89);
+  g.position.set(BOX.x, 0, BOX.z);
   return g;
 }
 function scraps(G) {
@@ -313,4 +362,25 @@ function scraps(G) {
     o.rotation.y = a;
     G.add(o);
   }
+}
+// 침대에서 늘어진 리본
+function ribbonRoll(G) {
+  const P = [],
+    I = [],
+    n = 40;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      y = t < 0.6 ? 0.66 * (1 - t / 0.6) + 0.006 : 0.006 + 0.012 * Math.sin((t - 0.6) * 40) ** 2,
+      x = t < 0.6 ? B.x0 - 0.05 - 0.03 * Math.sin(t * 9) : B.x0 - 0.05 - (t - 0.6) * 1.2,
+      z = -2.95 + 0.05 * Math.sin(t * 11);
+    P.push(x, y, z - 0.016, x, y, z + 0.016);
+    if (i < n) I.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  const o = mesh(g, mat(0xc4342c, 0.4, { side: T.DoubleSide }), 0, 0, 0);
+  G.add(o);
+  G.userData.ribbon = o;
 }

@@ -75,6 +75,49 @@ export function make() {
       x[i] = a * Math.abs(Math.sin(t * 12.566)) * 0.8;
     }
   });
+  mk('chop', 0.12, (x, r) => {
+    let a = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / r;
+      a += (N() - a) * 0.3;
+      x[i] = (Math.sin(t * 1100) * 0.5 + a) * Math.exp(-t * 55) * 0.8;
+    }
+  });
+  mk('ding', 1.1, (x, r) => {
+    for (const [s, f] of [
+      [0, 988],
+      [0.16, 1319],
+    ])
+      for (let i = (s * r) | 0; i < x.length; i++) {
+        const t = i / r - s;
+        x[i] += Math.sin(t * f * 6.283) * Math.exp(-t * 6) * 0.35;
+      }
+  });
+  mk('pad', 0.5, (x, r) => {
+    for (const [s, f] of [
+      [0, 1568],
+      [0.1, 1976],
+      [0.2, 2637],
+    ])
+      for (let i = (s * r) | 0; i < Math.min(x.length, ((s + 0.09) * r) | 0); i++)
+        x[i] += Math.sin((i / r) * f * 6.283) * 0.3;
+  });
+  mk('flush', 2.6, (x, r) => {
+    let a = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / r;
+      a += (N() - a) * (0.1 + 0.2 * Math.exp(-t * 2));
+      x[i] = a * Math.min(1, t * 6) * Math.exp(-t * 1.3) * 1.2;
+    }
+  });
+  mk('brush', 0.2, (x, r) => {
+    let a = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / r;
+      a += (N() - a) * 0.6;
+      x[i] = (N() - a) * Math.sin(Math.min(1, t / 0.2) * Math.PI) * 0.2;
+    }
+  });
   mk('plop', 0.16, (x, r) => {
     let p = 0;
     for (let i = 0; i < x.length; i++) {

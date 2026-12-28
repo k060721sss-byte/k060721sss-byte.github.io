@@ -47,6 +47,13 @@ export function moveChairs(house) {
       o.geometry.computeBoundingBox();
     }
   });
+  // 의자 다리 사이는 먼지 몸과 거의 같아 한번 들어가면 못 나온다. 다리에 걸린 것으로 친다
+  for (const [x, z, , dx, dz] of C)
+    if (dz > -5) {
+      const X = x + dx,
+        Z = z + dz;
+      house.solids.push({ x0: X - 0.17, x1: X + 0.17, z0: Z - 0.17, z1: Z + 0.17, y0: 0, y1: 0.06, tag: 'seat' });
+    }
   const L = house.lv;
   const near = (q, x, z) => C.find(c => Math.abs(x - c[0]) < c[2] && Math.abs(z - c[1]) < c[2] + 0.02);
   for (let i = L.circles.length - 1; i >= 0; i--) {
@@ -239,6 +246,15 @@ export function buildTent(S) {
   o.lit = 0;
   o.on = v => {
     o.lit = v;
+  };
+  // 이불을 걷어 올리고, 들썩인다
+  o.lift = k => {
+    o.cloth.position.y = 0.24 * k;
+    o.top.position.y = H + 0.003 + 0.24 * k;
+  };
+  o.shake = v => {
+    o.cloth.position.y = 0.012 * v;
+    o.top.position.y = H + 0.003 + 0.02 * v;
   };
   o.update = dt => {
     const k = 1 - Math.exp(-dt * 14);

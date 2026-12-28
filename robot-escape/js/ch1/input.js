@@ -21,9 +21,7 @@ export function input({ cam, play }) {
     I.y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0);
   };
   const act = {
-    Space: () => {
-      I.boost = true;
-    },
+    Space: () => play.boost(),
     KeyE: () => play.gulp(),
     KeyQ: () => play.spit(),
     Digit1: () => play.beep(0),
@@ -31,6 +29,8 @@ export function input({ cam, play }) {
     Tab: () => log(),
   };
   const log = v => {
+    if (!play.teach.on.log) return;
+    play.press('log');
     const on = UI.showLog(v);
     G.paused = on;
     for (const k in keys) keys[k] = 0;
@@ -141,9 +141,7 @@ export function input({ cam, play }) {
     for (const n of ['pointerup', 'pointerleave', 'pointercancel'])
       b.addEventListener(n, () => b.classList.remove('dn'));
   };
-  btn('#bBoost', () => {
-    I.boost = true;
-  });
+  btn('#bBoost', () => play.boost());
   btn('#bEat', () => play.gulp());
   btn('#bSpit', () => play.spit());
   btn('#bS1', () => play.beep(0));

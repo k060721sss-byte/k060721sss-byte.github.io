@@ -14,35 +14,52 @@
   await t.shot('file_title');
   await p.tap('#start');
   await p.evaluate(() => run(60));
-  await t.shot('file_dawn');
+  await t.shot('file_first');
   const c = await p.context().newCDPSession(p),
-    T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] });
-  const x0 = await p.evaluate(() => rob.x);
+    T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] }),
+    at = () => p.evaluate(() => [rob.x, rob.z]);
+  const x0 = await at();
   await T('touchStart', 90, 480);
   await T('touchMove', 90, 420);
-  await p.evaluate(() => run(45));
-  const x1 = await p.evaluate(() => rob.x);
+  await p.evaluate(() => run(30));
+  const x1 = await at();
   await T('touchEnd');
-  const y = await p.evaluate(() => G.input.y);
+  const y = await p.evaluate(() => G.input.y),
+    moved = Math.hypot(x1[0] - x0[0], x1[1] - x0[1]);
   await p.evaluate(require('./ch1_bot.js'));
-  const m = await p.evaluate(async () => {
-    await till(() => play.stage === 'free', 120);
-    play.met = false;
-    const i = play.th.out('band')[0];
+  // 단추는 처음 필요할 때 나타난다. 나타나면 손가락으로 누른다
+  const vis = q => p.evaluate(q => getComputedStyle(document.querySelector(q)).visibility === 'visible', q),
+    hid = [await vis('#bEat'), await vis('#bSpit'), await vis('#bS1'), await vis('#bBoost'), await vis('#bLog')];
+  await p.evaluate(async () => {
+    const i = nearest('crumb');
     await nav(i.x, i.z, 0.32, 30);
-    return play.th.slot.filter(Boolean).length;
+    await run(5);
   });
-  await p.tap('#bEat');
+  const m = await p.evaluate(() => play.teach.now);
+  await p.tap('#bEat', { force: true }); // 깜빡이는 단추
   const e = await p.evaluate(async () => {
     await run(10);
     return play.th.slot.filter(Boolean).length;
   });
+  await p.evaluate(async () => {
+    while (!play.teach.on.log) {
+      if (play.stage !== 's5') taught();
+      await run(5);
+      if (play.stage === 's1' && nearest('crumb')) await eat(nearest('crumb'));
+      if (play.lego.in) play.spit(play.th.slot.indexOf(play.lego));
+      if (play.stage === 's2' && !play.teach.on.s1) await nav(5.3, -1.6, 0.15, 3, () => play.teach.on.s1);
+    }
+    play.th.slot = [null, null, null];
+    const i = nearest('rice');
+    await eat(i);
+  });
+  const f0 = await p.evaluate(() => play.th.slot.filter(Boolean).length);
   await p.tap('#bin button:nth-child(1)');
   const f = await p.evaluate(async () => {
     await run(10);
     return play.th.slot.filter(Boolean).length;
   });
-  await p.tap('#bLog');
+  await p.tap('#bLog', { force: true });
   const g = await p.evaluate(() => [G.paused, document.querySelectorAll('#logL p').length]);
   await t.shot('file_log');
   await p.tap('#logX');
@@ -51,14 +68,18 @@
   await t.shot('file_end');
   console.log(
     '밀어서 움직임',
-    (x1 - x0).toFixed(2),
+    moved.toFixed(2),
     '떼면',
     y,
     '삼키기 단추',
     m,
     '→',
     e,
+    '처음 보이는 단추',
+    hid,
     '칸 눌러 뱉기',
+    f0,
+    '→',
     f,
     '들은 말',
     g,
@@ -69,7 +90,17 @@
     JSON.stringify(r),
   );
   const ok =
-    x1 - x0 > 0.1 && y === 0 && e === m + 1 && f === m && g[0] && !net.length && r.mode === 'end' && !t.errs.length;
+    moved > 0.1 &&
+    y === 0 &&
+    !hid.includes(true) &&
+    m === 'eat' &&
+    e === 1 &&
+    f0 === 1 &&
+    f === 0 &&
+    g[0] &&
+    !net.length &&
+    r.mode === 'end' &&
+    !t.errs.length;
   console.log(ok ? '통과' : '실패');
   await t.end();
   process.exit(ok ? 0 : 1);

@@ -12,13 +12,13 @@ const RAD = {
   crumb: 0.05,
   lego: 0.024,
   sock: 0.055,
-  band: 0.028,
   rice: 0.02,
   crayon: 0.026,
   mouse: 0.05,
   tape: 0.02,
   deer: 0.04,
-  wrap: 0.055,
+  ribbon: 0.03,
+  card: 0.05,
 };
 export class Things {
   constructor(p) {
@@ -46,6 +46,7 @@ export class Things {
     g.add(o);
     if (src) o.position.y = 0.005;
     const i = { type, g, x, z, h, r: RAD[type], home: [x, z] };
+    i.o = o;
     g.position.set(x, this.y(x, z), z);
     g.rotation.y = h;
     this.S.add(g);
@@ -111,12 +112,15 @@ export class Things {
       AU.sfx('suction', 0.5, 1.2);
       return null;
     }
-    const k = this.slot.indexOf(null);
-    if (k < 0) {
+    // 부스러기는 한 칸에 모인다
+    const same = i.type === 'crumb' && this.slot.find(q => q && q.type === 'crumb'),
+      k = same ? -1 : this.slot.indexOf(null);
+    if (k < 0 && !same) {
       this.shake();
       return null;
     }
-    this.slot[k] = i;
+    if (same) (same.pack = same.pack || []).push(i);
+    else this.slot[k] = i;
     i.in = true;
     const r = this.p.rob,
       x = i.x,
@@ -143,7 +147,9 @@ export class Things {
       n = 2;
       while (n >= 0 && !this.slot[n]) n--;
     }
-    const i = this.slot[n];
+    const top = this.slot[n],
+      packed = !!(top && top.pack && top.pack.length),
+      i = packed ? top.pack.pop() : top;
     if (n < 0 || !i) {
       AU.sfx('hiss', 0.25, 1.5);
       return null;
@@ -162,11 +168,12 @@ export class Things {
       if (P) break;
     }
     P = P || [r.x, r.z];
-    this.slot[n] = null;
+    if (!packed) this.slot[n] = null;
     i.in = false;
     i.x = P[0];
     i.z = P[1];
-    i.h = r.h + (i.type === 'wrap' ? PI : 0);
+    i.h = r.h + (i.type === 'card' ? PI : 0);
+    if (i.type === 'card') i.o.rotation.x = -0.85;
     i.g.visible = true;
     i.g.rotation.y = i.h;
     AU.sfx('plop', 0.8);
@@ -188,7 +195,6 @@ export class Things {
   shake() {
     const b = $('#bin');
     b.classList.remove('no');
-    void b.offsetWidth;
     b.classList.add('no');
     AU.sfx('bump_soft', 0.6, 1.3);
   }
@@ -196,7 +202,7 @@ export class Things {
   update() {
     const r = this.p.rob;
     for (const i of this.list) {
-      if (i.in || i.busy || !/mouse|lego|sock/.test(i.type)) continue;
+      if (i.in || i.busy || i.fix || !/mouse|lego|sock|card/.test(i.type)) continue;
       const dx = i.x - r.x,
         dz = i.z - r.z,
         d = Math.hypot(dx, dz) || 1e-4,
@@ -230,7 +236,7 @@ export class Things {
   stick() {
     const s = $('#stuck');
     s.textContent = '';
-    s.append(icon('ball'));
+    s.append(icon('card'));
     s.classList.add('on');
   }
 }

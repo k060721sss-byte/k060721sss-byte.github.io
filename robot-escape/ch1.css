@@ -282,13 +282,13 @@ button:focus-visible {
   height: 44px !important;
 }
 #bS1 {
-  color: #ff9c86;
+  color: #7cc4ff;
 }
 #bS2 {
-  color: #9be8b0;
+  color: #ffa940;
 }
 #bEat.can {
-  background: var(--amber) !important;
+  background: var(--ink) !important;
   color: #2a1606;
 }
 #bBoost.cool {
@@ -297,19 +297,47 @@ button:focus-visible {
 #bBoost {
   grid-column: 2;
 }
-.nosnd #bS1,
-.nosnd #bS2,
-.nobin #bin,
-.nobin #bEat,
-.nobin #bSpit {
+/* 단추는 처음 필요한 순간에 하나씩 나타난다 */
+#btns > button,
+#bin,
+#bLog {
   visibility: hidden;
 }
-#btns .call {
-  animation: call 0.8s infinite alternate;
+.h-eat #bEat,
+.h-eat #bin,
+.h-spit #bSpit,
+.h-s1 #bS1,
+.h-s2 #bS2,
+.h-boost #bBoost,
+.h-log #bLog {
+  visibility: visible;
+}
+#btns.teach > button:not(.call) {
+  opacity: 0.28;
+}
+#btns .call,
+#bLog.call {
+  animation: call 0.55s infinite alternate;
+  color: #fff;
+}
+#bS1.call,
+#bS1.pop {
+  background: #2f86d6 !important;
+  color: #fff;
+}
+#bS2.call,
+#bS2.pop {
+  background: #f08a1c !important;
+  color: #fff;
+}
+#btns .pop {
+  transform: scale(0.88);
+  box-shadow: 0 0 0 10px rgba(255, 247, 234, 0.4);
 }
 @keyframes call {
   to {
-    box-shadow: 0 0 0 7px rgba(255, 180, 90, 0.55);
+    box-shadow: 0 0 0 9px rgba(255, 247, 234, 0.6);
+    transform: scale(1.08);
   }
 }
 #btns #bEat {
@@ -348,8 +376,8 @@ button:focus-visible {
   }
 }
 #stuck {
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: 46px;
   display: none;
   margin-left: 2px;
 }

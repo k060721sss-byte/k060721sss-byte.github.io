@@ -1,7 +1,7 @@
 // 삼킬 수 있는 것들의 모양
 import * as T from '../../vendor/lib.js';
 import { wrap } from '../core.js';
-import { mat, mesh, tex, deer, machine } from './mats.js';
+import { mat, mesh, tex, deer, KF } from './mats.js';
 
 const PI = Math.PI;
 const merge = (n, f) => {
@@ -38,28 +38,6 @@ export const MAKE = {
     for (const x of [-18, -6, 6, 18])
       for (const z of [-6, 6])
         g.add(mesh(new T.CylinderGeometry(0.0036, 0.0036, 0.004, 12), q, x / 1000, 0.022, z / 1000));
-    return g;
-  },
-  band: () => {
-    const g = new T.Group(),
-      a = mesh(
-        new T.TorusGeometry(0.026, 0.0062, 10, 32).rotateX(PI / 2),
-        m('band', () => mat(0xd66b92, 0.9)),
-        0,
-        0.007,
-        0,
-      );
-    a.scale.z = 0.8;
-    g.add(
-      a,
-      mesh(
-        new T.SphereGeometry(0.011, 16, 12),
-        m('bead', () => mat(0xf7d35c, 0.4)),
-        0.024,
-        0.011,
-        0.004,
-      ),
-    );
     return g;
   },
   rice: () =>
@@ -104,19 +82,79 @@ export const MAKE = {
       0.1,
       0.08,
     ),
-  wrap: () =>
-    sheet(
-      m('wrap', () => mat(0xffffff, 0.6, { map: tex(512, 400, wrapArt), side: T.DoubleSide })),
-      0.15,
-      0.117,
-    ),
+  ribbon: () => {
+    const g = new T.Group(),
+      q = m('ribbon', () => mat(0xc4342c, 0.4, { side: T.DoubleSide }));
+    for (let i = 0; i < 2; i++) {
+      const o = mesh(
+        new T.CylinderGeometry(0.02 - i * 0.005, 0.026, 0.02, 18, 1, true, i * 2, 4.6),
+        q,
+        i * 0.03,
+        0.013,
+        0,
+      );
+      o.rotation.set(0.3 * i, 0, i * 0.8);
+      g.add(o);
+    }
+    return g;
+  },
+  // 뜯긴 상자 조각. 그림 면이 +Z를 본다. 기울기는 things.js가 준다
+  card: () => {
+    const g = new T.Group(),
+      p = new T.PlaneGeometry(0.27, 0.135, 10, 5);
+    const a = p.attributes.position;
+    for (let i = 0; i < a.count; i++) a.setZ(i, 0.006 * Math.sin(a.getX(i) * 14 + 1));
+    p.translate(0, 0.0675, 0);
+    p.computeVertexNormals();
+    const q = m('card', () => {
+      const t = tex(1024, 512, cardArt);
+      return mat(0xffffff, 0.8, {
+        map: t,
+        emissive: 0xffffff,
+        emissiveMap: t,
+        emissiveIntensity: 0.16,
+        alphaTest: 0.5,
+        side: T.DoubleSide,
+      });
+    });
+    g.add(mesh(p, q));
+    return g;
+  },
 };
-export function wrapArt(x, w, h) {
-  x.fillStyle = '#f6f3ec';
+// 크게 '로봇처'. 마지막 글자는 밑이 찢어졌다 (원래는 '로봇청소기')
+export function cardArt(x, w, h) {
+  x.clearRect(0, 0, w, h);
+  x.save();
+  x.beginPath();
+  x.moveTo(w * 0.02, h * 0.05);
+  for (let i = 1; i < 12; i++) x.lineTo((i * w) / 12, h * (0.03 + 0.02 * (i % 2)));
+  for (let i = 0; i < 7; i++) x.lineTo(w * (0.975 - 0.02 * (i % 2)), h * (0.05 + i * 0.115));
+  x.lineTo(w * 0.93, h * 0.79);
+  x.lineTo(w * 0.86, h * 0.815);
+  x.lineTo(w * 0.8, h * 0.8);
+  x.lineTo(w * 0.72, h * 0.83);
+  x.lineTo(w * 0.68, h * 0.93);
+  for (let i = 8; i > 0; i--) x.lineTo((i * w * 0.66) / 8, h * (0.95 + 0.03 * (i % 2)));
+  x.lineTo(w * 0.02, h * 0.93);
+  x.closePath();
+  x.clip();
+  x.fillStyle = '#f8f5ee';
   x.fillRect(0, 0, w, h);
-  x.fillStyle = '#3f7f93';
-  x.fillRect(0, h * 0.87, w, h);
-  machine(x, w / 2, h * 0.4, w / 300);
+  x.fillStyle = '#17232f';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = `900 ${h * 0.6}px ${KF}`;
+  x.fillText('로', w * 0.19, h * 0.5);
+  x.fillText('봇', w * 0.5, h * 0.5);
+  x.font = `900 ${h * 0.56}px ${KF}`;
+  x.fillText('처', w * 0.81, h * 0.44);
+  // 받침이 있던 흔적
+  x.lineWidth = h * 0.05;
+  x.strokeStyle = '#17232f';
+  x.beginPath();
+  x.arc(w * 0.8, h * 0.93, h * 0.12, Math.PI * 1.2, Math.PI * 1.8);
+  x.stroke();
+  x.restore();
 }
 function sheet(mt, w, h) {
   const g = new T.PlaneGeometry(w, h, 12, 9).rotateX(-PI / 2),

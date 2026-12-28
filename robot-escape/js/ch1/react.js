@@ -1,107 +1,134 @@
-// 틀린 시도에 대한 대답: 이불 밑에 갖다 준 것, 소리 단추, 부딪힘
+// 언제든 되는 반응: 얼음과 땡, 부딪힘, 이불 밑에 갖다 준 것
 import { G, wait, until } from '../core.js';
 import * as AU from '../audio.js';
 import * as UI from './talk.js';
-import { inTent, nearDoor } from './plan.js';
-import { ASK } from './den.js';
-import { Cats } from './cats.js';
+import { inTent, inBath } from './plan.js';
 
-export const PI = Math.PI,
-  SOFA = { x: 5.1, z: -1.3 };
 // 이불 틈에 반쯤 걸친 것도 건우 손이 닿는다
 export const atGap = (x, z) => inTent(x, z) || (x > 6.8 && x < 7.1 && z > -6.3 && z < -5.5);
-
-export class React extends Cats {
-  // 이불 밑에 엉뚱한 것을 갖다 주면
-  async kid(i) {
+export class React {
+  constructor(p) {
+    this.p = p;
+    this.cd = {};
+    p.th.onPush = i => {
+      if (i.type === 'mouse') p.cats.bell();
+      else if (i.type === 'lego' && this.ready('lego', 0.3)) AU.sfx('rattle', 0.4);
+    };
+  }
+  ready(k, s) {
+    if (G.t < (this.cd[k] || 0)) return false;
+    this.cd[k] = G.t + s;
+    return true;
+  }
+  // 얼음과 땡. 1-2 뒤로는 건우 가까이면 언제든 된다
+  beep(k) {
+    const p = this.p,
+      K = p.K,
+      d = p.den,
+      den = d.g.visible,
+      r = p.rob;
+    if (!p.ice) return;
+    const near = den ? Math.hypot(r.x - 5.6, r.z + 5.9) < 4.2 : p.kid.root.visible && K.dist() < 2.2;
+    if (!near || p.noIce) return;
+    wait(1.3).then(() => {
+      if (p.noIce || (den ? !d.g.visible : !p.kid.root.visible)) return;
+      const f = den ? d.frozen : K.fr;
+      if (!k && !f) {
+        den ? (d.frozen = true) : K.freeze(true);
+        this.fz = G.t;
+        UI.line('건우', '얼음!');
+        if (den && this.ready('hid', 25))
+          wait(1.6).then(() => {
+            if (!d.g.visible) return;
+            UI.line('엄마', '건우 너 거기 있어?', { far: true });
+            d.frozen = false;
+            d.rest();
+            d.hush = G.t + 4;
+          });
+      } else if (k && f) this.thaw();
+    });
+  }
+  thaw() {
+    const p = this.p;
+    if (p.K.fr) p.K.freeze(false);
+    if (p.den.frozen) p.den.rest();
+    p.den.frozen = false;
+  }
+  hit(h, b) {
+    const p = this.p;
+    if (h.tag === 'gate' && p.gateSay) {
+      if (this.ready('gate', 4)) UI.line(...p.gateSay);
+      p.rob.kick(0, p.rob.z > -5.2 ? 0 : -0.3);
+    } else if (/^dad/.test(h.tag || '') && p.box.visible && this.ready('dad', 6))
+      UI.line('아빠', '어어, 먼지야. 아빠 넘어져.');
+    if (p.onHit) p.onHit(h, b);
+    if (p.th.has('lego')) AU.sfx('rattle', 0.7);
+  }
+  ate(i) {
+    const p = this.p;
+    i.used = false;
+    if (i.type === 'mouse') p.cats.bell();
+    if (i.type === 'lego') this.rt = G.t;
+    if (p.onAte) p.onAte(i);
+  }
+  spat(i) {
+    const p = this.p;
+    if (i.type === 'mouse') p.cats.bell();
+    if (p.onSpat) p.onSpat(i);
+    if (p.onGive && atGap(i.x, i.z)) this.give(i);
+  }
+  // 이불 밑에 무엇을 갖다 주면
+  async give(i) {
     const p = this.p,
       d = p.den;
-    if (d.frozen || d.down || this.kb) return;
+    if (this.kb || i.busy2) return;
     this.kb = true;
-    const T = {
-      sock: '이거 아빠 거야. 냄새나.',
-      lego: '어, 이거 찾고 있었는데. 근데 이거 말고.',
-      band: '상자에 머리끈이 들었어? 아니지?',
-    }[i.type];
+    i.busy2 = true;
+    i.mv = 0;
+    await wait(0.4);
     i.busy = true;
-    await wait(0.35);
-    if (!this.on) {
-      i.busy = false;
-      this.kb = false;
-      return;
-    }
     d.reach(i.x, i.z);
-    await wait(0.45);
-    UI.line('건우', T || ASK);
-    await wait(0.8);
-    if (i.type === 'lego') {
-      p.th.drop(i);
-      d.L.userData.grip(1);
-      AU.sfx('rattle', 0.6);
-    } else {
-      const tx = Math.min(6.62, i.x + 0.25),
-        a = [i.x, i.z],
-        tz = Math.max(-6.12, Math.min(-5.7, i.z));
-      d.reach(tx, tz);
+    await wait(0.5);
+    const keep = await p.onGive(i);
+    if (!keep) {
+      // 도로 밀어 놓는다. 방울 쥐는 이불 밖까지 내보낸다
+      const out = i.type === 'mouse',
+        tx = out ? 7.35 : Math.min(6.6, i.x + 0.25),
+        tz = Math.max(-6.1, Math.min(-5.72, i.z)),
+        a = [i.x, i.z];
+      d.reach(Math.min(6.5, tx), tz);
       AU.sfx('swipe', 0.4);
       let k = 0;
       await until(() => {
-        k = Math.min(1, k + 0.06);
+        k = Math.min(1, k + 0.05);
         if (!i.in) p.th.move(i, a[0] + (tx - a[0]) * k, a[1] + (tz - a[1]) * k);
         return k >= 1;
       });
+      if (out) p.cats.bell();
+      i.busy = false;
+      await wait(0.3);
+      d.rest();
     }
-    i.busy = false;
-    await wait(0.5);
-    d.rest();
+    i.busy2 = false;
     this.kb = false;
   }
-  // 소리 단추
-  async beep(k) {
+  update() {
     const p = this.p,
       r = p.rob,
-      d = p.den,
-      id = this.rid,
-      live = () => this.on && id === this.rid && p.stage === 'free',
-      den = inTent(r.x, r.z),
-      dad = Math.hypot(r.x - SOFA.x, r.z - SOFA.z) < 1.35,
-      mom = this.st === 'kit' && Math.hypot(r.x - p.M.x, r.z - p.M.z) < 1.7,
-      dr = this.st === 'in' && nearDoor(r.x, r.z);
-    await wait(1.5);
-    if (!live()) return;
-    if (den) {
-      if (!k && !d.frozen && !d.down) {
-        d.frozen = true;
-        this.fz = G.t;
-        UI.line('건우', '얼음!');
-      } else if (k && d.frozen) {
-        d.frozen = false;
-        d.rest();
-        UI.line('건우', '땡!');
-      }
-    } else if (dr) UI.line('엄마', k ? '먼지야, 거기 아까 했잖아.' : '거기 문이야, 문.', { far: true });
-    else if (!k && dad) {
-      await UI.say('건우', '아빠도 얼음!', { far: true });
-      if (live()) UI.line('아빠', '아빠는 아까부터 얼음이었어.');
-    } else if (!k && mom) {
-      await UI.say('건우', '엄마는 맨날 안 해.', { far: true });
-      if (live()) UI.line('엄마', '엄마 설거지하잖아. 이따가.');
+      t = G.t;
+    if ((p.K.fr || p.den.frozen) && !p.onBeep && t - (this.fz || 0) > 9) this.thaw();
+    if (p.th.has('lego') && r.real > 0.15 && t > (this.rt || 0)) {
+      this.rt = t + 0.34;
+      AU.sfx('rattle', 0.55, 0.9 + Math.random() * 0.25);
     }
-  }
-  // 부딪혔을 때
-  hit(h, b) {
-    const p = this.p;
-    if (h.tag === 'gate') {
-      p.rob.kick(0, -0.5);
-      if (this.ready('gate', 3.2)) {
-        AU.sfx('slipper', 1, 1.1);
-        UI.line('엄마', '어어, 지금 말고.');
-      }
+    if (p.th.has('mouse') && r.real > 0.3 && this.ready('mb', 0.6)) p.cats.bell(0.25);
+    // 밀어서 이불 밑에 넣은 것도 건우가 본다
+    if (p.onGive && !this.kb) {
+      const i = p.th.list.find(q => q.mv && !q.in && !q.busy && t - q.mv > 0.8 && atGap(q.x, q.z));
+      if (i) this.give(i);
     }
-    if (h.tag === 'door' && this.st === 'in' && this.ready('door', 4))
-      wait(0.5).then(() => {
-        if (this.on && this.st === 'in') UI.line('엄마', '먼지야, 거기 아까 했잖아.', { far: true });
-      });
-    if (p.th.has('lego')) AU.sfx('rattle', 0.7);
+    const w = inBath(r.x, r.z);
+    if (w && !this.inb && p.bathSay && this.ready('bath', 30)) UI.line(...p.bathSay);
+    this.inb = w;
   }
 }

@@ -7,9 +7,10 @@ import { House, glb } from '../house.js';
 import { Robot, Cam } from '../robot.js';
 import { Cat, Actor } from '../people.js';
 import * as AU from '../audio.js';
-import { TENT } from './plan.js';
+import { TENT, BDOOR } from './plan.js';
 import { buildRoom, buildDoor, cutWall, lightRoom } from './room.js';
 import { buildTent, moveChairs } from './tent.js';
+import { buildBath, buildTable } from './bath.js';
 import { Play } from './play.js';
 import { input } from './input.js';
 import * as UI from './talk.js';
@@ -117,10 +118,14 @@ async function boot() {
   cutWall(house);
   const room = buildRoom(S),
     door = buildDoor(S),
+    bdoor = buildDoor(S, BDOOR),
+    bath = buildBath(S),
+    table = buildTable(S),
     tent = buildTent(S);
-  house.solids.push(...room.solids, ...tent.solids, door.solid, door.leaf);
-  house.circles.push(...room.legs);
-  house.lv.under.push(room.under, ...tent.under);
+  house.solids.push(...room.solids, ...tent.solids, ...bath.solids);
+  house.solids.push(door.solid, door.leaf, bdoor.solid, bdoor.leaf);
+  house.circles.push(...room.legs, ...table.circles, ...bath.circles);
+  house.lv.under.push(room.under, table.under, ...tent.under);
   lightRoom(house, 1);
   // 예전 이야기의 상자와 열린 문은 치운다
   house.newbox.visible = false;
@@ -136,13 +141,14 @@ async function boot() {
       o.visible = false;
   });
   house.front.rotation.y = 0;
-  house.kd.a = 1.6;
-  house.kd.open = true;
-  house.kidDoor.rotation.y = 1.6;
+  house.kd.a = 0.05;
+  house.kd.open = false;
   rob.setTier(R.tier);
   S.add(rob.root, cat.root);
-  play = new Play({ R, house, rob, cam, cat, mom: m, dad: d, kid: k, room, door, tent });
-  cam.folk = () => play.folk();
+  const o = { R, house, rob, cam, cat, mom: m, dad: d, kid: k, door, bdoor, bath, table, tent };
+  play = new Play({ ...o, room: room.G, gift: room.gift });
+  // 엎드린 건우는 뒤통수만 보인다
+  cam.folk = () => play.folk().filter(a => a !== play.kid || !(play.K.bow > 0.1));
   cam.scene = () => S;
   cam.bars = () => 0;
   S.environment = R.blankEnv(128);

@@ -2,6 +2,8 @@
 import * as T from '../../vendor/lib.js';
 import { patchDyn } from '../shade.js';
 
+// 상자 글씨. 휴대폰마다 있는 굵은 한글 글꼴
+export const KF = "'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif";
 export const mat = (c, r = 0.85, o = {}) => patchDyn(new T.MeshStandardMaterial({ color: c, roughness: r, ...o }));
 export function tex(w, h, f, rx = 1, ry = 1) {
   const c = document.createElement('canvas');

@@ -60,10 +60,12 @@ module.exports = async (o = {}) => {
       dad: GAME.play.dad,
       kid: GAME.play.kid,
     });
+    window.DARK = 0;
     window.run = async (n, f) => {
       for (let i = 0; i < n; i++) {
         if (f && f(i)) return i;
         step(1 / 30);
+        if (play.R.u.fade.value > 0.5 || play.R.u.lids.value > 0.95) DARK++;
         for (let j = 0; j < 8; j++) await null;
         if (i % 30 === 0) await new Promise(r => setTimeout(r));
       }

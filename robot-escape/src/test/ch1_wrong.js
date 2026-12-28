@@ -1,5 +1,5 @@
-// 인자 a: 문과 건우, b: 사장님과 부스러기 (나란히 돌리라고 나눴다)
-// 틀린 시도: 대본에 적힌 반응이 다 나오는지, 물건을 엉뚱한 데 두고도 끝까지 가는지
+// 틀린 시도와 엉뚱한 데 두기. 인자 a: 문과 이불 밑, b: 사장님과 다른 문, c: 문이 열렸는데 안 들어가기, d: 조각을 흘리기, e: 얼음땡과 상자
+const part = process.argv[2] || 'a';
 (async () => {
   const t = await require('./ch1_base.js')();
   await t.p.evaluate(require('./ch1_bot.js'));
@@ -8,172 +8,149 @@
       ck = (n, v) => T.push((v ? '○ ' : '× ') + n),
       th = play.th,
       log = [],
-      one = k => th.out(k)[0],
-      home = () => till(() => play.free.st === 'in', 90),
-      miss = {};
-    play.run();
-    await till(() => play.stage === 'free', 120);
+      I = G.input,
+      home = () => till(() => play.Z.st === 'in', 90);
+    const ram = async (n, h) => {
+      for (let k = 0; k < n; k++) {
+        I.y = Math.cos(h - cam.yaw);
+        I.x = -Math.sin(h - cam.yaw);
+        play.boost();
+        await run(18);
+        I.x = I.y = 0;
+        await run(22);
+      }
+    };
+    play.run({ d: 9, e: 2 }[part] || 8);
+    if (!/d|e/.test(part)) await till(() => play.onGive && play.tick, 60);
+    if (part === 'e') {
+      await nav(5.3, -1.6, 0.15, 9, () => play.teach.on.s1);
+      await till(() => play.teach.on.s2, 30);
+      await run(50);
+      play.beep(0);
+      ck('굳었는데 또 얼음', await till(() => said('이미 얼음이야!'), 6));
+      ck('땡을 안 하면 스스로 풀린다', await till(() => said('다리 아파. 땡이야, 땡.'), 30));
+      await till(() => play.stage === 's3' && dad.root.visible, 120);
+      await nav(12.2, -5.7, 0.2, 14, () => said('어어, 먼지야. 아빠 넘어져.'));
+      for (let k = 0; k < 14 && !said('어어, 먼지야. 아빠 넘어져.'); k++) {
+        await nav(play.D.x, play.D.z, 0.36, 3);
+        await ram(1, Math.atan2(play.D.x - rob.x, play.D.z - rob.z));
+      }
+      ck('상자 든 아빠한테 걸리기', said('어어, 먼지야. 아빠 넘어져.'));
+    }
     if (part === 'a') {
-      await nav(10.6, -5.5, 0.12, 30);
+      await nav(10.6, -5.62, 0.12, 30);
+      ck(
+        '문 앞에서 통화 소리',
+        await till(() => said('응, 언니. 잘 왔어. …아니, 건우는 아직 몰라. 알면 난리 나지.'), 9),
+      );
       await home();
-      await run(20);
-      const bump = async () => {
-        for (let k = 0; k < 6; k++) {
-          G.input.y = Math.cos(-cam.yaw);
-          G.input.x = -Math.sin(-cam.yaw);
-          G.input.boost = true;
-          await run(20);
-          G.input.x = G.input.y = 0;
-          await run(20);
-        }
-      };
-      await bump();
-      ck('안방 문 들이받기', await till(() => said('먼지야, 거기 아까 했잖아.'), 5));
-      await nav(10.6, -5.62, 0.1, 9);
-      await till(() => play.free.st === 'out', 60);
-      for (let k = 0; k < 8 && !said('어어, 지금 말고.'); k++) await bump();
-      ck('엄마 나올 때 끼어들기', said('어어, 지금 말고.'));
-      ck('안방에는 못 들어감', rob.z < -5.2);
-      await nav(6.3, -5.9, 0.15, 40, () => play.stage !== 'free');
-      await run(10);
-      await till(() => play.onBeep, 60);
-      const c0 = UI.heard.length;
-      ck('▲ 안 누르면 넘어짐', await till(() => said('야, 치사하게.'), 40));
-      await till(() => play.stage === 'free', 60);
+      await ram(3, 0);
+      ck('안방 문 들이받기', await till(() => said('먼지야, 여기는 됐어. 거실 해.'), 5));
+      for (let k = 0; k < 8 && !said('됐다니까아.'); k++) {
+        await home();
+        await nav(10.6, -5.62, 0.12, 9);
+        await ram(3, 0);
+      }
+      ck('자꾸 들이받기', said('됐다니까아.'));
+      await nav(10.75, -5.7, 0.1, 9);
+      await till(() => play.Z.st === 'out', 60);
+      for (let k = 0; k < 6 && !said('어어, 안 돼. 리본 밟아.'); k++) await ram(1, 0);
+      ck('엄마 나올 때 끼어들기', said('어어, 안 돼. 리본 밟아.'));
+      ck('못 들어감', rob.z < -5.1);
+      await nav(6.9, -5.9, 0.15, 40);
       play.beep(0);
-      ck('얼음', await till(() => play.den.frozen, 5));
-      play.beep(1);
-      await run(60);
-      ck('땡', !play.den.frozen && said('땡!'));
-      play.beep(0);
-      await till(() => play.den.frozen, 5);
-      ck('오래 두면 풀림', await till(() => !play.den.frozen, 14));
-      await run(90);
+      ck('이불 밑에서 얼음', await till(() => said('얼음!'), 5));
+      ck('건우 너 거기 있어', await till(() => said('건우 너 거기 있어?'), 6));
       for (const [k, line] of [
         ['sock', '이거 아빠 거야. 냄새나.'],
-        ['lego', '어, 이거 찾고 있었는데. 근데 이거 말고.'],
-        ['band', '상자에 머리끈이 들었어? 아니지?'],
+        ['lego', '이거 아까 그거잖아. 로봇은?'],
+        ['mouse', '사장님 와! 빨리 갖고 나가!'],
       ]) {
-        const i = one(k);
-        if (k === 'sock') {
-          await nav(i.x, i.z, 0.32, 40);
-          play.gulp();
-          await run(10);
-          const x = rob.x,
-            z = rob.z;
-          G.input.y = 1;
-          await run(40);
-          G.input.y = 0;
-          ck('양말 삼키면 멈춤', i.in && Math.hypot(rob.x - x, rob.z - z) < 0.03);
-          play.spit();
-          await run(10);
-          const h = rob.x;
-          G.input.y = -1;
-          await run(40);
-          G.input.y = 0;
-          ck('뱉으면 움직임', Math.abs(rob.x - h) > 0.05 || Math.abs(rob.z - z) > 0.05);
-          // 양말은 삼키면 못 움직이니 몸으로 밀어 넣는다 (틈 앞까지 옮기는 것만 시험이 대신한다)
-          for (let q = 0; q < 6 && !said(line); q++) {
-            await nav(7.6, -5.92, 0.06, 40);
-            th.move(i, 7.3, -5.92);
-            await nav(6.5, -5.92, 0.12, 9);
-            await run(60);
-          }
-          await nav(7.6, -5.92, 0.1, 9);
-        } else {
-          await eat(i);
-          if (k === 'lego') ck('레고 삼키면 엄마 말', await till(() => said('건우야, 또 먹는다! 핀셋 갖고 와!'), 6));
-          await out(i, 6.4, -5.9, 0.15);
-        }
+        const i = nearest(k);
+        await eat(i);
+        await out(i, 6.4, -5.9, 0.15);
         ck('건우에게 ' + k, await till(() => said(line), 9));
         await run(120);
-      }
-      const r0 = part === 'a' && (await finish(log));
-      if (r0) {
-        ck('끝 장면', r0.stage === 'end');
-        return { T, r: r0, log };
+        if (k === 'mouse') ck('방울 쥐를 이불 밖으로 밀어낸다', i.x > 7.1 || i.in);
       }
     }
     if (part === 'b') {
-      await nav(6.3, -5.9, 0.15, 40, () => play.stage !== 'free');
-      await till(() => play.onBeep, 60);
-      play.beep(1);
-      await till(() => play.stage === 'free', 60);
+      const m = play.cats.mouse;
+      await eat(m);
+      await out(m, 4.25, -2.75, 0.15);
+      await nav(5.6, -2.7, 0.2, 9);
+      ck('건우 방 문은 아빠가 연다', await till(() => said('아무도 없는데 왜.'), 60));
+      ck('사장님을 안아 간다', await till(() => play.cats.st === 'held', 9));
+      ck('방문은 도로 닫힌다', await till(() => play.kdTo === 0 && play.cats.st !== 'held', 40));
+      await eat(m);
+      await out(m, 12.3, -7.2, 0.2); // 화장실 안에 두고
+      ck('화장실에 들어가면', said('야, 너는 거길 왜 들어가.'));
+      const c = th.slot.find(i => i && i.type === 'crumb') || nearest('crumb');
+      await eat(c);
+      await out(c, 4.4, -0.9, 0.4); // 소파 밑에 두고
+      const h = play.Z.hints;
+      ck('오래 막히면 사장님이 쥐를 굴린다', await till(() => play.Z.hints > h, 150));
+      await till(() => !m.busy, 40);
+      ck(
+        '건우 방 문 앞이나 안방 문 옆',
+        Math.hypot(m.x - 4.2, m.z + 2.85) < 0.6 || Math.hypot(m.x - 11.6, m.z + 5.4) < 0.6,
+      );
+      const h2 = play.Z.hints;
+      ck('한 번 더 굴린다', await till(() => play.Z.hints > h2, 160));
+      await till(() => !m.busy, 40);
     }
-    // 방울 쥐와 사장님
-    const m = one('mouse');
-    await eat(m);
-    await nav(10.75, -5.75, 0.12, 40);
-    await home();
-    await out(m, 10.75, -5.72, 0.15);
-    await nav(9.8, -5.85, 0.2, 10);
-    ck('사장님이 문을 긁음', await till(() => said('사장님, 안 돼. 리본 물어.'), 60));
-    ck('그래도 문은 안 열림', !play.free.solved);
-    await eat(m);
-    await out(m, 8.4, -3.2, 0.2);
-    ck('사장님이 돌아감', await till(() => play.free.cs === 'sleep', 40));
-    await nav(5.25, -1.2, 0.25, 40);
-    play.beep(0);
-    ck('아빠도 얼음', await till(() => said('아빠는 아까부터 얼음이었어.'), 9));
-    await till(() => play.free.st === 'kit', 90);
-    await nav(7.6, -6.95, 0.5, 20, () => Math.hypot(rob.x - play.M.x, rob.z - play.M.z) < 1.2);
-    play.beep(0);
-    ck('엄마는 설거지', await till(() => said('엄마 설거지하잖아. 이따가.'), 9));
-    await nav(10.6, -5.62, 0.15, 30);
-    await home();
-    await run(30);
-    await nav(10.6, -5.62, 0.15, 30);
-    play.beep(0);
-    ck('문 앞 ●', await till(() => said('거기 문이야, 문.'), 5));
-    await run(60);
-    // 부스러기를 엉뚱한 데 두기
-    const c = [];
-    for (let k = 0; k < 3; k++) {
-      const i = one('crumb');
-      if (i) {
-        await eat(i);
-        c.push(i);
-      }
+    if (part === 'c') {
+      const m = play.cats.mouse;
+      await eat(m);
+      await out(m, 10.6, -5.6, 0.12);
+      await nav(12, -5.7, 0.2, 9);
+      ck('사장님이 긁으면 엄마가 연다', await till(() => said('들어오면 리본 다 물어뜯을 거잖아, 너.'), 60));
+      ck('안 들어가면 돌아와 닫는다', await till(() => play.Z.st === 'in' && door.a < 0.1, 60));
+      ck('두 번째도 열린다', await till(() => play.Z.st === 'cat', 90));
+      await till(() => play.Z.st === 'in', 60);
+      await eat(m);
+      await out(m, 5.3, -1.3, 0.3);
+      const c = nearest('crumb');
+      await eat(c);
+      await out(c, 10.55, -5.72, 0.12);
+      await nav(12, -5.7, 0.2, 9);
+      ck('부스러기를 밟는다', await till(() => said('아, 진짜. 먼지야, 이리 와 봐. 여기.'), 60));
+      ck('그래도 안 들어가면 닫는다', await till(() => play.Z.st === 'in' && door.a < 0.1, 60));
+      const r = await finish(log, 'crumb');
+      ck('부스러기로 끝 장면', r.stage === 'end');
+      return { T, r, log };
     }
-    ck('엄마가 새 부스러기를 봄', await till(() => said('어머, 여기 또 흘렸네. 먼지야, 여기!'), 90));
-    ck('세 칸', th.slot.every(Boolean));
-    const n = th.near();
-    await nav(5.4, -1.4, 0.3, 20);
-    play.gulp();
-    await run(5);
-    ck('넷째는 안 들어감', th.slot.filter(Boolean).length === 3);
-    await out(c[0], 1.2, -1.2, 0.3);
-    await out(c[1], 7.2, -7.1, 0.4);
-    await out(c[2], 4.5, -0.8, 0.4);
-    // 오래 막히면
-    ck('오래 막히면 과자를 새로 뜯음', await till(() => said('먼지야! 여기!'), 220));
-    while (th.list.filter(i => i.type === 'crumb').length < 12) await run(300);
-    const N = th.list.length;
-    await run(2900);
-    ck('부스러기가 끝없이 늘지 않음', th.list.filter(i => i.type === 'crumb').length < 16);
-    // 포장 조각을 엉뚱한 데 두기
-    const cc = one('crumb');
-    await eat(cc);
-    await out(cc, 10.6, -5.75, 0.35);
-    await nav(9.7, -5.9, 0.2, 9);
-    await till(() => play.free.solved, 60);
-    ck('엄마가 밟음', play.free.solved);
-    await till(() => play.free.st === 'room', 20);
-    await eat(one('deer'));
-    await eat(play.wrap);
-    const d = th.slot.find(i => i && i.type === 'deer');
-    await out(play.wrap, 0.7, -0.5, 0.5);
-    await out(d, 6.4, -5.9, 0.15);
-    await run(120);
-    ck('사슴 조각만으로는 안 넘어감', play.stage === 'free');
-    await eat(play.wrap);
-    await out(play.wrap, 12.3, -2.6, 0.5);
-    await run(30);
+    if (part === 'd') {
+      await run(60);
+      await eat(nearest('deer'));
+      await eat(nearest('ribbon'));
+      await nav(10.65, -4.75, 0.2, 9);
+      await run(90);
+      ck('조각 없이는 문이 안 열린다', play.stage === 's9' && door.a < 0.1);
+      await eat(play.card);
+      await out(play.card, 10.3, -3.9, 0.3);
+      await run(200);
+      ck('방 안에 뱉으면 기다린다', play.stage === 's9');
+      await eat(play.card);
+      await till(() => !play.eye || play.stage === 's10', 1);
+      await nav(10.65, -4.7, 0.25, 30, () => play.stage === 's10' || door.a > 0.5);
+      await till(() => play.stage === 's10', 30);
+      const rib = th.slot.find(i => i && i.type === 'ribbon'),
+        deer = th.slot.find(i => i && i.type === 'deer');
+      await out(play.card, 8.6, -2.9, 0.4); // 거실에 흘리고
+      if (rib) await out(rib, 6.4, -5.9, 0.15);
+      ck('리본만 갖다 주기', await till(() => said('이거는 리본이고. 로봇은?'), 9));
+      await run(120);
+      if (deer) await out(deer, 6.4, -5.9, 0.15);
+      ck('포장지만 갖다 주기', await till(() => said('포장했네! 뭐를?'), 9));
+      await run(200);
+      ck('조각이 없으면 안 넘어간다', !!play.onGive);
+    }
     const r = await finish(log);
     ck('엉뚱한 데 두고도 끝 장면', r.stage === 'end' && r.mode === 'end');
     return { T, r, log };
-  }, process.argv[2] || 'a');
-  console.log(r.T.join('\n'));
+  }, part);
+  console.log(part + '\n' + r.T.join('\n'));
   console.log(JSON.stringify(r.r));
   const bad = r.T.filter(x => x[0] === '×').length + t.errs.length;
   if (bad) console.log(r.log.join('\n'));

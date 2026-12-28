@@ -5,14 +5,14 @@ import * as AU from '../audio.js';
 const VO = { 엄마: ['mumble_mom', 1], 아빠: ['mumble_dad', 1], 건우: ['mumble_kid', 1] },
   C = { 엄마: 'mo', 아빠: 'da', 건우: 'ki', 먼지: 'bot' };
 export const heard = [];
-let cur = null,
-  tap = 0;
+let tap = 0;
 const sub = $('#sub');
 const keep = (who, text) => {
   const l = heard[heard.length - 1];
   if (l && l.who === who && l.text === text) return;
+  if (!who && heard.slice(-6).some(q => q.text === text)) return;
   heard.push({ who, text });
-  if (heard.length > 160) heard.shift();
+  if (heard.length > 240) heard.shift();
   $('#bLog').classList.add('new');
 };
 // 한 마디. 화면에 남는 시간을 돌려준다. far: 멀거나 벽 너머
@@ -29,11 +29,11 @@ export function line(who, text, o = {}) {
   const s = document.createElement('span');
   s.textContent = text;
   p.append(s);
-  if (o.join && cur) {
-    while (sub.children.length > 1) sub.firstChild.remove();
-  } else sub.textContent = '';
+  // 말이 겹치면 둘까지 함께 보인다. 둘 다 길면 새 말만 남는다
+  while (sub.children.length > 1) sub.firstChild.remove();
+  if (sub.textContent.length + text.length > 56) sub.textContent = '';
   sub.append(p);
-  cur = { at: G.t + d };
+  p.at = G.t + d;
   keep(who, text);
   if (who === '먼지') AU.say(text);
   else if (VO[who]) {
@@ -50,7 +50,7 @@ export const sound = (text, n, vol = 0.8, rate = 1) => {
 export async function say(who, text, o = {}) {
   const d = line(who, text, o),
     n = tap,
-    at = G.t + d + (o.gap || 0),
+    at = G.t + d + (o.gap ?? 0.45),
     t0 = G.t;
   await until(() => G.t >= at || (o.skip && tap !== n && G.t > t0 + 0.35));
 }
@@ -59,11 +59,10 @@ export const poke = () => {
 };
 export const clear = () => {
   sub.textContent = '';
-  cur = null;
 };
-export const talking = () => !!cur;
+export const talking = () => !!sub.children.length;
 export function update() {
-  if (cur && G.t > cur.at) clear();
+  for (const p of [...sub.children]) if (G.t > p.at) p.remove();
 }
 export function showLog(v) {
   const e = $('#log'),

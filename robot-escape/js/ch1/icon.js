@@ -1,5 +1,5 @@
 import { deer } from './mats.js';
-import { wrapArt } from './make.js';
+import { cardArt } from './make.js';
 
 // 먼지통 칸에 그리는 작은 그림
 export function icon(t) {
@@ -45,14 +45,6 @@ export function icon(t) {
     x.fill();
     x.fillStyle = '#c9d2e2';
     x.fillRect(-15, -34, 26, 9);
-  }
-  if (t === 'band') {
-    x.strokeStyle = '#e07fa3';
-    x.lineWidth = 9;
-    x.beginPath();
-    x.ellipse(-2, 0, 24, 19, 0, 0, 7);
-    x.stroke();
-    E(24, 2, 10, 10, '#f7d35c');
   }
   if (t === 'rice')
     for (const [a, b, r] of [
@@ -106,30 +98,21 @@ export function icon(t) {
     deer(x, 256, 256);
     x.restore();
   }
-  if (t === 'wrap') {
-    x.save();
-    x.rotate(-0.1);
-    x.translate(-40, -31);
-    x.scale(80 / 512, 62 / 400);
-    wrapArt(x, 512, 400);
-    x.restore();
-  }
-  if (t === 'ball') {
-    x.fillStyle = '#e9e5da';
+  if (t === 'ribbon') {
+    x.strokeStyle = '#d8443a';
+    x.lineWidth = 11;
     x.beginPath();
-    for (let k = 0; k < 11; k++)
-      x.lineTo(Math.cos(k * 0.571) * (k % 2 ? 34 : 27), Math.sin(k * 0.571) * (k % 2 ? 34 : 27));
-    x.fill();
-    x.strokeStyle = '#8b98a5';
-    x.lineWidth = 4;
-    x.beginPath();
-    x.moveTo(-20, -8);
-    x.lineTo(2, 4);
-    x.lineTo(-6, 20);
-    x.moveTo(2, 4);
-    x.lineTo(20, -10);
+    x.arc(-8, 0, 17, 0.5, 5.6);
     x.stroke();
-    E(10, 14, 10, 4, '#59626f', -0.4);
+    x.beginPath();
+    x.moveTo(6, 10);
+    x.quadraticCurveTo(20, 24, 32, 8);
+    x.stroke();
+  }
+  if (t === 'card') {
+    x.translate(-46, -23);
+    x.scale(92 / 1024, 46 / 512);
+    cardArt(x, 1024, 512);
   }
   return c;
 }
