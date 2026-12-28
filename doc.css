@@ -44,7 +44,8 @@
 
 /* 개발일지 (devlog/) */
 .doc .log { padding: 26px 0 24px; border-top: 2.5px solid var(--ink); scroll-margin-top: 12px; }
-.doc .log-date { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.doc .log-date { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.doc .log-date b { display: inline-block; margin-right: 6px; padding: 0 9px; border-radius: 6px; background: var(--ink); color: #fff; }
 .doc .log h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.4; word-break: keep-all; }
 .doc .log p:last-child, .doc .log ul:last-child { margin-bottom: 0; }
 .doc .log li { margin-bottom: 6px; }
