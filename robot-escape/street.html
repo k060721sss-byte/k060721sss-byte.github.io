@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a1020">
+<title>출근길 인도 (시험판) · 로봇청소기 탈출</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="street.css">
+<!-- 시험판은 한국어만 있다. 언어 저장값은 건드리지 않는다 -->
+<script>window.LANG = 'ko'; window.tr = function (s) { return s; };</script>
+</head>
+<body data-mode="load" class="street">
+<canvas id="c" aria-label="로봇청소기 시점의 3D 인도"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div id="bat"><span class="cell"><i id="batBar"></i></span><b id="batT">2:59:34</b></div>
+  <div id="goal"><p id="goalT"></p><small id="goalS"></small></div>
+  <div id="mems"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="hits"><i></i><i></i><i></i></div>
+</div>
+<div id="eye" hidden><span><i id="eyeB"></i></span></div>
+<div id="mark" aria-hidden="true"><i></i><span></span></div>
+<div id="listen" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle id="lisC" cx="32" cy="32" r="28" pathLength="100"/></svg><span></span></div>
+<div id="sub" role="status" aria-live="polite"></div>
+<div id="rec" aria-hidden="true"></div>
+<div id="big" aria-hidden="true"></div>
+<div id="fade"></div>
+<div id="fps" aria-hidden="true"></div>
+
+<button class="pill mute" id="mute" type="button" aria-label="소리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+
+<div id="pad" aria-hidden="true"><i></i><small>밀어서 움직인다</small></div>
+<div id="btns">
+  <button id="bStop2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M12 18.5v.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>멈추게</span></button>
+  <button id="bClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>비키게</span></button>
+  <button id="bBoost" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>돌진</span></button>
+</div>
+
+<section id="title">
+  <div class="tt">
+    <h1><span>출근길</span> <span>인도</span></h1>
+    <p class="copy">배터리 세 시간. 세상은 생각보다 바쁘다.</p>
+    <div class="dens" role="radiogroup" aria-label="사람 수"><button type="button" role="radio" data-n="14">한산</button><button type="button" role="radio" data-n="24">보통</button><button type="button" role="radio" data-n="36">러시아워</button></div>
+    <button class="btn main" id="start" type="button" disabled>불러오는 중</button>
+    <p class="keys" id="keys"></p>
+  </div>
+</section>
+
+<section id="card" aria-live="polite">
+  <div class="cwrap"><div class="cinfo">
+    <small id="cNo">시험판</small><h2 id="cT">역 앞에 도착</h2><p id="cD"></p><dl id="cS"></dl>
+    <div class="row"><button class="btn main" id="cMain" type="button">다시 걷기</button><button class="btn" id="cHome" type="button">사람 수 바꾸기</button></div>
+  </div></div>
+</section>
+<div id="nonet"><p>다 받지 못했어요.</p><p>인터넷 연결을 확인하고 다시 받아 주세요.</p><button class="btn main" type="button" onclick="location.reload()">다시 받기</button></div>
+<div id="nogl"><p>3D 화면을 열 수 없는 브라우저예요.</p><p>크롬이나 사파리에서 열어 주세요.</p></div>
+<script type="module" src="js/street/main.js" onerror="document.body.classList.add('nonet')"></script>
+</body>
+</html>
