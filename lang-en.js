@@ -90,6 +90,8 @@ Object.assign(EN, {
 
   // 로그인 (account-ui.js, login/)
   "로그인": "Log in",
+  "닫기": "Close",
+  "로그인하면 게임 기록을 저장할 수 있어요": "Log in to save your game records",
   "내 계정": "Account",
   "로그인됐어요": "You're logged in",
   "최근 플레이": "Last played",

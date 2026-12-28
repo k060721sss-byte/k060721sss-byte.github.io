@@ -107,14 +107,34 @@
     return [head, ...games(), ...links, note, foot];
   }
 
+  /* 로그인하면 뭐가 좋은지 알려 주는 말풍선. 세 번 보여 줬거나 닫았거나 로그인 창을 열어 봤으면 더 띄우지 않는다 */
+  const tip = document.getElementById("acctTip"), TIP = "5bunman.tip";
+  const seen = () => { try { return +localStorage.getItem(TIP) || 0; } catch (e) { return 9; } };
+  const setSeen = (n) => { try { localStorage.setItem(TIP, n); } catch (e) {} };
+  function hideTip(forever) { tip.hidden = true; if (forever) setSeen(9); }
+  function placeTip() { // 꼬리가 로그인 버튼 가운데를 가리키게
+    const b = btn.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    tip.style.setProperty("--tail", t.right - (b.left + b.width / 2) + "px");
+  }
+  setTimeout(() => {
+    if (ACCT.user || !box.hidden || seen() >= 3) return;
+    setSeen(seen() + 1); tip.hidden = false; placeTip();
+  }, 900);
+  tip.querySelector(".acct-tip-go").addEventListener("click", (e) => { e.stopPropagation(); open(true); });
+  tip.querySelector(".acct-tip-x").addEventListener("click", () => hideTip(true));
+  addEventListener("resize", () => { if (!tip.hidden) placeTip(); });
+  document.addEventListener("langchange", () => { if (!tip.hidden) placeTip(); });
+
   function paint() {
+    if (ACCT.user) hideTip();
+    tip.querySelector(".acct-tip-x").setAttribute("aria-label", tr("닫기"));
     btn.textContent = tr(ACCT.user ? "내 계정" : "로그인");
     btn.classList.toggle("in", !!ACCT.user);
     if (!box.hidden) box.replaceChildren(...(ACCT.user ? member() : guest()));
   }
   function open(v) {
     box.hidden = !v; btn.setAttribute("aria-expanded", String(v));
-    if (v) paint();
+    if (v) { hideTip(true); paint(); }
   }
   // What If Wars는 주소가 달라서 홈에서 들어갈 때 적어 둔다
   document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href*="what-ifwars."]'); if (a) ACCT.played("what-if-wars", 0); });
