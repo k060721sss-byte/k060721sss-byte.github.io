@@ -13,7 +13,7 @@ Object.assign(EN, {
   "만들면서 있었던 이야기": "Dev stories, in Korean",
   "글 전체 보기 →": "All notes →",
   "새로 생긴 것, 고친 것": "What's new, in Korean",
-  "개발일지 전체 보기 →": "Dev log →",
+  "개발노트 전체 보기 →": "Dev log →",
   "로그인하면 게임 기록이 안 날아갑니다": "Log in and your game records stay safe",
   "폰을 바꾸거나 다른 브라우저로 들어와도 하던 데서 이어집니다. 5분만의 첫 번째 빌드업입니다.": "Switch phones or browsers and pick up right where you left off. Our very first build-up.",
   "5분만 이야기": "About 5분만",
@@ -33,7 +33,7 @@ Object.assign(EN, {
   "이 사이트를 보는 동안 할 일은 줄어들지 않았습니다.": "Your to-do list did not get any shorter while you were on this site.",
   "소개": "About",
   "읽을거리": "Notes (KR)",
-  "개발일지": "Dev log (KR)",
+  "개발노트": "Dev log (KR)",
   "개인정보처리방침": "Privacy Policy",
   "{n}개": "{n} games",
 
