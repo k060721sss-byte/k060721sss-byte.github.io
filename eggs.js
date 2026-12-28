@@ -8,7 +8,7 @@
   const talk = $("talk");
   const hint = $("hint");
   const ltrs = [...logo.querySelectorAll(".ltr")];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const season = window.SEASON; // 연말 장식 기간에만 있다 (season.js)
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem("ddanjit." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -41,7 +41,6 @@
 
   /* ── 이모지 비 ── */
   function rain(emojis, n = 30) {
-    if (reduced) return;
     for (let i = 0; i < n; i++) {
       const d = document.createElement("span");
       d.className = "drop";
@@ -66,6 +65,7 @@
     "누울 자리를 보고 다리를 뻗어라. 없으면 만들어라",
     "세 살 버릇 여든까지 간다. 미루는 버릇은 내일까지 간다",
   ];
+  if (season) SECRET.unshift(...season.secret);
   hint.textContent = "";
   const hintBase = hint.textContent;
   const caughtVal = $("caughtVal");
@@ -94,7 +94,7 @@
     });
     raf = moving ? requestAnimationFrame(frame) : 0;
   }
-  const kick = () => { if (!raf && !reduced) raf = requestAnimationFrame(frame); };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     mx = e.clientX; my = e.clientY; kick();
@@ -121,6 +121,7 @@
   setTimeout(() => {
     if (caught) return;
     if (visits >= 10) say(tr("{n}번째 방문. 중독 의심").replace("{n}", visits), 3000);
+    else if (season) say(rand(season.hello), 3000);
     else if (visits > 1) say(rand(["또 왔네요? 쉿", "오늘도 미루러 왔군요", "일은요? 아 몰라요"]), 2600);
     else say(rand(["딱 5분만이에요. 진짜로요", "할 일은 잠깐 넣어두세요", "어서 와요, 쉿"]), 2600);
   }, 1200);
@@ -133,9 +134,16 @@
     300: () => { showToast("⏰ 5분 됐어요. …5분만 더?"); say("딱 5분만 더요", 2400); },
     600: () => { showToast("🏆 10분째. 5분만의 정석을 보여주셨습니다"); rain(["🏆", "⏰", "💤"], 24); },
   };
+  if (season) {
+    MILESTONE[60] = () => say(season.say[60], 2600);
+    MILESTONE[180] = () => say(season.say[180], 3200);
+    MILESTONE[300] = () => { showToast(season.five, 4200); say("딱 5분만 더요", 2400); };
+    season.jump = (s) => { secs = s; season.tick(s); if (MILESTONE[s]) MILESTONE[s](); }; // 미리 보기용
+  }
   setInterval(() => {
     if (document.hidden) return;
     secs++;
+    if (season && secs <= 300 && (secs % 5 === 0)) season.tick(secs);
     if (MILESTONE[secs]) MILESTONE[secs]();
   }, 1000);
 
@@ -189,7 +197,7 @@
       b.style.top = e.clientY + (Math.random() - .5) * 70 + "px";
       b.style.animationDelay = i * 40 + "ms";
       b.addEventListener("animationend", () => b.remove());
-      setTimeout(() => b.remove(), 1200); // 애니메이션이 안 돌아도(모션 줄이기 등) 반드시 지움
+      setTimeout(() => b.remove(), 1200); // 애니메이션이 안 돌아도 반드시 지움
       fx.appendChild(b);
     }
   });

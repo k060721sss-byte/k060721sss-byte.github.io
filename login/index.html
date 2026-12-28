@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 구글이나 카카오 로그인이 끝나고 돌아오는 곳. 주소에 로그인 토큰이 붙어 오므로 방문자 집계·광고 스크립트를 넣지 않는다 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>로그인 · 5분만</title>
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=554928e0">
+<style>
+  body { background-image: none; }
+  main { min-height: 100vh; min-height: 100svh; max-width: none; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: opacity .28s ease; }
+  .mark { width: min(90vw, 1080px, 150svh); height: auto; display: block; overflow: visible; }
+  .mark .empty { fill: #ebe9ef; }
+  .mark .ink { fill: var(--ink); }
+  .mark .back-wave { fill: var(--accent); }
+  .mark .drop { fill: #fff; opacity: .3; }
+  .msg { margin: clamp(32px, 6svh, 60px) 0 0; font-weight: 700; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; letter-spacing: -.01em; }
+  .more { margin: 4px 0 0; max-width: 360px; min-height: 1.6em; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+  .back { margin-top: 24px; padding: 13px 28px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .back:hover { background: #3a3743; }
+  .back[hidden] { display: none; }
+  .msg.in, .more.in { animation: in .35s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .leave main { opacity: 0; }
+</style>
+</head>
+<body>
+<main>
+  <!-- 로고가 아래에서부터 먹물로 차오른다. 다 차면 돌아간다 -->
+  <svg class="mark" viewBox="0 340 2378 875" role="img" aria-label="5분만">
+    <defs><clipPath id="logo"><path transform="translate(0 0)" d="M221 724 L222 731 L226 737 L236 742 L387 742 L422 745 L447 750 L477 759 L498 769 L520 785 L535 802 L546 820 L553 835 L563 871 L567 916 L564 969 L557 1005 L544 1035 L523 1066 L496 1091 L457 1114 L428 1126 L404 1132 L336 1142 L271 1144 L197 1139 L137 1127 L112 1119 L90 1109 L73 1097 L60 1084 L47 1061 L42 1042 L40 1020 L42 998 L48 979 L57 963 L70 949 L86 939 L112 930 L135 929 L292 945 L350 946 L390 944 L415 936 L433 924 L445 905 L449 881 L445 855 L436 835 L418 819 L397 809 L365 805 L142 804 L108 799 L92 793 L80 785 L73 776 L68 767 L63 744 L62 548 L69 510 L74 496 L84 481 L96 470 L106 463 L123 457 L143 453 L176 450 L466 451 L483 453 L504 459 L518 467 L529 478 L540 496 L547 519 L548 546 L544 571 L536 592 L523 609 L509 619 L490 626 L466 630 L439 631 L407 627 L382 621 L350 609 L319 593 L293 574 L263 547 L239 545 L229 548 L224 553 L221 563Z"/><path transform="translate(622 0)" d="M164 946 L159 940 L151 936 L106 936 L83 931 L64 920 L51 907 L45 895 L40 880 L40 851 L43 837 L48 825 L64 809 L75 801 L88 796 L113 793 L762 793 L785 798 L804 809 L818 825 L825 847 L825 874 L819 898 L806 917 L796 925 L785 931 L772 935 L757 936 L545 936 L539 939 L534 943 L526 965 L512 981 L490 993 L470 997 L444 999 L423 998 L401 994 L382 987 L370 981 L362 973 L356 963 L348 944 L343 939 L337 936 L230 936 L210 943 L200 954 L198 964 L199 975 L222 1022 L231 1033 L241 1042 L250 1048 L263 1052 L286 1054 L662 1054 L692 1058 L713 1066 L728 1079 L740 1099 L745 1125 L743 1154 L734 1176 L721 1191 L703 1201 L679 1207 L654 1208 L278 1208 L231 1202 L211 1196 L192 1188 L169 1174 L157 1163 L147 1150 L135 1127 L129 1101 L129 1064 L135 1031 L150 999 L171 970 L171 959ZM129 626 L134 597 L155 556 L160 539 L162 524 L162 438 L166 419 L171 407 L179 397 L191 388 L204 381 L231 376 L258 376 L281 380 L301 390 L312 402 L320 418 L322 433 L324 476 L331 484 L341 487 L546 487 L553 486 L561 479 L564 472 L565 428 L573 406 L581 396 L591 388 L604 381 L619 377 L638 375 L659 376 L688 382 L700 388 L711 396 L719 406 L725 418 L729 444 L728 665 L724 684 L715 703 L703 714 L683 725 L655 732 L621 734 L288 734 L260 733 L223 729 L202 725 L177 716 L164 708 L149 696 L138 680 L133 666 L129 645ZM226 558 L224 567 L225 577 L228 586 L234 595 L247 604 L268 608 L563 608 L575 605 L584 599 L589 590 L591 579 L590 562 L585 551 L575 544 L561 541 L261 541 L238 546 L231 551Z"/><path transform="translate(1507 0)" d="M536 443 L541 428 L550 411 L564 398 L578 390 L600 384 L625 383 L644 386 L663 393 L675 401 L688 415 L694 428 L699 443 L700 461 L700 615 L701 622 L705 628 L724 638 L732 638 L738 635 L745 627 L754 603 L766 586 L780 577 L798 573 L817 575 L836 585 L849 601 L856 622 L857 657 L852 681 L846 692 L838 702 L818 714 L809 717 L796 717 L776 711 L760 697 L744 673 L733 666 L726 665 L718 667 L712 670 L706 676 L702 684 L700 695 L700 872 L698 892 L690 909 L678 925 L661 936 L642 944 L625 946 L607 945 L590 942 L575 936 L562 927 L551 916 L543 904 L537 887 L535 872 L535 459ZM102 1057 L104 989 L110 967 L119 951 L132 938 L149 931 L170 927 L201 927 L225 934 L236 940 L245 948 L255 966 L258 997 L264 1013 L275 1025 L291 1033 L323 1036 L627 1036 L647 1038 L664 1044 L685 1057 L694 1068 L699 1078 L706 1108 L706 1143 L699 1167 L692 1180 L684 1188 L664 1202 L640 1209 L620 1210 L273 1210 L219 1207 L189 1200 L165 1192 L145 1179 L129 1163 L117 1143 L110 1123 L104 1091ZM83 572 L77 563 L56 557 L43 547 L30 526 L24 503 L24 474 L29 449 L36 437 L44 425 L62 413 L77 408 L94 407 L362 407 L388 410 L399 414 L413 422 L430 437 L439 453 L447 477 L450 499 L450 753 L445 786 L437 806 L429 819 L411 838 L393 849 L372 857 L347 860 L167 859 L142 855 L120 850 L100 842 L83 832 L63 813 L47 790 L34 758 L29 730 L30 699 L36 668 L48 643 L65 623 L87 610 L99 644 L109 659 L126 669 L151 673 L286 673 L305 671 L317 666 L326 657 L331 645 L333 630 L333 602 L329 586 L318 573 L303 567 L286 565 L127 565 L115 568 L104 572 L95 579 L90 588Z"/></clipPath></defs>
+    <g clip-path="url(#logo)">
+      <rect class="empty" y="280" width="2378" height="960"/>
+      <path class="back-wave" id="wave2"/>
+      <path class="ink" id="ink"/>
+      <g id="drops"></g>
+    </g>
+  </svg>
+  <p class="msg" id="msg" role="status">기록을 불러오는 중</p>
+  <p class="more" id="more"></p>
+  <a class="back" id="back" href="/" hidden>돌아가기</a>
+</main>
+<script src="/lang.js?v=652f5406"></script>
+<script src="/lang-en.js?v=d820734f"></script>
+<script src="/account.js?v=9a6794d4"></script>
+<script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); }, ink = $("ink"), wave2 = $("wave2"), mark = document.querySelector(".mark"), back = $("back");
+    var TOP = 340, BOTTOM = 1215, WIDE = 2378;
+    var SHOW = 1300;   // 기록이 금방 와도 차오르는 모습이 보이도록 이만큼은 채운다 (ms)
+    var level = 0, goal = .82, speed = 1.1, full = null, last = 0, born = performance.now(), pop = 0;   // level: 먹물 높이 0~1
+    // 먹물 속에서 올라오는 방울
+    var drops = [], i, c;
+    for (i = 0; i < 26; i++) {
+      c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("class", "drop"); $("drops").appendChild(c);
+      drops.push({ el: c, x: 60 + (i * 0.618 % 1) * (WIDE - 120), r: 9 + (i * 7 % 5) * 5, v: 260 + (i * 11 % 7) * 45, t: i * 137 % 900 });
+    }
+
+    function say(id, text) {
+      var e = $(id); e.textContent = tr(text);
+      e.classList.remove("in"); void e.offsetWidth; e.classList.add("in");
+    }
+    function surface(y, high, t, dir) {
+      var d = "M0 " + (BOTTOM + 20), x;
+      for (x = 0; x <= WIDE + 40; x += 40) d += "L" + x + " " + (y + Math.sin(x / 210 + t * dir) * high + Math.sin(x / 95 - t * dir * .7) * high * .35).toFixed(1);
+      return d + "L" + (WIDE + 40) + " " + (BOTTOM + 20) + "Z";
+    }
+    function draw(now) {
+      var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+      level += (goal - level) * (1 - Math.exp(-speed * dt));
+      if (full && level > .985) { level = 1; pop = now; full(); full = null; }
+      // 물결은 비었을 때와 다 찼을 때 잔잔해진다
+      var calm = Math.min(1, level * 6, (1 - level) * 6), y = BOTTOM - level * (BOTTOM - TOP);
+      wave2.setAttribute("d", surface(y - 46 * calm, 40 * calm, now / 360 + 2, -1));
+      ink.setAttribute("d", surface(y, 40 * calm, now / 420, 1));
+      drops.forEach(function (p) {
+        var up = (now * p.v / 1000 + p.t) % 900, cy = BOTTOM - up;
+        p.el.setAttribute("cx", (p.x + Math.sin(now / 300 + p.t) * 12).toFixed(1)); p.el.setAttribute("cy", cy.toFixed(1));
+        p.el.setAttribute("r", Math.max(0, Math.min(p.r, (cy - y - 40) / 4)).toFixed(1));   // 물 위로는 나오지 않는다
+      });
+      if (pop) {   // 다 차면 로고가 한 번 톡 튄다
+        var t = (now - pop) / 420;
+        mark.style.transform = t < 1 ? "scale(" + (1 + Math.sin(t * Math.PI) * .045 * (1 - t * .4)).toFixed(4) + ")" : "";
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    document.title = tr(document.title);
+    $("msg").textContent = tr("기록을 불러오는 중"); back.textContent = tr("돌아가기");
+    var slow = setTimeout(function () { say("more", "평소보다 조금 오래 걸리고 있어요."); }, 7000);
+
+    ACCT.finish().then(function (r) {
+      clearTimeout(slow);
+      if (r.why === "cancel") { location.replace(r.back); return; }
+      if (r.ok) {
+        var gone = false, go = function () { if (!gone) { gone = true; location.replace(r.back); } };
+        setTimeout(go, SHOW + 2500);   // 다른 탭을 보고 있으면 그림이 멈추므로 시간으로도 넘어간다
+        setTimeout(function () { goal = 1; speed = 4.5; }, Math.max(0, SHOW - (performance.now() - born)));
+        full = function () {
+          say("msg", r.link ? "연결됐어요" : "다 불러왔어요"); $("more").textContent = "";
+          setTimeout(function () { document.body.classList.add("leave"); }, 550);
+          setTimeout(go, 830);
+        };
+        return;
+      }
+      goal = 0; speed = 5;
+      if (r.why === "taken") {   // 다른 계정의 기록은 그 계정을 삭제할 때 이 기기에 남으므로, 다시 로그인하면 합쳐진다
+        say("msg", r.by === "kakao" ? "이미 따로 쓰고 있는 카카오 계정이에요" : "이미 따로 쓰고 있는 구글 계정이에요");
+        say("more", "하나로 합치려면 그 계정으로 로그인해 '계정 삭제'를 누르고, 이 기기에서 바로 지금 계정으로 다시 로그인해 주세요. 두 기록이 합쳐져요.");
+      } else { say("msg", r.link ? "연결이 안 됐어요" : "로그인이 안 됐어요"); say("more", "돌아가서 다시 해 주세요."); }
+      back.href = r.back; back.hidden = false;
+    });
+  })();
+</script>
+</body>
+</html>
