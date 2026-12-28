@@ -45,6 +45,8 @@
 .season .lang-sw button { color: rgba(255,255,255,.82); }
 .season .lang-sw button:hover { color: #fff; }
 .season .lang-sw button[aria-pressed="true"] { background: #fff; color: var(--night); }
+.season .acct-btn { background: #fff; color: var(--night); }
+.season .acct-btn.in { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
 .season .hint, .season .tagline, .season .sub { position: relative; z-index: 1; }
 .season .tagline { text-wrap: balance; }
 .season .bubble-talk { border-color: #fff; box-shadow: 0 6px 18px rgba(20,30,55,.28); }
