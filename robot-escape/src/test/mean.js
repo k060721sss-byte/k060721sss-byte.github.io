@@ -1,0 +1,9 @@
+// 일부러 차는 사람: 가만히 있으면 차이고, 옆으로 비키면 헛발질
+const L = require('./shot.js'), D = __dirname + '/'; (async () => { const { b, p, errs } = await L({ q: 'q=mid', w: 960, h: 560 });
+await p.evaluate(() => { window.CR = crowd(); window.run = async (n, f) => { for (let i = 0; i < n; i++) { if (f && f(i)) return i; step(1 / 30); for (let j = 0; j < 4; j++) await null; } return n; }; window.setup = async () => { title(); start(); await run(70); CR.want = 0; CR.p = CR.p.filter(q => q.fix); rob.place(0, 8, 0); cam.yaw = 0; A.mn = 1e9; CR.make('mean', -1, .1, 12.5); }; });
+await p.evaluate(async () => { await setup(); await run(200, () => CR.p.some(q => q.mk === 1 && q.mt > .75)); draw(); }); await p.screenshot({ path: D + 'k1.png' });
+await p.evaluate(async () => { await run(60, () => CR.p.some(q => q.mk === 2 && q.mt > .11)); draw(); }); await p.screenshot({ path: D + 'k2.png' });
+await p.evaluate(async () => { window.z0 = rob.z; await run(9); draw(); }); await p.screenshot({ path: D + 'k3.png' });
+console.log(await p.evaluate(async () => { await run(50); const a = [A.kicked, A.bumps, A.hits, z0.toFixed(2), rob.z.toFixed(2), G.control, document.querySelector('#sub').innerText]; await setup(); await run(200, () => CR.p.some(q => q.mk === 1)); await run(28, () => { G.input.x = 1; }); G.input.x = 0; await run(12); return JSON.stringify([a, 'dodge', A.dodge, A.kicked, rob.x.toFixed(2), document.querySelector('#sub').innerText]); }));
+await p.evaluate(async () => { draw(); }); await p.screenshot({ path: D + 'k4.png' });
+console.log('lost', await p.evaluate(async () => { await setup(); A.hits = 2; A.at = G.t + 5; await run(200, () => CR.p.some(q => q.mk === 3)); await run(150); return S.st + ' ' + A.box; }), 'err', errs.filter(e => !/parallel/.test(e)).length); await b.close(); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });
