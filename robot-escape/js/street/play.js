@@ -130,7 +130,7 @@ function story(dt) {
   if (G.t - A.at > 6 && A.hits) A.hits = 0;
 }
 // 화면이 바뀌는 순간, 앞을 가리는 사람은 비켜 두고 가장자리에만 몇 명 세운다
-function thin() { crowd.want = 0; crowd.p = crowd.p.filter(p => p.fix || p.z > CURB + 3.4 || p.z > CURB && Math.abs(p.x) > .9); for (const [k, x, z] of [['office', -1.9, CURB - .7], ['coat', -2.2, CURB - 1.1]]) { const p = crowd.make(k, 1, x, z); p.fix = 1; p.fh = 0; p.v = p.v0 = 0; p.bag = 0; p.ph = .45; } }
+function thin() { crowd.want = 0; crowd.p = crowd.p.filter(p => p.fix || p.z > CURB && Math.abs(p.x + .2) > 1.35); for (const [k, x, z] of [['office', -1.9, CURB - .7], ['coat', -2.2, CURB - 1.1]]) { const p = crowd.make(k, 1, x, z); p.fix = 1; p.fh = 0; p.v = p.v0 = 0; p.bag = 0; p.ph = .45; } }
 // 건널목. 건너편에는 사원증과 똑같은 그림이 있고, 발자국은 길을 건너지 않았다
 async function finish() {
   const id = S.run, X = .3, Z = CURB - 1.25, pt = cam.port, fog = W.scene.fog; S.st = 'end'; G.control = false; crowd.off = true; UI.mark(null); UI.goal(''); UI.cls('hud', 0); UI.rec(''); W.signal(0); rob.auto = { x: X, z: Z, v: .7 }; thin(); cam.shot({ p0: [X + (pt ? .02 : .34), pt ? .62 : .50, Z - (pt ? 2.5 : 2.2)], p1: [X + (pt ? .02 : .30), pt ? .56 : .44, Z - (pt ? 1.9 : 1.55)], l0: [pt ? -.05 : .15, .25, CURB + 6], l1: [pt ? -.05 : .1, pt ? .34 : .42, CURB + 6], f0: 46, f1: pt ? 44 : 42, d: 2.6 }); tween(2.4, k => { fog.near = lerp(4.5, 9, k); fog.far = lerp(19, 38, k); }); await wait(2.3); if (!ok(id)) return;
