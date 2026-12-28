@@ -2,7 +2,6 @@
 .street[data-mode="title"] #c { filter: brightness(.62) saturate(.95); } .street #title { z-index: 10; }
 .dens { display: flex; gap: 8px; margin: 0 0 18px; } .dens button { border: 0; min-height: 46px; padding: 0 20px; border-radius: 23px; font: 400 18px Jua, sans-serif; color: var(--ink); background: rgba(10, 16, 32, .55); cursor: pointer; } .dens button[aria-checked="true"] { background: #fff4e2; color: #3b2a1e; } .dens button:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
 #fps { position: fixed; z-index: 20; left: max(16px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 13px; color: rgba(255, 247, 234, .8); text-shadow: 0 1px 4px #000; pointer-events: none; font-variant-numeric: tabular-nums; }
-#listen { position: fixed; z-index: 6; left: 50%; top: 40%; width: 84px; margin-left: -42px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: 0 1px 6px #000; } #listen.on { opacity: 1; } #listen svg { width: 62px; transform: rotate(-90deg); } #listen circle { fill: none; stroke: rgba(10, 16, 32, .5); stroke-width: 7; } #listen #lisC { stroke: var(--cy); stroke-dasharray: 0 100; } #listen span { display: block; font-size: 16px; white-space: nowrap; }
 .street #btns button.wait { opacity: .42; } .street #btns button.weak { box-shadow: inset 0 0 0 2px rgba(255, 180, 90, .8); }
 .street #eye { display: none; } .street .cwrap { justify-content: center; } .street .cinfo { max-width: 460px; }
 .street #goal { transition: none; }

@@ -161,3 +161,9 @@ body:not(.hud) #mark { visibility: hidden; }   /* 장면이 흐르는 동안 길
 @media (max-aspect-ratio: 4/5) and (max-height: 660px) { .cwrap { padding-bottom: 8px; } }
 .lifted:not(.hud):not(.memo):not(.epi) #rec { visibility: hidden; }   /* 장면이 바뀐 동안 층수는 잠깐 접는다 */
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) { body:not(.hud):not(.epi):not(.memo) #sub { bottom: 4px; } }   /* 낮은 화면은 장면 속 말을 검은 띠로 내려 먼지의 눈을 가리지 않는다 */
+
+/* 월요일 아침(3장) */
+.mon #mems, .mon #eye, .dark :is(#hud, #btns, #pause) { display: none !important; } #sub p.low { font-size: clamp(16px, 2vw, 22px); opacity: .86; }
+.race :is(#bVoice, #pad) { display: none !important; }
+@keyframes vhint { 50% { box-shadow: 0 0 0 5px rgba(143, 240, 255, .75); } } #bVoice.hint { animation: vhint 1s infinite; }
+@media (max-aspect-ratio: 4/5) { .touch.race.hud:not(.insnow):not(.epi):has(#sub p) #goalS { opacity: 1; } }

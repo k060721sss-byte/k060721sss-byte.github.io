@@ -88,14 +88,14 @@ export class Crowd {
   }
   spawn(rz, any) { const d = Math.random() < this.dirF ? 1 : -1, side = d > 0 ? -.55 : .65; let z = any ? rz + rnd(2.4, 17) : d > 0 ? rz - rnd(3.6, 5.2) : rz + rnd(15.5, 18); if (any && Math.random() < .12) z = rz - rnd(2, 4); if (z > this.z1) z = this.z1 + rnd(0, 1); return this.make(null, d, clamp(side + rnd(-1.05, 1.05), this.x0, this.x1), z); }
   // 앞에서 듣는 안내 음성. 알아들은 사람 수를 준다
-  hear(kind, r, pow) { let n = 0; for (const p of this.p) { const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); if (p.fix || p.kind === 'mean' && !p.done || d > (kind === 'stop' ? 3.4 : 2.9) * pow) continue; if (kind === 'stop') { p.hold = Math.max(p.hold, 1.5 * pow + .2); n++; } else if (Math.abs(dx) < .75) { p.shift = (dx || rnd(-1, 1)) < 0 ? -1 : 1; if (p.x * p.shift > 1.25) p.shift *= -1; p.shX = r.x + p.shift * .78; p.shT = 2.4; n++; } } return n; }
+  hear(kind, r, pow) { let n = 0; for (const p of this.p) { const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); if (p.fix || p.dad || p.kind === 'mean' && !p.done || d > (kind === 'stop' ? 3.4 : 2.9) * pow) continue; if (kind === 'stop') { p.hold = Math.max(p.hold, 1.5 * pow + .2); n++; } else if (Math.abs(dx) < .75) { p.shift = (dx || rnd(-1, 1)) < 0 ? -1 : 1; if (p.x * p.shift > 1.25) p.shift *= -1; p.shX = r.x + p.shift * .78; p.shT = 2.4; n++; } } return n; }
   update(dt, r, W) {
     const P = this.p; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.fix || p.keep && p.z > r.z - 6) continue; if (p.z < r.z - 5.5 || p.z > r.z + 18.5 || p.z > this.z1 + 1.2) P.splice(i, 1); }
     const live = P.reduce((a, p) => a + (p.fix ? 0 : 1), 0); if (live < this.want && this.wait <= 0) { this.spawn(r.z); this.wait = .12; } this.wait = (this.wait || 0) - dt;
     for (const p of P) this.walk(p, dt, r, W); this.inv -= dt; this.touch(r, dt);
   }
   walk(p, dt, r, W) {
-    p.t += dt; let v = p.v0, tx = p.lane; if (p.hold > 0) { p.hold -= dt; v = 0; } if (p.fix) v = 0;
+    p.t += dt; let v = p.v0, tx = p.lane; if (p.hold > 0) { p.hold -= dt; v = 0; } if (p.fix) v = 0; if (!W.green && !p.fix && (p.dir > 0 ? p.z > 48.5 && p.z < 50.2 : p.z > 57.8 && p.z < 59.4)) v = 0;   /* 빨간불이면 턱 앞에 선다 */
     if (p.kind === 'phone') tx += Math.sin(p.t * .7 + p.wob) * .42; if (p.kind === 'call' && !p.fix) { p.cp = (p.cp ?? rnd(2, 6)) - dt; if (p.cp < 0) { p.hold = rnd(.8, 1.6); p.cp = rnd(4, 8); } }
     if (p.shT > 0) { p.shT -= dt; tx = p.shX; }
     if (!p.fix) {
@@ -123,20 +123,20 @@ export class Crowd {
   }
   // 일부러 차는 사람: 먼지 쪽으로 다가와 서고, 발을 뒤로 뺐다가 찬다. 발을 빼는 동안 비키면 헛발질이 된다
   mean(p, dt, r) {
-    const dx = r.x - p.x, dz = r.z - p.z, ah = dz * p.dir, d = Math.hypot(dx, dz); if (p.mk) return { x: p.x, v: 0 }; if (this.off || ah > 3.4) return null; if (ah < .2) { p.done = 1; return null; }
-    if (d < .74 && this.inv <= 0) { p.mk = 1; p.mt = 0; p.v *= .3; p.vx = 0; p.f.forEach(f => { f.up = 0; f.ox = f.x; f.oy = f.y; f.oz = f.z; f.oa = f.a; }); this.onMean && this.onMean(p, 'see'); } return { x: r.x, v: d < 1.1 ? .8 : p.v0 };
+    const dx = r.x - p.x, dz = r.z - p.z, ah = dz * p.dir, d = Math.hypot(dx, dz); if (p.mk) return { x: p.x, v: 0 }; if (this.off || ah > 3.4) return null; if (ah < .2) { if (p.story) { p.dir *= -1; return { x: r.x, v: .6 }; } p.done = 1; return null; }
+    if (d < .74 && this.inv <= 0) { p.mk = 1; p.mt = 0; p.v *= .3; p.vx = 0; p.f.forEach(f => { f.up = 0; f.ox = f.x; f.oy = f.y; f.oz = f.z; f.oa = f.a; }); this.onMean && this.onMean(p, 'see'); } return { x: r.x, v: p.story ? Math.max(p.v0, 1.5) : d < 1.1 ? .8 : p.v0 };
   }
   boot(p, dt, r) {
     p.mt += dt; const s = Math.sin(p.h), c = Math.cos(p.h), [f, g] = p.f, put = (q, side, fw, y, a, k) => { q.x = lerp(q.ox, p.x + c * side + s * fw, k); q.z = lerp(q.oz, p.z - s * side + c * fw, k); q.y = lerp(q.oy, y, k); q.a = lerp(q.oa, a, k); q.yaw += wrap(p.h - q.yaw) * Math.min(1, k + .1); q.vx = q.vz = 0; };
     if (p.mk === 1) { const k = smooth(0, .3, p.mt), b = smooth(.15, .8, p.mt); put(g, -.085, .02, 0, 0, k); put(f, .07, -.32 * b, .15 * b, .85 * b, k); if (p.mt > .95) { p.mk = 2; p.mt = 0; p.did = 0; this.onMean && this.onMean(p, 'swing'); } }
     else if (p.mk === 2) { const k = Math.min(1, p.mt / .2), e = k * k * (3 - 2 * k); put(g, -.085, .02, 0, 0, 1); put(f, .05, lerp(-.32, .60, e), .15 - .11 * Math.sin(PI * Math.min(1, e * 1.1)) + .06 * e, lerp(.85, -.5, e), 1);
-      if (k > .45 && !p.did) { p.did = 1; const dx = r.x - p.x, dz = r.z - p.z, fw = dx * s + dz * c, sd = Math.abs(dx * c - dz * s); if (fw > 0 && fw < .92 && sd < .28 && !this.off) { p.hit = 1; this.inv = 2.8; r.sp = 0; r.boostT = 0; r.kick(s * 10.5 + rnd(-1, 1), c * 10.5); this.onMean(p, 'hit'); } else this.onMean(p, 'miss'); } if (p.mt > .34) { p.mk = 3; p.mt = 0; p.f.forEach(q => { q.ox = q.x; q.oy = q.y; q.oz = q.z; q.oa = q.a; }); } }
+      if (k > .45 && !p.did) { p.did = 1; const dx = r.x - p.x, dz = r.z - p.z, fw = dx * s + dz * c, sd = Math.abs(dx * c - dz * s); if (p.story || fw > 0 && fw < .92 && sd < .28 && !this.off) { p.hit = 1; this.inv = 2.8; r.sp = 0; r.boostT = 0; r.kick(s * 10.5 + rnd(-1, 1), c * 10.5); this.onMean(p, 'hit'); } else this.onMean(p, 'miss'); } if (p.mt > .34) { p.mk = 3; p.mt = 0; p.f.forEach(q => { q.ox = q.x; q.oy = q.y; q.oz = q.z; q.oa = q.a; }); } }
     else { const k = smooth(0, .4, p.mt); put(g, -.085, .02, 0, 0, 1); put(f, .085, .02, 0, 0, k); if (p.mt > (p.hit ? .7 : 1.1)) { p.mk = 0; p.done = 1; p.ph = .45; p.f.forEach(q => { q.up = 0; q.y = q.a = 0; q.tx = q.x; q.tz = q.z; q.k = 1; }); p.lane = clamp(p.x + (p.x > r.x ? .5 : -.5), this.x0, this.x1); } }
   }
   // 먼지와 발. 떠 있는 발에 닿으면 차이고, 디딘 발에 닿으면 부딪힌다
   touch(r, dt) {
     if (this.off || r.y > .15) return; for (const p of this.p) {
-      if (Math.abs(p.z - r.z) > 1.5 || Math.abs(p.x - r.x) > 1.1) continue; const L = p.f.map(f => ({ f, x: f.x, z: f.z, yaw: f.yaw, h: p.kind === 'kid' ? .05 : .09, w: p.kind === 'kid' ? .035 : .046, y: f.y, mv: f.up && f.k < .97, vx: f.vx, vz: f.vz })); if (p.bag === 'case') L.push({ x: p.cs.x, z: p.cs.z, yaw: p.cs.yaw + PI / 2, h: .13, w: .09, y: 0, mv: p.v > .3, vx: p.vx, vz: p.v * p.dir, cs: 1 });
+      if (p.dad || Math.abs(p.z - r.z) > 1.5 || Math.abs(p.x - r.x) > 1.1) continue; const L = p.f.map(f => ({ f, x: f.x, z: f.z, yaw: f.yaw, h: p.kind === 'kid' ? .05 : .09, w: p.kind === 'kid' ? .035 : .046, y: f.y, mv: f.up && f.k < .97, vx: f.vx, vz: f.vz })); if (p.bag === 'case') L.push({ x: p.cs.x, z: p.cs.z, yaw: p.cs.yaw + PI / 2, h: .13, w: .09, y: 0, mv: p.v > .3, vx: p.vx, vz: p.v * p.dir, cs: 1 });
       for (const q of L) {
         if (q.y > .17) continue; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), t = clamp((r.x - q.x) * s + (r.z - q.z) * c, -q.h, q.h); let dx = r.x - q.x - s * t, dz = r.z - q.z - c * t, d = Math.hypot(dx, dz); const R = RR + q.w - .012; if (d >= R) continue; if (d < 1e-4) { dx = 1; dz = 0; d = 1; } dx /= d; dz /= d;
         const into = -((Math.sin(r.h) * r.sp - q.vx) * dx + (Math.cos(r.h) * r.sp - q.vz) * dz); r.x += dx * (R - d) * .8; r.z += dz * (R - d) * .8; if (this.inv > 0 || p.mk) continue;

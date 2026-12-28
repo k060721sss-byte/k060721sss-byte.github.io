@@ -17,13 +17,13 @@ function title() { clearWaits(); ST.idle(); UI.mode('title'); UI.cls('hud', 0); 
 async function start() { if (!ready) return; AU.unlock(); document.activeElement && document.activeElement.blur(); sfx('ui_ok'); A.fn = A.ft = 0; A.minF = 999; await ST.begin({ onEnd: card }); }
 function card() {
   UI.mode('card'); S.st = 'card'; const d = $('#cS'); d.textContent = ''; const row = (a, b) => { const t = document.createElement('dt'), e = document.createElement('dd'); t.textContent = a; e.textContent = b; d.append(t, e); };
-  row('걸린 시간', UI.fmt(A.t)); row('부딪힘', A.bumps + '번'); row('일부러 차임', (A.kicked || 0) + '번'); row('피한 발길질', (A.dodge || 0) + '번'); row('분실물 상자', A.box + '번'); row('비켜 준 사람', (A.f.clear || 0) + '명'); row('먼지통', A.got + '/5'); row('엿듣기', A.heard ? '들음' : '지나침'); row('화면', `평균 ${Math.round(A.fn / Math.max(.1, A.ft))}fps, 최저 ${A.minF > 900 ? '-' : Math.round(A.minF)}fps, 화질 ${QN[R.tier.name]}`);
+  row('걸린 시간', UI.fmt(A.t)); row('부딪힘', A.bumps + '번'); row('일부러 차임', (A.kicked || 0) + '번'); row('피한 발길질', (A.dodge || 0) + '번'); row('분실물 상자', A.box + '번'); row('비켜 준 사람', (A.f.clear || 0) + '명'); row('먼지통', A.got + '/5'); row('잘못 짚은 발자국', (A.miss || 0) + '번'); row('화면', `평균 ${Math.round(A.fn / Math.max(.1, A.ft))}fps, 최저 ${A.minF > 900 ? '-' : Math.round(A.minF)}fps, 화질 ${QN[R.tier.name]}`);
   $('#cD').textContent = A.bumps ? A.box ? '사람들은 끝까지 나를 못 봤다. 상자는 나를 봤다.' : '몇 번 차였지만, 아무도 나를 멈추지 못했다.' : '한 번도 안 부딪혔다. 아무도 내가 지나간 걸 모른다.'; sfx('stamp', .7); $('#cMain').focus({ preventScroll: true });
 }
 
 // ───── 불러오기
 async function boot() {
-  R.size(); cam.size(); const [, props] = await Promise.all([rob.load(), glb('props'), document.fonts ? Promise.race([document.fonts.load('40px Jua', '노선도'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]);
+  R.size(); cam.size(); const [, props] = await Promise.all([rob.load(), glb('props'), document.fonts ? Promise.race([document.fonts.load('40px Jua', '솔밭공원'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]);
   rob.setTier({ shadow: 0 }); const iv = setInterval(() => { G.t += .02; tickWaits(); }, 20); await ST.build(props.scene); clearInterval(iv); title(); if (!R.fixed) R.bench(draw); else draw(); ready = true; const b = $('#start'); b.disabled = false; b.textContent = '걸어 보기'; if (!/debug=hold/.test(location.search)) requestAnimationFrame(loop);
   AU.grab(['title', 'snow', 'ui', 'ui_ok', 'motor', 'suction', 'bump_soft', 'bump_hard', 'boost', 'voice_blip', 'mumble_dad', 'mumble_mom', 'mumble_kid', 'snow_step', 'gulp', 'memory_in', 'jingle_start', 'jingle_done', 'jingle_error', 'box_fall', 'door_creak', 'stamp', 'swipe']);
 }
@@ -49,5 +49,5 @@ function mute() { AU.mute(!AU.A.muted); document.body.classList.toggle('muted', 
 const den = [...document.querySelectorAll('.dens button')], pickD = n => { ST.dens = n; den.forEach(b => b.setAttribute('aria-checked', +b.dataset.n === n)); }; den.forEach(b => b.onclick = () => { AU.unlock(); sfx('ui'); pickD(+b.dataset.n); if (ready) title(); }); pickD(ST.dens);
 $('#start').onclick = start; $('#cMain').onclick = start; $('#cHome').onclick = title; if (isTouch) $('#keys').textContent = '왼쪽을 밀어 움직이고, 오른쪽 단추를 쓴다'; else for (const [a, b] of [['WASD', '움직이기'], ['Space', '돌진'], ['E', '비키게'], ['Q', '멈추게']]) { const e = document.createElement('kbd'); e.textContent = a; $('#keys').append(e, b); }
 addEventListener('resize', () => { R.size(); cam.size(); });
-if (G.debug) Object.assign(window, { G, W, R, rob, cam, A, S, T, step, draw, voice, title, start, crowd: () => ST.crowd });
+if (G.debug) Object.assign(window, { G, W, R, rob, cam, A, S, T, step, draw, voice, title, start, ST, crowd: () => ST.crowd });
 boot().catch(e => { console.error(e); document.body.classList.add('nonet'); });

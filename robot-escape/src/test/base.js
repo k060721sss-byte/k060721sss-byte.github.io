@@ -1,0 +1,6 @@
+// 본편을 열고 도구를 준비한다
+const { chromium } = require('playwright'); const S0=require('./shot.js');
+module.exports = async (o={})=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:o.w||960,height:o.h||540},hasTouch:!!o.t,isMobile:!!o.t})).newPage();p.on('pageerror',e=>console.log('[E]',e.stack.slice(0,700)));p.on('console',m=>{if(/error|warn/.test(m.type())&&!/ERR_|Failed to load|parallel|GPU stall/.test(m.text())||/^#/.test(m.text()))console.log('[C]',m.text().slice(0,900));});
+await p.goto(`http://localhost:${process.env.PORT}/robot-escape/?debug&q=${o.q||'low'}&lang=${o.lang||'ko'}`);await p.waitForFunction(()=>window.GAME&&document.body.classList.contains('ready'),null,{timeout:90000});
+await p.evaluate(()=>{Object.assign(window,GAME);window.run=async(n,f)=>{for(let i=0;i<n;i++){if(f&&f(i))return i;step(1/30);for(let j=0;j<6;j++)await null;if(i%6===0)await new Promise(r=>setTimeout(r));}return n;};});
+const shot=async(n)=>{await p.evaluate(()=>draw());await p.waitForTimeout(150);await p.screenshot({path:__dirname+'/'+n+'.png'});};return{b,p,shot};};
