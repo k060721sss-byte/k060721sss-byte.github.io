@@ -1,9 +1,6 @@
 /* 인도 시험판에서만 쓰는 것 */
-.street #poster { display: none; }
-#fade { position: fixed; inset: 0; z-index: 9; background: #05070d; opacity: 1; pointer-events: none; transition: opacity .5s; } .lit #fade { opacity: 0; }
 .street[data-mode="title"] #c { filter: brightness(.62) saturate(.95); } .street #title { z-index: 10; }
 .dens { display: flex; gap: 8px; margin: 0 0 18px; } .dens button { border: 0; min-height: 46px; padding: 0 20px; border-radius: 23px; font: 400 18px Jua, sans-serif; color: var(--ink); background: rgba(10, 16, 32, .55); cursor: pointer; } .dens button[aria-checked="true"] { background: #fff4e2; color: #3b2a1e; } .dens button:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
-#hits { position: absolute; left: max(18px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 80px); display: flex; gap: 6px; opacity: 0; transition: opacity .3s; } #hits.on { opacity: 1; } #hits i { width: 15px; height: 24px; border-radius: 50% 50% 46% 46% / 36% 36% 60% 60%; background: rgba(255, 247, 234, .28); } #hits i.on { background: var(--red); animation: pop .35s; }
 #fps { position: fixed; z-index: 20; left: max(16px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 13px; color: rgba(255, 247, 234, .8); text-shadow: 0 1px 4px #000; pointer-events: none; font-variant-numeric: tabular-nums; }
 #listen { position: fixed; z-index: 6; left: 50%; top: 40%; width: 84px; margin-left: -42px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: 0 1px 6px #000; } #listen.on { opacity: 1; } #listen svg { width: 62px; transform: rotate(-90deg); } #listen circle { fill: none; stroke: rgba(10, 16, 32, .5); stroke-width: 7; } #listen #lisC { stroke: var(--cy); stroke-dasharray: 0 100; } #listen span { display: block; font-size: 16px; white-space: nowrap; }
 .street #btns button.wait { opacity: .42; } .street #btns button.weak { box-shadow: inset 0 0 0 2px rgba(255, 180, 90, .8); }
@@ -20,3 +17,7 @@
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) { .street.touch.hud #sub { left: 24px; right: 306px; bottom: 18px; } .street.touch.hud #sub p { font-size: 18px; } }
 @media (min-aspect-ratio: 4/5) and (min-height: 481px) { .street.hud #sub { width: min(calc(100vw - 540px), 760px); } }
 .street #sub p { word-break: keep-all; text-wrap: balance; }
+/* 본편: 인도에 있을 때만 단추가 바뀐다 */
+body:not(.street) :is(#bClear, #bStop2), .street :is(#bVoice, #bStop, #draw, #eye) { display: none !important; }
+/* 동그라미가 목숨처럼 보이지 않게, 먼지통 수는 주울 때만 글로 알린다 */
+.street #mems { display: none; }

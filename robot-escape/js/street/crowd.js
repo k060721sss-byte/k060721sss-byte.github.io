@@ -10,6 +10,7 @@ export const SAY = {
   case: { who: '캐리어 끄는 사람', kick: ['뭐가 걸렸어?', '아, 바퀴야 뭐야.'], snd: ['mumble_mom', .95] },
   call: { who: '전화하는 사람', kick: ['아니, 너 말고. 발밑에 뭐가 있어.', '잠깐만. 나 지금 뭐 찼어.'], snd: ['mumble_dad', 1.15] },
   coat: { who: '지나가던 사람', kick: ['어머, 뭐야.', '누가 이걸 길에 놔뒀어.', '아이, 깜짝이야.'], snd: ['mumble_mom', 1] },
+  mean: { who: '심술 난 사람', kick: ['저리 가.'], snd: ['mumble_dad', .8] },
   kid: { who: '아이', kick: ['미안해, 청소기야.'], snd: ['mumble_kid', 1] },
 };
 // 이 거리(m) 안의 발에서 카메라를 가리는 것은 점점이 비운다
@@ -79,7 +80,7 @@ export class Crowd {
   // ───── 태어나고 사라지기
   make(kind, dir, x, z) {
     kind = kind || pick(['office', 'office', 'office', 'phone', 'coat', 'coat', 'call', 'case']); const kid = kind === 'kid', s = kid ? .64 : rnd(.93, 1.07), p = { kind, dir, x, z, lane: x, h: dir > 0 ? 0 : PI, s, v0: kid ? .85 : kind === 'phone' ? rnd(.85, 1.1) : kind === 'coat' ? rnd(1.0, 1.3) : rnd(1.2, 1.6), v: 0, vx: 0, ph: Math.random(), st: 'walk', t: 0, wob: rnd(9), shift: 0, shT: 0, hold: 0, seed: Math.random(), said: 0 }; p.v = p.v0;
-    const suit = kind === 'office' || kind === 'call' || kind === 'case' && Math.random() < .5; p.leg = suit ? { c: pick(DARK), k: 0, r: [.088, .073, .078] } : Math.random() < .55 ? { c: pick(DENIM), k: 1, r: [.086, .066, .062] } : { c: pick([0x17181c, 0x2a2523, 0x3b3f49]), k: 3, r: [.078, .055, .042] };
+    const suit = kind === 'office' || kind === 'mean' || kind === 'call' || kind === 'case' && Math.random() < .5; p.leg = suit ? { c: pick(DARK), k: 0, r: [.088, .073, .078] } : Math.random() < .55 ? { c: pick(DENIM), k: 1, r: [.086, .066, .062] } : { c: pick([0x17181c, 0x2a2523, 0x3b3f49]), k: 3, r: [.078, .055, .042] };
     p.shoe = kid ? 'boot_kid' : suit ? 'loafer' : p.leg.k === 3 ? pick(['sneaker_w', 'loafer']) : pick(['sneaker', 'sneaker_w']); p.sc = kid ? 1 : p.shoe === 'sneaker_w' ? 1.1 : 1; p.shC = p.shoe === 'loafer' ? pick([0xffffff, 0xffffff, 0x9a7a66]) : pick([0xffffff, 0xffffff, 0x8f98ad, 0xd8a0a0, 0x7f8f7f]);
     const puff = kid || Math.random() < (suit ? .3 : .6); p.coat = { t: puff ? 'puff' : 'wool', c: kid ? 0xe0a82e : pick(puff ? PUFC : COAT), hem: kid ? .42 : puff ? pick([.38, .44, .74]) : suit ? pick([.60, .80, .84]) : pick([.52, .66]) }; if (kid) p.leg = { c: 0x34486b, k: 1, r: [.078, .066, .064] };
     p.bag = kind === 'case' ? 'case' : kind === 'office' && Math.random() < .6 ? 'bag' : kind === 'coat' && Math.random() < .5 ? 'tote' : 0; p.bagC = pick(kind === 'case' ? [0xd8d2c6, 0x2f4a6b, 0xb8483a, 0x5d6b62] : [0x2a1c14, 0x16181d, 0x5b3b26, 0xcfc3ac]); p.skin = pick([0xd9a383, 0xe6b799, 0x23252c, 0x5a3030]);
@@ -87,7 +88,7 @@ export class Crowd {
   }
   spawn(rz, any) { const d = Math.random() < this.dirF ? 1 : -1, side = d > 0 ? -.55 : .65; let z = any ? rz + rnd(2.4, 17) : d > 0 ? rz - rnd(3.6, 5.2) : rz + rnd(15.5, 18); if (any && Math.random() < .12) z = rz - rnd(2, 4); if (z > this.z1) z = this.z1 + rnd(0, 1); return this.make(null, d, clamp(side + rnd(-1.05, 1.05), this.x0, this.x1), z); }
   // 앞에서 듣는 안내 음성. 알아들은 사람 수를 준다
-  hear(kind, r, pow) { let n = 0; for (const p of this.p) { const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); if (p.fix || d > (kind === 'stop' ? 3.4 : 2.9) * pow) continue; if (kind === 'stop') { p.hold = Math.max(p.hold, 1.5 * pow + .2); n++; } else if (Math.abs(dx) < .75) { p.shift = (dx || rnd(-1, 1)) < 0 ? -1 : 1; if (p.x * p.shift > 1.25) p.shift *= -1; p.shX = r.x + p.shift * .78; p.shT = 2.4; n++; } } return n; }
+  hear(kind, r, pow) { let n = 0; for (const p of this.p) { const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); if (p.fix || p.kind === 'mean' && !p.done || d > (kind === 'stop' ? 3.4 : 2.9) * pow) continue; if (kind === 'stop') { p.hold = Math.max(p.hold, 1.5 * pow + .2); n++; } else if (Math.abs(dx) < .75) { p.shift = (dx || rnd(-1, 1)) < 0 ? -1 : 1; if (p.x * p.shift > 1.25) p.shift *= -1; p.shX = r.x + p.shift * .78; p.shT = 2.4; n++; } } return n; }
   update(dt, r, W) {
     const P = this.p; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.fix || p.keep && p.z > r.z - 6) continue; if (p.z < r.z - 5.5 || p.z > r.z + 18.5 || p.z > this.z1 + 1.2) P.splice(i, 1); }
     const live = P.reduce((a, p) => a + (p.fix ? 0 : 1), 0); if (live < this.want && this.wait <= 0) { this.spawn(r.z); this.wait = .12; } this.wait = (this.wait || 0) - dt;
@@ -105,8 +106,10 @@ export class Crowd {
       const ah = (r.z - p.z) * p.dir, dx = r.x - p.x; if (p.dir > 0 && ah > -.2 && ah < 2.1 && Math.abs(dx) < .5 && p.kind !== 'phone') { p.side = p.side || (dx > 0 ? -1 : 1); let q = r.x + p.side * .58; if (q < this.x0 || q > this.x1) { p.side *= -1; q = r.x + p.side * .58; } tx = q; if (ah < .9 && Math.abs(dx) < .36) v = Math.min(v, .75); } else p.side = 0;
       if (p.kind === 'kid') { const d = Math.hypot(dx, r.z - p.z); if (!p.said && d < 2.3) { p.said = 1; p.hold = 2.8; p.look = 3; this.onKid && this.onKid(p); } if (p.hold <= 0 && Math.abs(dx) < .5 && ah > 0 && ah < 1.6) tx = r.x + (dx > 0 ? -1 : 1) * .7; }
     }
+    if (p.kind === 'mean' && !p.done) { const q = this.mean(p, dt, r); if (q) { tx = q.x; v = q.v; } }
     tx = clamp(tx, this.x0, this.x1); const wv = clamp((tx - p.x) * 1.9, -.75, .75) * clamp(p.v / .6); p.v = damp(p.v, v, v < p.v ? 9 : 4, dt); p.vx = damp(p.vx, wv, 6, dt); const ox = p.x; p.x += p.vx * dt; p.z += p.v * p.dir * dt; p.x = clamp(p.x, this.x0 - .1, this.x1 + .1);
-    let wh = p.v > .15 ? Math.atan2(p.vx * .8, p.v * p.dir) : p.h; if (p.look > 0) { p.look -= dt; if (p.v < .3) wh = Math.atan2(r.x - p.x, r.z - p.z); } if (p.fix) wh = p.fh; p.h += clamp(wrap(wh - p.h), -dt * 3.2, dt * 3.2);
+    let wh = p.v > .15 ? Math.atan2(p.vx * .8, p.v * p.dir) : p.h; if (p.look > 0) { p.look -= dt; if (p.v < .3) wh = Math.atan2(r.x - p.x, r.z - p.z); } if (p.fix) wh = p.fh; if (p.mk) wh = p.mk === 1 ? Math.atan2(r.x - p.x, r.z - p.z) : p.h; p.h += clamp(wrap(wh - p.h), -dt * 3.2, dt * 3.2);
+    if (p.mk) { this.boot(p, dt, r); return; }
     // 걸음
     const s = p.s, T0 = clamp((.2 + .38 * p.v) * s / Math.max(p.v, .2), .34, .62), cyc = T0 * 2, turn = Math.abs(wrap(p.h - p.f[0].yaw)) + Math.abs(wrap(p.h - p.f[1].yaw)) > .7, sw = p.f.some((f, i) => (p.ph + i * .5) % 1 < SW); if (p.v > .04 || sw || turn) p.ph = (p.ph + dt / cyc) % 1;
     const hx = Math.sin(p.h), hz = Math.cos(p.h), mx = p.vx, mz = p.v * p.dir; p.f.forEach((f, i) => {
@@ -118,13 +121,25 @@ export class Crowd {
     });
     if (p.bag === 'case') { const c = p.cs, ax = p.x - hz * .2, az = p.z + hx * .2, dx = ax - c.x, dz = az - c.z, d = Math.hypot(dx, dz) || 1, q = d - .5; c.x += dx / d * q; c.z += dz / d * q; c.yaw = Math.atan2(dx, dz); }
   }
+  // 일부러 차는 사람: 먼지 쪽으로 다가와 서고, 발을 뒤로 뺐다가 찬다. 발을 빼는 동안 비키면 헛발질이 된다
+  mean(p, dt, r) {
+    const dx = r.x - p.x, dz = r.z - p.z, ah = dz * p.dir, d = Math.hypot(dx, dz); if (p.mk) return { x: p.x, v: 0 }; if (this.off || ah > 3.4) return null; if (ah < .2) { p.done = 1; return null; }
+    if (d < .74 && this.inv <= 0) { p.mk = 1; p.mt = 0; p.v *= .3; p.vx = 0; p.f.forEach(f => { f.up = 0; f.ox = f.x; f.oy = f.y; f.oz = f.z; f.oa = f.a; }); this.onMean && this.onMean(p, 'see'); } return { x: r.x, v: d < 1.1 ? .8 : p.v0 };
+  }
+  boot(p, dt, r) {
+    p.mt += dt; const s = Math.sin(p.h), c = Math.cos(p.h), [f, g] = p.f, put = (q, side, fw, y, a, k) => { q.x = lerp(q.ox, p.x + c * side + s * fw, k); q.z = lerp(q.oz, p.z - s * side + c * fw, k); q.y = lerp(q.oy, y, k); q.a = lerp(q.oa, a, k); q.yaw += wrap(p.h - q.yaw) * Math.min(1, k + .1); q.vx = q.vz = 0; };
+    if (p.mk === 1) { const k = smooth(0, .3, p.mt), b = smooth(.15, .8, p.mt); put(g, -.085, .02, 0, 0, k); put(f, .07, -.32 * b, .15 * b, .85 * b, k); if (p.mt > .95) { p.mk = 2; p.mt = 0; p.did = 0; this.onMean && this.onMean(p, 'swing'); } }
+    else if (p.mk === 2) { const k = Math.min(1, p.mt / .2), e = k * k * (3 - 2 * k); put(g, -.085, .02, 0, 0, 1); put(f, .05, lerp(-.32, .60, e), .15 - .11 * Math.sin(PI * Math.min(1, e * 1.1)) + .06 * e, lerp(.85, -.5, e), 1);
+      if (k > .45 && !p.did) { p.did = 1; const dx = r.x - p.x, dz = r.z - p.z, fw = dx * s + dz * c, sd = Math.abs(dx * c - dz * s); if (fw > 0 && fw < .92 && sd < .28 && !this.off) { p.hit = 1; this.inv = 2.8; r.sp = 0; r.boostT = 0; r.kick(s * 10.5 + rnd(-1, 1), c * 10.5); this.onMean(p, 'hit'); } else this.onMean(p, 'miss'); } if (p.mt > .34) { p.mk = 3; p.mt = 0; p.f.forEach(q => { q.ox = q.x; q.oy = q.y; q.oz = q.z; q.oa = q.a; }); } }
+    else { const k = smooth(0, .4, p.mt); put(g, -.085, .02, 0, 0, 1); put(f, .085, .02, 0, 0, k); if (p.mt > (p.hit ? .7 : 1.1)) { p.mk = 0; p.done = 1; p.ph = .45; p.f.forEach(q => { q.up = 0; q.y = q.a = 0; q.tx = q.x; q.tz = q.z; q.k = 1; }); p.lane = clamp(p.x + (p.x > r.x ? .5 : -.5), this.x0, this.x1); } }
+  }
   // 먼지와 발. 떠 있는 발에 닿으면 차이고, 디딘 발에 닿으면 부딪힌다
   touch(r, dt) {
     if (this.off || r.y > .15) return; for (const p of this.p) {
       if (Math.abs(p.z - r.z) > 1.5 || Math.abs(p.x - r.x) > 1.1) continue; const L = p.f.map(f => ({ f, x: f.x, z: f.z, yaw: f.yaw, h: p.kind === 'kid' ? .05 : .09, w: p.kind === 'kid' ? .035 : .046, y: f.y, mv: f.up && f.k < .97, vx: f.vx, vz: f.vz })); if (p.bag === 'case') L.push({ x: p.cs.x, z: p.cs.z, yaw: p.cs.yaw + PI / 2, h: .13, w: .09, y: 0, mv: p.v > .3, vx: p.vx, vz: p.v * p.dir, cs: 1 });
       for (const q of L) {
         if (q.y > .17) continue; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), t = clamp((r.x - q.x) * s + (r.z - q.z) * c, -q.h, q.h); let dx = r.x - q.x - s * t, dz = r.z - q.z - c * t, d = Math.hypot(dx, dz); const R = RR + q.w - .012; if (d >= R) continue; if (d < 1e-4) { dx = 1; dz = 0; d = 1; } dx /= d; dz /= d;
-        const into = -((Math.sin(r.h) * r.sp - q.vx) * dx + (Math.cos(r.h) * r.sp - q.vz) * dz); r.x += dx * (R - d) * .8; r.z += dz * (R - d) * .8; if (this.inv > 0) continue;
+        const into = -((Math.sin(r.h) * r.sp - q.vx) * dx + (Math.cos(r.h) * r.sp - q.vz) * dz); r.x += dx * (R - d) * .8; r.z += dz * (R - d) * .8; if (this.inv > 0 || p.mk) continue;
         if (q.mv && into > .5) { this.inv = 1.3; this.react(p, r); const sp = Math.min(2.6, 1 + Math.hypot(q.vx, q.vz) * .45), m = Math.hypot(q.vx, q.vz) || 1; r.kick((q.vx / m * .75 + dx * .5) * sp, (q.vz / m * .75 + dz * .5) * sp); this.onHit && this.onHit(p, 'kick', q.cs); }
         else if (into > .62) { this.inv = 1.1; this.react(p, r); r.kick(dx * into * .8, dz * into * .8); r.sp *= .2; r.boostT = 0; this.onHit && this.onHit(p, 'bump', q.cs); }
       }
