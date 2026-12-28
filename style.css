@@ -270,6 +270,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .reads-list a:hover b { color: var(--accent); }
 .reads-all { margin: 20px 0 0; font-weight: 700; font-size: 15px; }
 .reads-all { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+@media (min-width: 481px) { .reads-all a[href="/devlog/"] { display: none; } }
 .reads-all a:hover { color: var(--accent); }
 
 /* ── 연락하기 ── */
@@ -390,6 +391,6 @@ main { transition: transform 1s cubic-bezier(.6,-.3,.4,1.3); }
 /* 로고 눌렀을 때 숨은 한마디 */
 .hint.secret { color: var(--ink); font-size: 22px; max-width: 92vw; line-height: 1.3; animation: none; transform: rotate(-1deg); }
 
-@media (max-width: 480px) { .top-link[href="/devlog/"] { display: none; } } /* 폰에선 자리가 없다. 개발일지는 읽을거리 아래와 맨 밑에 있다 */
+@media (max-width: 480px) { .top-link[href="/devlog/"] { display: none; } } /* 폰에선 자리가 없다. 대신 읽을거리 안에 넣는다 */
 @media (max-width: 350px) { .top-link { display: none; } } /* 로그인 버튼 자리. 읽을거리는 아래에도 있다 */
 @media (max-width: 400px) { html[lang="en"] .top-link { display: none; } }
