@@ -15,7 +15,7 @@
 
 ## 로그인·기록 연동
 - `account.js`: 구글 로그인과 기록 맞추기. 홈과 게임들이 이 파일 하나를 같이 쓴다. 고치면 로그인한 모든 게임에 바로 영향이 간다. 새 게임 붙이는 법은 파일 맨 위에.
-- `account-ui.js`: 홈 오른쪽 위 버튼과 창. `login/`: 구글에서 돌아오는 페이지(토큰이 주소에 붙어 오므로 집계·광고 스크립트를 넣지 말 것).
+- `account-ui.js`: 홈 오른쪽 위 버튼과 창(최근 플레이, 가장 좋아하는 게임. 플레이 시간은 `account.js`가 센다). `login/`: 구글에서 돌아오는 페이지(토큰이 주소에 붙어 오므로 집계·광고 스크립트를 넣지 말 것).
 - 서버는 `supabase/account.sql`. `account.js`의 `CLIENT_ID`가 비어 있으면 버튼이 숨고 전부 꺼진다.
 - 구글 콘솔: OAuth 클라이언트(웹), 승인된 리디렉션 URI `https://5bunman.kr/login/`. Supabase: Authentication → Providers → Google 켜고 Client IDs에 같은 ID. 비밀키는 이 방식에서 쓰지 않는다.
 - 받는 정보나 저장 내용이 바뀌면 `privacy/`도 고칠 것.

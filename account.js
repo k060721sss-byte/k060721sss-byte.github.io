@@ -1,6 +1,6 @@
 // 5분만 계정: 구글 로그인 + 게임 기록을 계정에 저장하고 다른 기기·브라우저에서 이어 준다.
 //   홈과 5bunman.kr 아래 게임들이 이 파일 하나를 같이 불러온다 (<script async src="https://5bunman.kr/account.js">).
-//   로그인하지 않은 사람에게는 아무 일도 하지 않는다. 서버 표·함수는 supabase/account.sql.
+//   로그인하지 않으면 서버에는 아무것도 보내지 않는다 (플레이 시간만 이 기기에 적어 둔다). 서버 표·함수는 supabase/account.sql.
 //
 // 기록은 각 게임이 쓰던 localStorage를 그대로 읽고 쓴다. 게임은 저장을 따로 부를 필요가 없고,
 // 다른 기기 기록을 받아 와서 localStorage가 바뀌면 document에 "acct:changed"(detail = 바뀐 게임 이름들)가 오니 그때 다시 읽으면 된다.
@@ -207,6 +207,45 @@
     },
   };
 
+  /* ── 플레이 시간 ── */
+  // 어느 게임을 얼마나, 마지막으로 언제 했는지. { 게임: { 기기: { sec, at } } }
+  // 기기마다 따로 세어 두면 여러 번 합쳐도 두 배가 되지 않는다. 서버에는 각 게임 기록의 plays 칸에 같이 담긴다.
+  const P_KEY = "5bunman.plays", DEV_KEY = "5bunman.dev";
+  GAMES["what-if-wars"] = { read: () => null, write() {}, merge: (base, l) => l };   // 주소가 달라 기록은 못 읽고, 홈에서 들어간 때만 안다
+  function played(name, sec) {
+    let dev = get(DEV_KEY);
+    if (!dev) set(DEV_KEY, dev = Math.random().toString(36).slice(2, 10));
+    const all = get(P_KEY) || {}, mine = (all[name] = all[name] || {}), p = mine[dev] || { sec: 0 };
+    mine[dev] = { sec: p.sec + sec, at: Date.now() };
+    set(P_KEY, all);
+  }
+  const mergePlays = (l, r) => {
+    const out = { ...r };
+    for (const [dev, p] of Object.entries(l || {})) {
+      const q = out[dev];
+      out[dev] = q ? { sec: Math.max(p.sec, q.sec), at: Math.max(p.at, q.at) } : p;
+    }
+    return Object.keys(out).length ? out : null;
+  };
+  // plays를 뺀 게임 기록. 없으면 null
+  const recOf = (d) => { const { plays, ...rec } = d || {}; return Object.keys(rec).length ? rec : null; };
+  const pack = (rec, plays) => (rec || plays ? { ...rec, ...(plays ? { plays } : {}) } : null);
+  for (const [name, g] of Object.entries(GAMES)) {
+    const { read, write, merge } = g;
+    g.read = () => pack(read(), (get(P_KEY) || {})[name]);
+    // keep = 게임 기록은 그대로고 플레이 시간만 바뀜
+    g.write = (d, keep) => {
+      if (!keep) write(recOf(d));
+      const all = get(P_KEY) || {};
+      if (d && d.plays) all[name] = d.plays; else delete all[name];
+      set(P_KEY, Object.keys(all).length ? all : null);
+    };
+    g.merge = (base, l, r) => {
+      const lr = recOf(l), rr = recOf(r);
+      return pack(lr ? merge(recOf(base), lr, rr) : rr, mergePlays(l.plays, r && r.plays));
+    };
+  }
+
   /* ── 서버 ── */
   const post = (path, body, token, keepalive) => fetch(API + path, {
     method: "POST", cache: "no-store", keepalive: !!keepalive && JSON.stringify(body).length < 60000,   // keepalive는 64KB까지만 된다
@@ -249,12 +288,12 @@
 
   const baseOf = (uid) => { const b = get(B_KEY); return b && b.uid === uid ? b : { uid, games: {} }; };
   const upAt = {};   // 게임마다 마지막으로 올린 때
-  // 이 기기에서 바뀐 게임이 있나. soon = 자주 올리지 않는 게임은 때가 됐을 때만 센다
+  // 이 기기에서 바뀐 게임이 있나. soon = 게임 하는 중간에 볼 때: 플레이 시간만 늘었거나 자주 올리지 않는 게임이면 아직 아니다
   function dirty(soon) {
     const s = session();
     if (!s) return false;
     const b = baseOf(s.uid).games;
-    return Object.keys(GAMES).some((g) => { if (soon && GAMES[g].every && Date.now() - (upAt[g] || 0) < GAMES[g].every) return false; const l = GAMES[g].read(); return l && !(b[g] && same(l, b[g].data)); });
+    return Object.keys(GAMES).some((g) => { if (soon && GAMES[g].every && Date.now() - (upAt[g] || 0) < GAMES[g].every) return false; const l = GAMES[g].read(), d = b[g] && b[g].data; return soon ? recOf(l) && !(d && same(recOf(l), recOf(d) || {})) : l && !(d && same(l, d)); });
   }
   const same = (l, d) => { const { gen, ...rest } = d; return eq(l, rest); };   // gen은 서버에만 있는 값
 
@@ -291,7 +330,11 @@
           // 기다리는 동안에도 게임은 계속되니 지금 기록에 한 번 더 합친다
           const now = foreign ? null : g.read();
           const last = now && out ? g.merge(b && b.data, now, out) : out;
-          if (!last ? now || foreign : !now || !same(now, last)) { g.write(last); changed.push(name); }
+          if (!last ? now || foreign : !now || !same(now, last)) {
+            const keep = !foreign && (recOf(last) ? !!recOf(now) && same(recOf(now), recOf(last)) : !recOf(now));
+            g.write(last, keep);
+            if (!keep) changed.push(name);
+          }
           if (row) base.games[name] = row; else delete base.games[name];
         }
         set(B_KEY, base);
@@ -341,7 +384,7 @@
     if (!(await sync(false)) || dirty()) return false;
     const t = await token().catch(() => null);
     if (t) await post("/auth/v1/logout?scope=local", {}, t).catch(() => {});
-    set(S_KEY, null); set(B_KEY, null);
+    set(S_KEY, null); set(B_KEY, null); set(DEV_KEY, null);
     Object.values(GAMES).forEach((g) => g.write(null));
     set("5bunman.acct.rev", { at: Date.now(), games: Object.keys(GAMES) });
     tell("acct:changed", Object.keys(GAMES)); tell("acct:state");
@@ -372,7 +415,14 @@
     on, login, finish, logout, remove, inApp, sync,
     get user() { const s = session(); return s ? { email: s.email } : null; },
     get status() { return { savedAt, failed }; },
-    games: Object.keys(GAMES), read: (g) => GAMES[g].read(),
+    played,
+    // 한 적 있는 게임들 [{ game, sec(모든 기기 합), at(마지막으로 한 때) }]
+    get plays() {
+      return Object.entries(get(P_KEY) || {}).map(([game, devs]) => {
+        const v = Object.values(devs);
+        return { game, sec: v.reduce((a, p) => a + p.sec, 0), at: Math.max(...v.map((p) => p.at)) };
+      });
+    },
   };
   if (!on) return;
 
@@ -381,6 +431,13 @@
     if (e.key === S_KEY) tell("acct:state");
   });
   if (location.pathname.indexOf("/login/") === 0) return;   // 로그인 처리 중인 페이지는 finish가 맞춘다
+  // 게임 화면을 보면서 손을 대고 있는 동안만 센다 (켜 두고 자리를 비운 시간은 빼고)
+  const here = location.pathname.split("/")[1];
+  if (GAMES[here]) {
+    let touched = Date.now();
+    ["pointerdown", "pointermove", "keydown"].forEach((n) => addEventListener(n, () => { touched = Date.now(); }, { capture: true, passive: true }));
+    setInterval(() => { if (!document.hidden && Date.now() - touched < 60000) played(here, 5); }, 5000);
+  }
   let last = Date.now();
   sync(true);
   setInterval(() => { if (!document.hidden && dirty(true)) sync(false); }, 20000);

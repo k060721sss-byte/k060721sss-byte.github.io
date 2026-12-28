@@ -70,16 +70,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .acct-go:disabled, .acct-foot button:disabled { opacity: .5; cursor: default; }
 .acct-fine { margin-top: 12px !important; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
 .acct-fine a { text-decoration: underline; text-underline-offset: 3px; }
-.acct-mail { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acct-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 15px; }
-.acct-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1.5px solid var(--soft); }
-.acct-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acct-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.acct-head svg { flex: none; }
+.acct-who { min-width: 0; line-height: 1.35; }
+.acct-who b { display: block; font-weight: 700; font-size: 17px; }
+.acct-mail { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-game { display: flex; align-items: center; gap: 13px; padding: 12px 0; border-top: 1.5px solid #eceaf0; }
+.acct-game img { flex: none; width: 122px; aspect-ratio: 1500 / 650; object-fit: cover; border-radius: 8px; transition: transform .18s ease; }
+.acct-game:hover img { transform: scale(1.04); }
+.acct-game-txt { min-width: 0; line-height: 1.4; }
+.acct-game small, .acct-game b, .acct-game span span { display: block; }
+.acct-game small, .acct-game span span { font-size: 12.5px; color: var(--muted); }
+.acct-game b { font-weight: 700; font-size: 15px; line-height: 1.35; }
+.acct-none { padding: 14px 0; border-top: 1.5px solid #eceaf0; font-size: 14px; color: var(--muted); }
+.acct-none + .acct-fine, .acct-game + .acct-fine { margin-top: 0 !important; padding-top: 12px; border-top: 1.5px solid #eceaf0; }
 .acct-foot { display: flex; justify-content: space-between; margin-top: 14px; font-size: 14px; }
 .acct-out { font-weight: 700; }
 .acct-del { color: var(--muted); }
-.login-page main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.login-msg { margin: 0; font-family: var(--fun); font-size: 20px; }
-.login-page .acct-go { width: auto; padding: 12px 24px; }
 .acct-go[hidden] { display: none; }
 .timer {
   font-family: var(--fun); font-weight: 400; font-size: 15px; white-space: nowrap; color: var(--muted);
