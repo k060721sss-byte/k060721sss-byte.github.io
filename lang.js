@@ -16,6 +16,8 @@
       var v = localStorage.getItem(KEY);
       if (ok(v)) return v;
     } catch (e) {}
+    // 구글·네이버 같은 검색 로봇은 영어 브라우저로 들어온다. 검색 결과에 한국어 제목이 나오게 한국어로 보여준다
+    if (/Googlebot|Google-InspectionTool|bingbot|Yeti|Daumoa/i.test(navigator.userAgent)) return "ko";
     return String(navigator.language || "ko").toLowerCase().indexOf("ko") === 0 ? "ko" : "en";
   }
   window.LANG = pick();

@@ -9,6 +9,18 @@
 // en: 영어 화면용 { title, desc, tag, thumb(영어 글자가 든 배너) } (없으면 한국어가 그대로 나온다)
 const GAMES = [
   {
+    title: "로봇청소기 탈출",
+    desc: "배터리 5분. 현관문이 열렸다.",
+    url: "/robot-escape/",
+    en: { title: "Robot Vacuum Escape", desc: "Five minutes of battery. The door is open.", tag: "Escape", thumb: "assets/robot-escape.en.jpg?v=1" },
+    thumb: "assets/robot-escape.jpg?v=1",
+    emoji: "🤖",
+    color: "#E6EEFF",
+    tag: "탈출",
+    isNew: true,
+    hidden: true,
+  },
+  {
     title: "그린 대로 굴러감",
     desc: "대충 그렸는데 진짜로 굴러간다.",
     url: "/draw-roll/",
