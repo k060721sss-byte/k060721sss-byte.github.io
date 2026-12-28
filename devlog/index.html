@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 구글 애드센스 (자동 광고는 꺼 둔다. 홈에는 광고를 넣지 않는다) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8125513534692494" crossorigin="anonymous"></script>
+<title>개발일지 · 5분만</title>
+<meta name="description" content="5분만에 새로 생긴 것과 고친 것을 날짜별로 적는 개발일지입니다.">
+<meta property="og:title" content="개발일지 · 5분만">
+<meta property="og:description" content="5분만에 새로 생긴 것과 고친 것을 날짜별로 적는 개발일지입니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://5bunman.kr/devlog/">
+<meta property="og:image" content="https://5bunman.kr/assets/og.png">
+<link rel="canonical" href="https://5bunman.kr/devlog/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=05f47c24">
+<link rel="stylesheet" href="/doc.css?v=2617cf8a">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/">← 5분만 홈으로</a></header>
+<main class="doc">
+<h1>개발일지</h1>
+  <p class="doc-date">새로 생긴 것, 고친 것을 그날그날 적습니다</p>
+
+  <!-- 새 글은 맨 위에 <article class="log">를 하나 더 붙인다. 쓰는 법은 README의 "개발일지" -->
+
+  <article class="log" id="2026-12-28">
+    <p class="log-date"><time datetime="2026-12-28">2026년 12월 28일</time></p>
+    <h2>로그인하면 게임 기록이 안 날아갑니다</h2>
+    <p>오늘은 로그인 기능을 넣었습니다. 게임 기록이 자꾸 날아간다는 피드백을 받았거든요.</p>
+    <p>그동안은 기록이 게임을 하던 그 브라우저에만 저장됐습니다. 그래서 폰을 바꾸거나, 인스타에서 열어서 하다가 나중에 다른 브라우저로 들어오면 처음부터 다시 해야 했습니다.</p>
+    <p>이제 <a href="/">홈</a> 오른쪽 위 버튼을 눌러 구글로 로그인하면 기록이 계정에 저장되고, 다른 폰이나 컴퓨터에서도 하던 데서 이어집니다. 지금까지 쌓아둔 기록도 로그인할 때 같이 옮겨집니다.</p>
+    <ul>
+      <li>기록이 이어지는 게임: 누르지 마시오, 풍선 한 번 더, 그린 대로 굴러감, 하겠습니다, 탁자위의 마을, 한국인이면 그려봐</li>
+      <li>로그인은 안 해도 됩니다. 게임은 전처럼 그냥 하시면 됩니다.</li>
+      <li>구글에서는 이메일 주소와 계정 구분 번호만 받습니다. 자세한 내용은 <a href="/privacy/">개인정보처리방침</a>에 적어두었습니다.</li>
+      <li>인스타 안에서는 구글 로그인이 막혀 있어서, 버튼을 누르면 바깥 브라우저로 여는 방법이 나옵니다.</li>
+    </ul>
+    <p>피드백 보내주셔서 감사합니다. 불편한 게 또 있으면 <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a>로 편하게 알려주세요.</p>
+  </article>
+
+  <article class="log" id="2026-12-25">
+    <p class="log-date"><time datetime="2026-12-25">2026년 12월 25일</time></p>
+    <h2>풍선에도 랭킹이 생겼습니다</h2>
+    <ul>
+      <li><a href="/balloon-push/">풍선 한 번 더</a>: 혼자 하기에서 터뜨리지 않고 챙긴 풍선 크기로 순위를 겨룹니다.</li>
+      <li><a href="https://what-ifwars.5bunman.kr/">What If Wars</a>: Start를 눌렀을 때 멈추던 문제를 고쳤고, 온라인 대전에서 레디를 취소할 수 있습니다. 아이패드를 세로로 들었을 때 메뉴가 겹치던 것도 고쳤습니다.</li>
+    </ul>
+  </article>
+
+  <article class="log" id="2026-12-24">
+    <p class="log-date"><time datetime="2026-12-24">2026년 12월 24일</time></p>
+    <h2>일곱 번째 게임, 한국인이면 그려봐</h2>
+    <ul>
+      <li><a href="/draw-korea/">한국인이면 그려봐</a>를 공개했습니다.</li>
+      <li><a href="/office-survival/">하겠습니다</a>: 크게 바꿨습니다. 이제 "하겠습니다"라고 하면 5초짜리 업무를 진짜로 해야 하고, 월요일부터 금요일까지 버텨야 합니다. 폰에서 버튼이 아닌 곳을 눌러도 선택되던 문제도 고쳤습니다.</li>
+      <li><a href="/dont-push/">누르지 마시오</a>: '버튼과 데이트'가 생겼습니다. 친구에게 초대 링크도 보낼 수 있습니다.</li>
+      <li>홈: 1월 1일까지 눈이 내립니다. 오래 머물수록 쌓입니다.</li>
+    </ul>
+  </article>
+
+  <article class="log" id="2026-12-23">
+    <p class="log-date"><time datetime="2026-12-23">2026년 12월 23일</time></p>
+    <h2>누르지 마시오 연출을 새로 만들었습니다</h2>
+    <ul>
+      <li><a href="/dont-push/">누르지 마시오</a>: 신화 '지구 전원 버튼'을 추가했고, 고급부터 신화까지 연출을 새로 만들거나 다듬었습니다. 신화는 30초, 전설은 20초짜리입니다.</li>
+      <li><a href="/draw-roll/">그린 대로 굴러감</a>: 랭킹이 생겼습니다. 완주 시간과 함께 그린 차도 올라갑니다.</li>
+      <li><a href="/notes/">읽을거리</a>: 게임을 만들면서 있었던 이야기를 올리기 시작했습니다.</li>
+    </ul>
+  </article>
+
+  <article class="log" id="2026-12-22">
+    <p class="log-date"><time datetime="2026-12-22">2026년 12월 22일</time></p>
+    <h2>그린 대로 굴러감 공개, 풍선 온라인 대전</h2>
+    <ul>
+      <li><a href="/draw-roll/">그린 대로 굴러감</a>을 공개했습니다. 대충 그린 차가 진짜로 굴러갑니다.</li>
+      <li><a href="/balloon-push/">풍선 한 번 더</a>: 온라인 대전이 생겼습니다. 풍선 하나를 둘이 번갈아 붑니다. 아무나 만나도 되고, 방 코드로 친구를 불러도 됩니다.</li>
+    </ul>
+  </article>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/devlog/">개발일지</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>

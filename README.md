@@ -20,6 +20,11 @@
 - 구글 콘솔: OAuth 클라이언트(웹), 승인된 리디렉션 URI `https://5bunman.kr/login/`. Supabase: Authentication → Providers → Google 켜고 Client IDs에 같은 ID. 비밀키는 이 방식에서 쓰지 않는다.
 - 받는 정보나 저장 내용이 바뀌면 `privacy/`도 고칠 것.
 
+## 개발일지
+- `devlog/index.html` 한 파일. 새 글은 맨 위에 `<article class="log" id="날짜">`를 붙인다(같은 날이면 그날 글에 더하기). `sitemap.xml`의 `/devlog/` 날짜도 같이 고친다.
+- 이용자가 알아챌 변화만 쉬운 말로 적는다. 실제로 배포된 것만, 날짜는 한국 시간. 숨긴 게임, 집계·검색 설정 같은 뒷일은 적지 않는다.
+- 이용자 의견으로 고친 것은 "이런 피드백을 받고 이렇게 고쳤다"로 시작한다.
+
 ## 연말 장식
 - `season.js`·`season.css`: 12월 24일~1월 1일(보는 사람 시계)에만 켜지고 저절로 꺼진다. 기간은 `index.html` 머리의 작은 스크립트에서 정한다.
 - 평소에 미리 보기: 주소 뒤에 `?season=on` (끄기 `?season=off`). 콘솔에서 `SEASON.jump(300)`을 치면 5분 뒤 모습.

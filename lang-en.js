@@ -12,6 +12,7 @@ Object.assign(EN, {
   // 읽을거리 (글 본문은 한국어만 있다)
   "만들면서 있었던 이야기": "Dev stories, in Korean",
   "글 전체 보기 →": "All notes →",
+  "업데이트 소식은 개발일지에 →": "What's new: dev log →",
   "5분만 이야기": "About 5분만",
   "퇴근하고 릴스만 보다가 게임 사이트를 만들었습니다": "I kept scrolling Reels after work, so I made a game site",
   "회사에 다니는 평범한 사회초년생입니다. 끝도 없이 내려가는 숏츠 대신 딱 5분만 놀고 끝낼 수 있는 곳이 있으면 좋겠다 싶어서, 퇴근하고 남는 시간에 하나씩 만들기 시작했습니다.": "I have an ordinary office job. I wanted a place where you could play for five minutes and stop, instead of scrolling forever, so I started making games after work.",
@@ -32,6 +33,7 @@ Object.assign(EN, {
   "이 사이트를 보는 동안 할 일은 줄어들지 않았습니다.": "Your to-do list did not get any shorter while you were on this site.",
   "소개": "About",
   "읽을거리": "Notes (KR)",
+  "개발일지": "Dev log (KR)",
   "개인정보처리방침": "Privacy Policy",
   "{n}개": "{n} games",
 

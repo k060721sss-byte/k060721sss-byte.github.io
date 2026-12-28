@@ -41,3 +41,11 @@
 .doc .note-list b { display: block; font-size: 19px; line-height: 1.5; }
 .doc .tbl th, .doc .tbl td { word-break: keep-all; }
 @media (max-width: 600px) { .doc .tbl th { white-space: normal; } .doc .tbl th, .doc .tbl td { padding: 7px 6px; } }
+
+/* 개발일지 (devlog/) */
+.doc .log { padding: 26px 0 24px; border-top: 2.5px solid var(--ink); scroll-margin-top: 12px; }
+.doc .log-date { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.doc .log h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.4; word-break: keep-all; }
+.doc .log p:last-child, .doc .log ul:last-child { margin-bottom: 0; }
+.doc .log li { margin-bottom: 6px; }
+@media (max-width: 600px) { .doc .log { padding: 20px 0 18px; } .doc .log h2 { font-size: 20px; } }
