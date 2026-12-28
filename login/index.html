@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!-- 구글 로그인이 끝나고 돌아오는 곳. 주소에 로그인 토큰이 붙어 오므로 방문자 집계·광고 스크립트를 넣지 않는다 -->
+<!-- 구글이나 카카오 로그인이 끝나고 돌아오는 곳. 주소에 로그인 토큰이 붙어 오므로 방문자 집계·광고 스크립트를 넣지 않는다 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700&display=swap">
-<link rel="stylesheet" href="/style.css?v=606b7c8b">
+<link rel="stylesheet" href="/style.css?v=7483853f">
 <style>
   body { background-image: none; }
   main { min-height: 100vh; min-height: 100svh; max-width: none; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: opacity .28s ease; }
@@ -20,7 +20,7 @@
   .mark .empty { fill: #ebe9ef; }
   .mark .ink { fill: var(--ink); }
   .msg { margin: 40px 0 0; font-weight: 700; font-size: 18px; line-height: 1.5; letter-spacing: -.01em; }
-  .more { margin: 4px 0 0; min-height: 1.6em; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+  .more { margin: 4px 0 0; max-width: 360px; min-height: 1.6em; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
   .back { margin-top: 24px; padding: 13px 28px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; line-height: 1.2; }
   .back:hover { background: #3a3743; }
   .back[hidden] { display: none; }
@@ -44,8 +44,8 @@
   <a class="back" id="back" href="/" hidden>돌아가기</a>
 </main>
 <script src="/lang.js?v=652f5406"></script>
-<script src="/lang-en.js?v=8a889395"></script>
-<script src="/account.js?v=432f4bb4"></script>
+<script src="/lang-en.js?v=8e7c4ee2"></script>
+<script src="/account.js?v=9a6794d4"></script>
 <script>
   (function () {
     var $ = function (id) { return document.getElementById(id); }, ink = $("ink"), back = $("back");
@@ -80,14 +80,17 @@
         setTimeout(go, 2500);   // 다른 탭을 보고 있으면 그림이 멈추므로 시간으로도 넘어간다
         goal = 1; speed = 7;
         full = function () {
-          say("msg", "다 불러왔어요"); $("more").textContent = "";
+          say("msg", r.link ? "연결됐어요" : "다 불러왔어요"); $("more").textContent = "";
           setTimeout(function () { document.body.classList.add("leave"); }, 550);
           setTimeout(go, 830);
         };
         return;
       }
       goal = 0; speed = 5;
-      say("msg", "로그인이 안 됐어요"); say("more", "돌아가서 다시 해 주세요.");
+      if (r.why === "taken") {   // 다른 계정의 기록은 그 계정을 삭제할 때 이 기기에 남으므로, 다시 로그인하면 합쳐진다
+        say("msg", r.by === "kakao" ? "이미 따로 쓰고 있는 카카오 계정이에요" : "이미 따로 쓰고 있는 구글 계정이에요");
+        say("more", "하나로 합치려면 그 계정으로 로그인해 '계정 삭제'를 누르고, 이 기기에서 바로 지금 계정으로 다시 로그인해 주세요. 두 기록이 합쳐져요.");
+      } else { say("msg", r.link ? "연결이 안 됐어요" : "로그인이 안 됐어요"); say("more", "돌아가서 다시 해 주세요."); }
       back.href = r.back; back.hidden = false;
     });
   })();

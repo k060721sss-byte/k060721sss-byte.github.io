@@ -1,6 +1,6 @@
-// 5분만 계정: 구글 로그인 + 게임 기록을 계정에 저장하고 다른 기기·브라우저에서 이어 준다.
+// 5분만 계정: 구글·카카오 로그인 + 게임 기록을 계정에 저장하고 다른 기기·브라우저에서 이어 준다.
 //   홈과 5bunman.kr 아래 게임들이 이 파일 하나를 같이 불러온다 (<script async src="https://5bunman.kr/account.js">).
-//   로그인하지 않으면 서버에는 아무것도 보내지 않는다 (플레이 시간만 이 기기에 적어 둔다). 서버 표·함수는 supabase/account.sql.
+//   로그인하지 않으면 서버에는 아무것도 보내지 않는다 (플레이 시간만 이 기기에 적어 둔다). 서버 표·함수는 supabase/account.sql, 카카오에 필요한 서버 코드는 supabase/functions/kakao.
 //
 // 기록은 각 게임이 쓰던 localStorage를 그대로 읽고 쓴다. 게임은 저장을 따로 부를 필요가 없고,
 // 다른 기기 기록을 받아 와서 localStorage가 바뀌면 document에 "acct:changed"(detail = 바뀐 게임 이름들)가 오니 그때 다시 읽으면 된다.
@@ -11,13 +11,15 @@
   "use strict";
   // 구글 클라우드 콘솔 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹). 비어 있으면 로그인 기능 전체가 꺼진다. 공개돼도 되는 값
   const CLIENT_ID = "378107556361-1q8j1ikavqd7tq07fhiijstd6r205l69.apps.googleusercontent.com";
+  // 카카오디벨로퍼스 → 앱 → 플랫폼 키 → REST API 키. 비어 있으면 카카오 버튼만 숨는다. 주소에 실려 나가는 값이라 공개돼도 된다 (시크릿과 어드민 키는 절대 여기 넣지 말 것)
+  const KAKAO_KEY = "86a6d343fa4c668beb1e2818677003ac";
   const API = "https://ggmfpxghefqoidxmfshr.supabase.co";
   const KEY = "sb_publishable_gz6UzBNDq4B6FNfLDlUsEg_V0ocdHpn";   // 공개돼도 되는 publishable 키
-  const LOGIN_PAGE = "https://5bunman.kr/login/";                 // 구글 콘솔의 '승인된 리디렉션 URI'와 똑같아야 한다
+  const LOGIN_PAGE = "https://5bunman.kr/login/";                 // 구글 콘솔의 '승인된 리디렉션 URI', 카카오의 '리다이렉트 URI'와 똑같아야 한다
 
   const S_KEY = "5bunman.acct";        // 로그인 상태
   const B_KEY = "5bunman.acct.base";   // 마지막으로 서버와 맞춘 기록 { uid, games: { 게임: { ver, data } } }
-  const L_KEY = "5bunman.acct.login";  // 구글에 다녀오는 동안만 쓰는 값
+  const L_KEY = "5bunman.acct.login";  // 로그인하러 다녀오는 동안만 쓰는 값
 
   const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -253,7 +255,7 @@
     body: JSON.stringify(body || {}),
   });
   const session = () => { const s = get(S_KEY); return s && s.rt && s.uid ? s : null; };
-  const keepSession = (j) => set(S_KEY, { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email || "" });
+  const keepSession = (j) => set(S_KEY, { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email || "", by: (j.user.app_metadata || {}).providers });
   // 탭 여러 개가 동시에 같은 일을 하지 않게
   const lock = (name, fn) => (navigator.locks ? navigator.locks.request("5bunman." + name, fn) : fn());
 
@@ -353,31 +355,51 @@
   const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
   const rand = () => hex(crypto.getRandomValues(new Uint8Array(24)));
 
-  // 구글 로그인 화면으로 간다. 끝나면 /login/ 을 거쳐 지금 페이지로 돌아온다
-  async function login() {
-    const nonce = rand(), state = rand();
-    set(L_KEY, { nonce, state, back: location.pathname + location.search, at: Date.now() });
+  // 구글이나 카카오 로그인 화면으로 간다. 끝나면 /login/ 을 거쳐 지금 페이지로 돌아온다.
+  // link = 새로 로그인하는 게 아니라 지금 계정에 이 로그인 방법을 더한다
+  async function login(by, link) {
+    const nonce = rand(), state = rand(), me = session();
+    if (link && !me) return;
+    set(L_KEY, { by, nonce, state, link: link ? me.uid : "", back: location.pathname + location.search, at: Date.now() });
     const hashed = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce)));
-    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
-      client_id: CLIENT_ID, redirect_uri: LOGIN_PAGE, response_type: "id_token", scope: "openid email",
-      nonce: hashed, state, prompt: "select_account", hl: window.LANG || "ko",
-    }));
+    location.assign(by === "kakao"
+      ? "https://kauth.kakao.com/oauth/authorize?" + new URLSearchParams({
+        client_id: KAKAO_KEY, redirect_uri: LOGIN_PAGE, response_type: "code", nonce: hashed, state,
+        ...(inApp() === "kakao" ? {} : { prompt: "select_account" }),   // 카톡 안에서는 카톡 계정으로 바로 들어가게 둔다
+      })
+      : "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+        client_id: CLIENT_ID, redirect_uri: LOGIN_PAGE, response_type: "id_token", scope: "openid email",
+        nonce: hashed, state, prompt: "select_account", hl: window.LANG || "ko",
+      }));
   }
-  // /login/ 에서 부름. 결과: { ok, back, why: "cancel" | "fail" }
+  // /login/ 에서 부름. 결과: { ok, back, by, link, why: "cancel" | "fail" | "taken"(이미 다른 계정에서 쓰는 로그인) }
   async function finish() {
-    const p = new URLSearchParams(location.hash.slice(1)), wait = get(L_KEY);
+    const wait = get(L_KEY), by = (wait && wait.by) || "google";
+    const p = new URLSearchParams(by === "kakao" ? location.search : location.hash.slice(1));   // 카카오는 ?code=, 구글은 #id_token=
     history.replaceState(null, "", location.pathname);   // 주소창에서 토큰 지우기
     set(L_KEY, null);
     const back = wait && /^\/(?!\/)/.test(wait.back) ? wait.back : "/";
-    if (p.get("error")) return { ok: false, back, why: p.get("error") === "access_denied" ? "cancel" : "fail" };
-    if (!wait || !p.get("id_token") || p.get("state") !== wait.state || Date.now() - wait.at > 1800000) return { ok: false, back, why: "fail" };
+    const end = (ok, why) => ({ ok, back, by, link: !!(wait && wait.link), why });
+    if (p.get("error")) return end(false, p.get("error") === "access_denied" ? "cancel" : "fail");
+    if (!wait || p.get("state") !== wait.state || Date.now() - wait.at > 1800000) return end(false, "fail");
     try {
-      const r = await post("/auth/v1/token?grant_type=id_token", { provider: "google", id_token: p.get("id_token"), nonce: wait.nonce });
-      if (!r.ok) return { ok: false, back, why: "fail" };
-      keepSession(await r.json());
-    } catch (e) { return { ok: false, back, why: "fail" }; }
+      let idToken = p.get("id_token"), at = null;
+      if (by === "kakao") {
+        const k = await post("/functions/v1/kakao", { code: p.get("code") });
+        idToken = k.ok && (await k.json()).id_token;
+      }
+      if (!idToken) return end(false, "fail");
+      if (wait.link) {
+        at = await token();
+        if (!at || session().uid !== wait.link) return end(false, "fail");
+      }
+      const r = await post("/auth/v1/token?grant_type=id_token", { provider: by, id_token: idToken, nonce: wait.nonce, ...(at ? { link_identity: true } : {}) }, at);
+      const j = await r.json();
+      if (!r.ok) return end(false, j.error_code === "identity_already_exists" ? "taken" : "fail");
+      keepSession(j);
+    } catch (e) { return end(false, "fail"); }
     await sync(true);   // 실패해도 로그인은 된 것. 다음 페이지에서 다시 맞춘다
-    return { ok: true, back };
+    return end(true);
   }
   // 로그아웃: 기록을 계정에 올린 뒤 이 기기에서는 지운다 (같이 쓰는 컴퓨터에서 다음 사람 기록과 섞이지 않게)
   async function logout() {
@@ -393,6 +415,10 @@
   // 계정 삭제: 서버의 계정과 기록을 지운다. 이 기기의 기록은 그대로 둔다
   async function remove() {
     try {
+      if (session().by && session().by.includes("kakao")) {
+        const k = await post("/functions/v1/kakao", { unlink: true }, await token());
+        if (!k.ok) return false;
+      }
       const r = await rpc("account_delete");
       if (!r || !r.ok) return false;
     } catch (e) { return false; }
@@ -412,8 +438,8 @@
 
   const on = !!CLIENT_ID && location.hostname === "5bunman.kr";
   window.ACCT = {
-    on, login, finish, logout, remove, inApp, sync,
-    get user() { const s = session(); return s ? { email: s.email } : null; },
+    on, kakao: !!KAKAO_KEY, login, finish, logout, remove, inApp, sync,
+    get user() { const s = session(); return s ? { email: s.email, by: s.by || ["google"] } : null; },   // by = 연결된 로그인 방법들
     get status() { return { savedAt, failed }; },
     played,
     // 한 적 있는 게임들 [{ game, sec(모든 기기 합), at(마지막으로 한 때) }]
