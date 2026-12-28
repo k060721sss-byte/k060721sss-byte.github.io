@@ -3,7 +3,7 @@
 //   로그인하지 않은 사람에게는 아무 일도 하지 않는다. 서버 표·함수는 supabase/account.sql.
 //
 // 기록은 각 게임이 쓰던 localStorage를 그대로 읽고 쓴다. 게임은 저장을 따로 부를 필요가 없고,
-// 다른 기기 기록을 받아 와서 localStorage가 바뀌면 document에 "acct:changed"가 오니 그때 다시 읽으면 된다.
+// 다른 기기 기록을 받아 와서 localStorage가 바뀌면 document에 "acct:changed"(detail = 바뀐 게임 이름들)가 오니 그때 다시 읽으면 된다.
 //
 // 새 게임 붙이기: 아래 GAMES에 read(지금 기록) / write(기록 덮어쓰기, null이면 지우기) / merge(합치기)를 추가하고,
 // supabase/account.sql의 게임 이름 목록에 있는지 확인한 뒤, 게임에 스크립트 태그와 "acct:changed" 처리를 넣는다.
@@ -32,6 +32,18 @@
   // 랭킹 신분(번호·열쇠·닉네임): 부딪히면 계정에 있던 것을 쓴다
   const pickBoard = (base, l, r) => pick3(base, l, r, (a, b) => b || a) || null;
   const boardOf = (k) => { const b = get(k); return b && b.id && b.secret && b.nick ? b : null; };   // 닉네임이 없으면 아직 랭킹에 없는 사람
+  const raw = (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };   // JSON이 아닌 글자 그대로 저장한 값
+  const setRaw = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  const list = (v) => (Array.isArray(v) ? v : []);
+  // 이름표 붙은 값 묶음 { 이름: 값 }을 하나씩 pick3
+  const pickEach = (base, l, r, clash) => {
+    const out = {};
+    for (const k of new Set([...Object.keys(l || {}), ...Object.keys(r || {})])) {
+      const v = pick3(base && base[k], l && l[k], r && r[k], (a, b) => (a == null ? b : b == null ? a : clash(a, b)));
+      if (v != null) out[k] = v;
+    }
+    return out;
+  };
   const num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 
   const GAMES = {
@@ -88,11 +100,116 @@
         };
       },
     },
+    // 그린 대로 굴러감: 길마다 좋은 기록, 면허는 합침, 그리던 차는 나중에 고친 쪽
+    "draw-roll": {
+      read() {
+        const s = get("5bunman.drawroll");
+        if (!s) return null;
+        const old = !(s.v >= 3);   // 규칙이 바뀌기 전 기록 (draw-roll/game.js와 같은 처리)
+        return {
+          v: old ? 3 : s.v, best: old ? {} : s.best || {}, dex: list(s.dex).filter((n) => !old || (n !== 6 && n !== 9)).sort((a, b) => a - b),
+          car: s.car ? { car: s.car, ink: s.ink || null } : null, who: s.pid ? { pid: s.pid, name: s.name || "" } : null, ny27: s.ny27 ? 1 : 0,
+        };
+      },
+      write(d) {
+        if (!d) { set("5bunman.drawroll", null); return; }
+        const s = { dex: [], mute: false, ...get("5bunman.drawroll"), v: d.v, best: d.best, dex: d.dex };   // 소리 끔은 기기마다 따로
+        if (d.car) { s.car = d.car.car; s.ink = d.car.ink || undefined; }
+        if (d.who) { s.pid = d.who.pid; if (d.who.name) s.name = d.who.name; }
+        if (d.ny27) s.ny27 = 1;
+        set("5bunman.drawroll", s);
+      },
+      merge(base, l, r) {
+        if (!r) return l;
+        const who = pickBoard(base && base.who, l.who, r.who);
+        if (l.v !== r.v) return { ...(l.v > r.v ? l : r), who };   // 규칙이 다른 기록은 섞지 않는다
+        const better = (a, b) => (a.time && b.time ? a.time < b.time : a.time ? true : b.time ? false : a.m > b.m);
+        return {
+          v: l.v, best: pickEach(base && base.best, l.best, r.best, (a, b) => (better(a, b) ? a : b)),
+          dex: [...new Set([...l.dex, ...r.dex])].sort((a, b) => a - b),
+          car: pickBoard(base && base.car, l.car, r.car), who, ny27: l.ny27 || r.ny27,
+        };
+      },
+    },
+    // 하겠습니다: 요일별 최고 점수, 퇴근한 요일, 칭호, 연습 횟수. 전부 늘기만 하는 값
+    "office-survival": {
+      read() {
+        const w = get("hs_week"), micro = get("hs_micro"), id = raw("hs_player2"), nick = raw("hs_nick");
+        if (!w && !micro && !id) return null;
+        return {
+          best: list(w && w.best).map(num), clear: list(w && w.clear).map(Boolean), titles: list(w && w.titles).slice().sort(),
+          micro: micro || {}, who: id && nick ? { id, nick } : null,
+        };
+      },
+      write(d) {
+        if (!d) { ["hs_week", "hs_micro", "hs_player2", "hs_nick"].forEach((k) => set(k, null)); return; }
+        set("hs_week", { best: d.best, clear: d.clear, titles: d.titles });
+        set("hs_micro", d.micro);
+        if (d.who) { setRaw("hs_player2", d.who.id); setRaw("hs_nick", d.who.nick); }
+      },
+      merge(base, l, r) {
+        if (!r) return l;
+        const zip = (a, b, f) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => f(a[i], b[i]));
+        const micro = {};
+        for (const k of new Set([...Object.keys(l.micro), ...Object.keys(r.micro)])) {
+          const a = l.micro[k] || {}, b = r.micro[k] || {};
+          micro[k] = { n: Math.max(num(a.n), num(b.n)), ok: Math.max(num(a.ok), num(b.ok)) };
+        }
+        return {
+          best: zip(l.best, r.best, (a, b) => Math.max(num(a), num(b))), clear: zip(l.clear, r.clear, (a, b) => !!(a || b)),
+          titles: [...new Set([...l.titles, ...r.titles])].sort(), micro, who: pickBoard(base && base.who, l.who, r.who),
+        };
+      },
+    },
+    // 탁자위의 마을: 마을은 통째로 한쪽. 같은 마을이면 더 오래 다스린 쪽, 다른 마을이면 단계가 높은 쪽
+    "table-village": {
+      every: 120000,   // 마을은 15초마다 저장돼서 늘 바뀌어 있고 크다. 2분에 한 번과 창을 떠날 때만 올린다
+      read() {
+        const save = get("tv_save_v1"), found = get("tv_disc_v1"), token = raw("tv_token"), god = raw("tv_god");
+        if (!save && !found && !token) return null;
+        return { save: save || null, found: found || {}, share: token ? { token, id: raw("tv_table_id"), god } : null };
+      },
+      write(d) {
+        if (!d) { ["tv_save_v1", "tv_disc_v1", "tv_token", "tv_table_id", "tv_god"].forEach((k) => set(k, null)); return; }
+        const now = get("tv_save_v1");
+        if (now && d.save && now.created !== d.save.created) set("tv_save_other", now);   // 밀려난 마을은 이 기기에 하나 남겨 둔다
+        set("tv_save_v1", d.save);
+        set("tv_disc_v1", d.found);
+        if (d.share) { setRaw("tv_token", d.share.token); setRaw("tv_table_id", d.share.id); setRaw("tv_god", d.share.god); }
+      },
+      merge(base, l, r) {
+        if (!r) return l;
+        const longer = (a, b) => num(a.total) > num(b.total);
+        const far = (a, b) => (!a ? b : !b ? a : (a.created === b.created ? longer(a, b) : num(a.level) !== num(b.level) ? num(a.level) > num(b.level) : longer(a, b)) ? a : b);
+        return {
+          save: pick3(base && base.save, l.save, r.save, far),
+          found: pickEach(base && base.found, l.found, r.found, (a) => a),
+          share: pickBoard(base && base.share, l.share, r.share),
+        };
+      },
+    },
+    // 한국인이면 그려봐: 랭킹 번호·닉네임과 순위표에 오른 내 그림 번호
+    "draw-korea": {
+      read() {
+        const s = get("drawkorea");
+        return s && s.pid ? { who: { pid: s.pid, nick: s.nick || "" }, top: list(s.top) } : null;
+      },
+      write(d) {
+        if (!d) { set("drawkorea", null); return; }
+        const s = { ...get("drawkorea"), top: d.top };
+        if (d.who) { s.pid = d.who.pid; if (d.who.nick) s.nick = d.who.nick; }
+        set("drawkorea", s);
+      },
+      merge(base, l, r) {
+        if (!r) return l;
+        return { who: pickBoard(base && base.who, l.who, r.who), top: [...new Set([...r.top, ...l.top])].slice(-40) };
+      },
+    },
   };
 
   /* ── 서버 ── */
   const post = (path, body, token, keepalive) => fetch(API + path, {
-    method: "POST", cache: "no-store", keepalive: !!keepalive,
+    method: "POST", cache: "no-store", keepalive: !!keepalive && JSON.stringify(body).length < 60000,   // keepalive는 64KB까지만 된다
     headers: { apikey: KEY, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
     body: JSON.stringify(body || {}),
   });
@@ -127,15 +244,17 @@
   }
 
   /* ── 맞추기 ── */
-  const tell = (name) => document.dispatchEvent(new CustomEvent(name));
+  const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));   // acct:changed의 detail = 바뀐 게임 이름들
   let savedAt = 0, failed = false;
 
   const baseOf = (uid) => { const b = get(B_KEY); return b && b.uid === uid ? b : { uid, games: {} }; };
-  function dirty() {
+  const upAt = {};   // 게임마다 마지막으로 올린 때
+  // 이 기기에서 바뀐 게임이 있나. soon = 자주 올리지 않는 게임은 때가 됐을 때만 센다
+  function dirty(soon) {
     const s = session();
     if (!s) return false;
     const b = baseOf(s.uid).games;
-    return Object.keys(GAMES).some((g) => { const l = GAMES[g].read(); return l && !(b[g] && same(l, b[g].data)); });
+    return Object.keys(GAMES).some((g) => { if (soon && GAMES[g].every && Date.now() - (upAt[g] || 0) < GAMES[g].every) return false; const l = GAMES[g].read(); return l && !(b[g] && same(l, b[g].data)); });
   }
   const same = (l, d) => { const { gen, ...rest } = d; return eq(l, rest); };   // gen은 서버에만 있는 값
 
@@ -148,18 +267,21 @@
         // 다른 계정으로 맞춰 둔 기록이 남아 있으면 섞지 않고 새 계정 기록으로 바꾼다
         const old = get(B_KEY), foreign = !!(old && old.uid !== s.uid);
         const base = baseOf(s.uid);
-        const all = pull || foreign ? await rpc("account_load") : null;
+        // 버전이 같은 기록은 서버가 내용 없이 버전만 돌려준다 (마을은 커서 매번 받으면 낭비)
+        const known = Object.fromEntries(Object.entries(base.games).map(([k, v]) => [k, v.ver]));
+        const all = pull || foreign ? await rpc("account_pull", { p_known: known }) : null;
         if ((pull || foreign) && !all) return false;
-        let changed = false;
+        const changed = [];
         for (const [name, g] of Object.entries(GAMES)) {
           const b = base.games[name] || null;
-          let row = all ? all[name] || null : b;   // 서버에 있다고 아는 기록
+          let row = all ? (all[name] && !all[name].data ? b : all[name]) || null : b;   // 서버에 있다고 아는 기록
           const mine = foreign ? null : g.read();
           if (!mine && !row && !foreign) continue;
           let out = mine ? g.merge(b && b.data, mine, row && row.data) : row && row.data;
           for (let i = 0; out && !(row && eq(out, row.data)); i++) {
             const res = await rpc("account_save", { p_game: name, p_data: out, p_ver: row ? row.ver : 0 }, keepalive);
             if (!res) return false;
+            upAt[name] = Date.now();
             if (res.ok) { row = { ver: res.ver, data: out }; break; }
             if (res.err !== "old" || i >= 4) throw new Error("save " + res.err);
             row = { ver: res.ver, data: res.data };   // 다른 기기가 먼저 저장했음: 합쳐서 다시
@@ -169,12 +291,12 @@
           // 기다리는 동안에도 게임은 계속되니 지금 기록에 한 번 더 합친다
           const now = foreign ? null : g.read();
           const last = now && out ? g.merge(b && b.data, now, out) : out;
-          if (!last ? now || foreign : !now || !same(now, last)) { g.write(last); changed = true; }
+          if (!last ? now || foreign : !now || !same(now, last)) { g.write(last); changed.push(name); }
           if (row) base.games[name] = row; else delete base.games[name];
         }
         set(B_KEY, base);
         savedAt = Date.now(); failed = false;
-        if (changed) { set("5bunman.acct.rev", Date.now()); tell("acct:changed"); }
+        if (changed.length) { set("5bunman.acct.rev", { at: Date.now(), games: changed }); tell("acct:changed", changed); }
         tell("acct:state");
         return true;
       } catch (e) {
@@ -221,8 +343,8 @@
     if (t) await post("/auth/v1/logout?scope=local", {}, t).catch(() => {});
     set(S_KEY, null); set(B_KEY, null);
     Object.values(GAMES).forEach((g) => g.write(null));
-    set("5bunman.acct.rev", Date.now());
-    tell("acct:changed"); tell("acct:state");
+    set("5bunman.acct.rev", { at: Date.now(), games: Object.keys(GAMES) });
+    tell("acct:changed", Object.keys(GAMES)); tell("acct:state");
     return true;
   }
   // 계정 삭제: 서버의 계정과 기록을 지운다. 이 기기의 기록은 그대로 둔다
@@ -250,19 +372,19 @@
     on, login, finish, logout, remove, inApp, sync,
     get user() { const s = session(); return s ? { email: s.email } : null; },
     get status() { return { savedAt, failed }; },
-    read: (g) => GAMES[g].read(),
+    games: Object.keys(GAMES), read: (g) => GAMES[g].read(),
   };
   if (!on) return;
 
   addEventListener("storage", (e) => {
-    if (e.key === "5bunman.acct.rev") tell("acct:changed");   // 다른 탭이 새 기록을 받아 왔음
+    if (e.key === "5bunman.acct.rev") tell("acct:changed", (get(e.key) || {}).games);   // 다른 탭이 새 기록을 받아 왔음
     if (e.key === S_KEY) tell("acct:state");
   });
   if (location.pathname.indexOf("/login/") === 0) return;   // 로그인 처리 중인 페이지는 finish가 맞춘다
   let last = Date.now();
   sync(true);
-  setInterval(() => { if (!document.hidden && dirty()) sync(false); }, 20000);
-  document.addEventListener("visibilitychange", () => {
+  setInterval(() => { if (!document.hidden && dirty(true)) sync(false); }, 20000);
+  addEventListener("visibilitychange", () => {
     if (document.hidden) { if (dirty()) sync(false, true); }
     else if (Date.now() - last > 60000) { last = Date.now(); sync(true); }   // 다른 기기에서 하고 돌아왔을 수 있음
   });
