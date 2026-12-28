@@ -43,14 +43,38 @@
     return [el("p", "acct-lead", tr("게임 기록을 계정에 저장해요")),
       el("p", "acct-sub", tr("다른 폰이나 브라우저로 들어와도 하던 데서 이어져요. 지금까지 쌓인 기록도 같이 옮겨요.")), go, fine];
   }
+  /* 최근 플레이 / 가장 좋아하는 게임 */
+  const gameOf = (id) => GAMES.find((g) => !g.hidden && (g.url === "/" + id + "/" || (id === "what-if-wars" && /what-if/.test(g.url))));
+  const ago = (at) => {
+    const m = Math.floor((Date.now() - at) / 60000);
+    return m < 5 ? tr("방금") : m < 60 ? T("{n}분 전", { n: m }) : m < 1440 ? T("{n}시간 전", { n: Math.floor(m / 60) }) : T("{n}일 전", { n: Math.floor(m / 1440) });
+  };
+  const spent = (sec) => {
+    const m = Math.floor(sec / 60);
+    return m < 60 ? T("{m}분 플레이", { m }) : T("{h}시간 {m}분 플레이", { h: Math.floor(m / 60), m: m % 60 });
+  };
+  function tile(label, p, info) {
+    const g = gameOf(p.game), t = (LANG === "en" && g.en) || g;
+    const a = el("a", "acct-game"), img = el("img"), txt = el("span", "acct-game-txt");
+    a.href = g.url; img.src = t.thumb || g.thumb; img.alt = "";
+    txt.append(el("small", "", tr(label)), el("b", "", t.title), el("span", "", info));
+    a.append(img, txt);
+    return a;
+  }
+  function games() {
+    const all = ACCT.plays.filter((p) => gameOf(p.game));
+    if (!all.length) return [el("p", "acct-none", tr("게임을 하고 오면 최근 플레이가 여기에 나와요."))];
+    const last = all.reduce((a, b) => (b.at > a.at ? b : a)), fav = all.reduce((a, b) => (b.sec > a.sec ? b : a));
+    if (fav.sec < 60) return [tile("최근 플레이", last, ago(last.at))];
+    if (fav === last) return [tile("최근에도, 가장 많이도", fav, spent(fav.sec))];
+    return [tile("최근 플레이", last, ago(last.at)), tile("가장 좋아하는 게임", fav, spent(fav.sec))];
+  }
   function member() {
     const { savedAt, failed } = ACCT.status;
-    const d = ACCT.read("dont-push"), b = ACCT.read("balloon-push");
-    const ul = el("ul", "acct-list");
-    const row = (name, val) => { const li = el("li"); li.append(el("span", "", name), el("b", "", val)); ul.append(li); };
-    row(tr("누르지 마시오"), d && d.count ? T("{n}번 누름", { n: d.count.toLocaleString() }) : tr("아직 없음"));
-    row(tr("풍선 한 번 더"), b && b.best ? T("최고 x {n}", { n: (Math.floor(b.best * 100 + 1e-6) / 100).toFixed(2) }) : tr("아직 없음"));
-    const note = el("p", "acct-fine", tr(failed ? "지금은 저장이 안 돼요. 연결되면 다시 저장할게요." : savedAt ? "계정에 저장돼 있어요. 로그아웃하면 이 기기에서는 기록이 사라지고, 다시 로그인하면 돌아와요." : "기록을 맞추는 중…"));
+    const head = el("div", "acct-head"), who = el("div", "acct-who");
+    head.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1d1b22"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    who.append(el("b", "", tr("로그인됐어요")), el("span", "acct-mail", ACCT.user.email)); head.append(who);
+    const note = el("p", "acct-fine", tr(failed ? "지금은 저장이 안 돼요. 연결되면 다시 저장할게요." : savedAt ? "기록은 계정에 저장돼 있어요. 로그아웃하면 이 기기에서만 지워져요." : "기록을 맞추는 중…"));
     const out = el("button", "acct-out", tr("로그아웃"), async () => {
       out.disabled = true;
       if (!(await ACCT.logout())) { out.disabled = false; note.textContent = tr("기록을 아직 저장하지 못해서 로그아웃하지 않았어요. 잠시 뒤 다시 해 주세요."); }
@@ -62,11 +86,11 @@
       if (!(await ACCT.remove())) { del.disabled = false; note.textContent = tr("지금은 삭제가 안 돼요. 잠시 뒤 다시 해 주세요."); }
     });
     const foot = el("div", "acct-foot"); foot.append(out, del);
-    return [el("p", "acct-mail", ACCT.user.email), ul, note, foot];
+    return [head, ...games(), note, foot];
   }
 
   function paint() {
-    btn.textContent = tr(ACCT.user ? "내 기록" : "로그인");
+    btn.textContent = tr(ACCT.user ? "내 계정" : "로그인");
     btn.classList.toggle("in", !!ACCT.user);
     if (!box.hidden) box.replaceChildren(...(ACCT.user ? member() : guest()));
   }
@@ -74,6 +98,8 @@
     box.hidden = !v; btn.setAttribute("aria-expanded", String(v));
     if (v) paint();
   }
+  // What If Wars는 주소가 달라서 홈에서 들어갈 때 적어 둔다
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href*="what-ifwars."]'); if (a) ACCT.played("what-if-wars", 0); });
   btn.hidden = false;
   btn.addEventListener("click", () => open(box.hidden));
   document.addEventListener("click", (e) => { if (!box.hidden && !e.composedPath().includes(box) && e.target !== btn) open(false); });

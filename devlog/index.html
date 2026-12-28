@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다.
+  // GA는 창을 닫을 때 보내는 마지막 신호로 머문 시간을 세는데, 폰·인앱 브라우저에선 그 신호가 자주 사라져서 0~2초로 찍힌다.
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 구글 애드센스 (자동 광고는 꺼 둔다. 홈에는 광고를 넣지 않는다) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8125513534692494" crossorigin="anonymous"></script>
+<title>개발일지 · 5분만</title>
+<meta name="description" content="5분만에 새로 생긴 것과 고친 것을 날짜별로 적는 개발일지입니다.">
+<meta property="og:title" content="개발일지 · 5분만">
+<meta property="og:description" content="5분만에 새로 생긴 것과 고친 것을 날짜별로 적는 개발일지입니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://5bunman.kr/devlog/">
+<meta property="og:image" content="https://5bunman.kr/assets/og.png">
+<link rel="canonical" href="https://5bunman.kr/devlog/">
+<link rel="icon" href="/favicon.ico?v=910bdb80" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=606b7c8b">
+<link rel="stylesheet" href="/doc.css?v=e0cb3a10">
+</head>
+<body>
+<header class="doc-top"><a class="doc-home" href="/">← 5분만 홈으로</a></header>
+<main class="doc">
+<h1>개발일지</h1>
+  <p class="doc-date">새로 생긴 것, 고친 것을 그날그날 적습니다</p>
+
+  <!-- 새 글은 맨 위에 <article class="log">를 하나 더 붙인다. 쓰는 법은 README의 "개발일지" -->
+
+  <article class="log" id="v1.0">
+    <p class="log-date"><b>v1.0</b> <time datetime="2026-12-28">2026년 12월 28일</time> · 첫 번째 빌드업</p>
+    <h2>로그인하면 게임 기록이 안 날아갑니다</h2>
+    <p>지금부터 5분만이 몇 번째 빌드업을 하고 있는지 하나씩 기록해 보려고 합니다. 이 글이 첫 번째, 버전으로는 v1.0입니다.</p>
+    <p>오늘은 로그인 기능을 넣었습니다. 게임 기록이 자꾸 날아간다는 피드백을 받았거든요.</p>
+    <p>그동안은 기록이 게임을 하던 그 브라우저에만 저장됐습니다. 그래서 폰을 바꾸거나, 인스타에서 열어서 하다가 나중에 다른 브라우저로 들어오면 처음부터 다시 해야 했습니다.</p>
+    <p>이제 <a href="/">홈</a> 오른쪽 위 버튼을 눌러 구글로 로그인하면 기록이 계정에 저장되고, 다른 폰이나 컴퓨터에서도 하던 데서 이어집니다. 지금까지 쌓아둔 기록도 로그인할 때 같이 옮겨집니다.</p>
+    <ul>
+      <li>기록이 이어지는 게임: 누르지 마시오, 풍선 한 번 더, 그린 대로 굴러감, 하겠습니다, 탁자위의 마을, 한국인이면 그려봐</li>
+      <li>로그인은 안 해도 됩니다. 게임은 전처럼 그냥 하시면 됩니다.</li>
+      <li>구글에서는 이메일 주소와 계정 구분 번호만 받습니다. 자세한 내용은 <a href="/privacy/">개인정보처리방침</a>에 적어두었습니다.</li>
+      <li>인스타 안에서는 구글 로그인이 막혀 있어서, 버튼을 누르면 바깥 브라우저로 여는 방법이 나옵니다.</li>
+    </ul>
+    <p>피드백 보내주셔서 감사합니다. 불편한 게 또 있으면 <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a>로 편하게 알려주세요.</p>
+  </article>
+</main>
+<footer class="foot">
+  <p><b>5분만</b> · <a href="/about/">소개</a> · <a href="/notes/">읽을거리</a> · <a href="/devlog/">개발일지</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="mailto:hello@5bunman.kr">hello@5bunman.kr</a></p>
+</footer>
+</body>
+</html>
