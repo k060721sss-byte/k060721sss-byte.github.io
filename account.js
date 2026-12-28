@@ -12,7 +12,7 @@
   // 구글 클라우드 콘솔 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹). 비어 있으면 로그인 기능 전체가 꺼진다. 공개돼도 되는 값
   const CLIENT_ID = "378107556361-1q8j1ikavqd7tq07fhiijstd6r205l69.apps.googleusercontent.com";
   // 카카오디벨로퍼스 → 앱 → 플랫폼 키 → REST API 키. 비어 있으면 카카오 버튼만 숨는다. 주소에 실려 나가는 값이라 공개돼도 된다 (시크릿과 어드민 키는 절대 여기 넣지 말 것)
-  const KAKAO_KEY = "";
+  const KAKAO_KEY = "86a6d343fa4c668beb1e2818677003ac";
   const API = "https://ggmfpxghefqoidxmfshr.supabase.co";
   const KEY = "sb_publishable_gz6UzBNDq4B6FNfLDlUsEg_V0ocdHpn";   // 공개돼도 되는 publishable 키
   const LOGIN_PAGE = "https://5bunman.kr/login/";                 // 구글 콘솔의 '승인된 리디렉션 URI', 카카오의 '리다이렉트 URI'와 똑같아야 한다
