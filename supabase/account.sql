@@ -20,6 +20,14 @@ returns json language sql stable security definer set search_path = public, pg_t
   from account_saves where user_id = auth.uid();
 $$;
 
+-- 위와 같지만, 이미 갖고 있는 버전(p_known = { "dont-push": 3, ... })과 같은 게임은 data 없이 ver만 돌려준다. 화면은 이걸 쓴다
+create or replace function public.account_pull(p_known jsonb default '{}')
+returns json language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(json_object_agg(game, case when p_known ->> game = ver::text then json_build_object('ver', ver)
+                                             else json_build_object('ver', ver, 'data', data) end), '{}'::json)
+  from account_saves where user_id = auth.uid();
+$$;
+
 -- 한 게임 저장. p_ver = 내가 마지막으로 본 버전(처음이면 0). 그사이 다른 기기가 저장했으면 그 기록을 돌려주고 저장하지 않음
 create or replace function public.account_save(p_game text, p_data jsonb, p_ver int)
 returns json language plpgsql security definer set search_path = public, pg_temp as $$
@@ -28,8 +36,8 @@ declare
   r account_saves%rowtype;
 begin
   if me is null then return json_build_object('ok', false, 'err', 'login'); end if;
-  if p_game is null or p_game not in ('dont-push', 'balloon-push', 'draw-roll', 'office-survival', 'table-village', 'what-if-wars')
-     or p_data is null or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 100000 then
+  if p_game is null or p_game not in ('dont-push', 'balloon-push', 'draw-roll', 'office-survival', 'table-village', 'draw-korea', 'what-if-wars', 'robot-escape')
+     or p_data is null or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 300000 then
     return json_build_object('ok', false, 'err', 'bad');
   end if;
 
@@ -55,8 +63,10 @@ begin
 end $$;
 
 revoke all on function public.account_load() from public, anon, authenticated;
+revoke all on function public.account_pull(jsonb) from public, anon, authenticated;
 revoke all on function public.account_save(text, jsonb, int) from public, anon, authenticated;
 revoke all on function public.account_delete() from public, anon, authenticated;
 grant execute on function public.account_load() to authenticated;
+grant execute on function public.account_pull(jsonb) to authenticated;
 grant execute on function public.account_save(text, jsonb, int) to authenticated;
 grant execute on function public.account_delete() to authenticated;

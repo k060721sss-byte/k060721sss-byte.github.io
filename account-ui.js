@@ -43,13 +43,21 @@
     return [el("p", "acct-lead", tr("게임 기록을 계정에 저장해요")),
       el("p", "acct-sub", tr("다른 폰이나 브라우저로 들어와도 하던 데서 이어져요. 지금까지 쌓인 기록도 같이 옮겨요.")), go, fine];
   }
+  // 게임마다 한 줄로 보여 줄 기록 (없으면 그 줄은 안 나온다)
+  const SHOW = {
+    "dont-push": ["누르지 마시오", (d) => d.count && T("{n}번 누름", { n: d.count.toLocaleString() })],
+    "balloon-push": ["풍선 한 번 더", (d) => d.best && T("최고 x {n}", { n: (Math.floor(d.best * 100 + 1e-6) / 100).toFixed(2) })],
+    "draw-roll": ["그린 대로 굴러감", (d) => { const b = d.best[1] || d.best[0]; return b ? (b.time ? T("집까지 {n}초", { n: b.time.toFixed(1) }) : Math.floor(b.m) + "m") : d.dex.length && T("면허 {n}장", { n: d.dex.length }); }],
+    "office-survival": ["하겠습니다", (d) => { const n = d.best.reduce((a, b) => a + b, 0); return n && T("{n}점", { n: Math.round(n) }); }],
+    "table-village": ["탁자위의 마을", (d) => d.save && T("{n}단계", { n: (d.save.level || 0) + 1 })],
+    "draw-korea": ["한국인이면 그려봐", (d) => (d.who && d.who.nick) || tr("저장됨")],
+  };
   function member() {
     const { savedAt, failed } = ACCT.status;
-    const d = ACCT.read("dont-push"), b = ACCT.read("balloon-push");
     const ul = el("ul", "acct-list");
     const row = (name, val) => { const li = el("li"); li.append(el("span", "", name), el("b", "", val)); ul.append(li); };
-    row(tr("누르지 마시오"), d && d.count ? T("{n}번 누름", { n: d.count.toLocaleString() }) : tr("아직 없음"));
-    row(tr("풍선 한 번 더"), b && b.best ? T("최고 x {n}", { n: (Math.floor(b.best * 100 + 1e-6) / 100).toFixed(2) }) : tr("아직 없음"));
+    ACCT.games.forEach((id) => { const d = ACCT.read(id), v = d && SHOW[id][1](d); if (v) row(tr(SHOW[id][0]), v); });
+    if (!ul.childElementCount) ul.append(el("li", "", tr("아직 저장할 기록이 없어요")));
     const note = el("p", "acct-fine", tr(failed ? "지금은 저장이 안 돼요. 연결되면 다시 저장할게요." : savedAt ? "계정에 저장돼 있어요. 로그아웃하면 이 기기에서는 기록이 사라지고, 다시 로그인하면 돌아와요." : "기록을 맞추는 중…"));
     const out = el("button", "acct-out", tr("로그아웃"), async () => {
       out.disabled = true;
