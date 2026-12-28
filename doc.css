@@ -42,7 +42,7 @@
 .doc .tbl th, .doc .tbl td { word-break: keep-all; }
 @media (max-width: 600px) { .doc .tbl th { white-space: normal; } .doc .tbl th, .doc .tbl td { padding: 7px 6px; } }
 
-/* 개발일지 (devlog/). PC는 홈 상단에 링크가 있어 읽을거리 목록에는 폰에서만 보인다 */
+/* 개발노트 (devlog/). PC는 홈 상단에 링크가 있어 읽을거리 목록에는 폰에서만 보인다 */
 @media (min-width: 481px) { .doc .note-list .only-phone { display: none; } }
 .doc .log { padding: 26px 0 24px; border-top: 2.5px solid var(--ink); scroll-margin-top: 12px; }
 .doc .log-date { margin: 0 0 8px; font-size: 16px; font-weight: 700; }

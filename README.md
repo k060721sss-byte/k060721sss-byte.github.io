@@ -21,8 +21,9 @@
 - 카카오: 리다이렉트 URI `https://5bunman.kr/login/`, OpenID Connect 켜기, 동의항목은 없음. REST API 키는 `account.js`의 `KAKAO_KEY`(비어 있으면 버튼이 숨음). Supabase의 기본 카카오 로그인 주소는 비즈 앱만 되는 이메일 동의를 꼭 요구해서 쓰지 않고, `supabase/functions/kakao`가 코드를 ID 토큰으로 바꾼다. 비밀값 3개는 Supabase Edge Functions Secrets에만 둔다(이름은 그 파일 맨 위). Providers → Kakao는 켜고 "Allow users without an email"도 켠다.
 - 받는 정보나 저장 내용이 바뀌면 `privacy/`도 고칠 것.
 
-## 개발일지
+## 개발노트
 - `devlog/index.html` 한 파일. 새 글은 맨 위에 `<article class="log" id="v버전">`를 붙인다. 글마다 버전, 날짜, 몇 번째 빌드업인지 적는다: 2026-12-28 첫 번째 = v1.0, 두 번째 = v1.1, 세 번째 = v1.2 … 2026-12-28 이전 업데이트는 적지 않는다. `sitemap.xml`의 `/devlog/` 날짜도 같이 고친다.
+- 새 글을 올리면 홈 `index.html`의 개발노트 칸(버전·날짜·제목·한 줄)도 최신 글로 바꾸고, `lang-en.js`에 영어 문구를 넣는다.
 - 이용자가 알아챌 변화만 쉬운 말로 적는다. 실제로 배포된 것만, 날짜는 한국 시간. 숨긴 게임, 집계·검색 설정 같은 뒷일은 적지 않는다.
 - 이용자 의견으로 고친 것은 "이런 피드백을 받고 이렇게 고쳤다"로 시작한다.
 
