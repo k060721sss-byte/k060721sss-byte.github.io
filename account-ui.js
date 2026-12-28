@@ -33,15 +33,25 @@
     }
     return out;
   }
+  // 카카오 버튼 모양은 카카오 로그인 디자인 가이드를 따른다 (노란 바탕 #FEE500, 검은 말풍선, 정해진 문구)
+  const K = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.5 2 10.82c0 2.79 1.87 5.24 4.68 6.62l-.95 3.52c-.08.31.27.56.54.38l4.2-2.79c.5.05 1.01.08 1.53.08 5.52 0 10-3.5 10-7.81S17.52 3 12 3z"/></svg>';
+  const NAME = { google: "구글", kakao: "카카오" };
+  function goBtn(by) {
+    const b = el("button", "acct-go" + (by === "kakao" ? " kakao" : ""), "", () => { b.disabled = true; ACCT.login(by).catch(() => { b.disabled = false; }); });
+    b.innerHTML = by === "kakao" ? K : G; b.append(el("span", "", tr(by === "kakao" ? "카카오 로그인" : "Google로 계속하기")));
+    return b;
+  }
   function guest() {
     const app = ACCT.inApp();
-    if (app) return outside(app);
-    const go = el("button", "acct-go", "", () => { go.disabled = true; ACCT.login().catch(() => { go.disabled = false; }); });
-    go.innerHTML = G; go.append(el("span", "", tr("Google로 계속하기")));
-    const fine = el("p", "acct-fine", tr("이메일 주소만 받아요. 만 14세 이상만 쓸 수 있어요.") + " ");
+    if (app && !ACCT.kakao) return outside(app);
+    // 앱 안 브라우저에서는 구글이 막혀 있고 카카오는 된다
+    const ways = app ? ["kakao"] : !ACCT.kakao ? ["google"] : LANG === "en" ? ["google", "kakao"] : ["kakao", "google"];
+    const fine = el("p", "acct-fine", tr(ACCT.kakao ? "구글은 이메일 주소만, 카카오는 회원번호만 받아요. 만 14세 이상만 쓸 수 있어요." : "이메일 주소만 받아요. 만 14세 이상만 쓸 수 있어요.") + " ");
     const a = el("a", "", tr("개인정보처리방침")); a.href = "/privacy/"; fine.append(a);
-    return [el("p", "acct-lead", tr("게임 기록을 계정에 저장해요")),
-      el("p", "acct-sub", tr("다른 폰이나 브라우저로 들어와도 하던 데서 이어져요. 지금까지 쌓인 기록도 같이 옮겨요.")), go, fine];
+    const out = [el("p", "acct-lead", tr("게임 기록을 계정에 저장해요")),
+      el("p", "acct-sub", tr("다른 폰이나 브라우저로 들어와도 하던 데서 이어져요. 지금까지 쌓인 기록도 같이 옮겨요.")), ...ways.map(goBtn), fine];
+    if (app) out.push(el("p", "acct-fine", tr("구글 로그인은 이 앱 안에서는 막혀 있어요. 사파리나 크롬으로 5bunman.kr을 열면 쓸 수 있어요.")));
+    return out;
   }
   /* 최근 플레이 / 가장 좋아하는 게임 */
   const gameOf = (id) => GAMES.find((g) => !g.hidden && (g.url === "/" + id + "/" || (id === "what-if-wars" && /what-if/.test(g.url))));
@@ -73,7 +83,7 @@
     const { savedAt, failed } = ACCT.status;
     const head = el("div", "acct-head"), who = el("div", "acct-who");
     head.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1d1b22"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    who.append(el("b", "", tr("로그인됐어요")), el("span", "acct-mail", ACCT.user.email)); head.append(who);
+    who.append(el("b", "", tr("로그인됐어요")), el("span", "acct-mail", ACCT.user.email || tr("카카오 계정"))); head.append(who);
     const note = el("p", "acct-fine", tr(failed ? "지금은 저장이 안 돼요. 연결되면 다시 저장할게요." : savedAt ? "기록은 계정에 저장돼 있어요. 로그아웃하면 이 기기에서만 지워져요." : "기록을 맞추는 중…"));
     const out = el("button", "acct-out", tr("로그아웃"), async () => {
       out.disabled = true;
@@ -86,7 +96,15 @@
       if (!(await ACCT.remove())) { del.disabled = false; note.textContent = tr("지금은 삭제가 안 돼요. 잠시 뒤 다시 해 주세요."); }
     });
     const foot = el("div", "acct-foot"); foot.append(out, del);
-    return [head, ...games(), note, foot];
+    // 아직 연결하지 않은 로그인 방법. 연결해 두면 어느 쪽으로 들어와도 같은 기록이 나온다
+    const more = ["kakao", "google"].filter((by) => !ACCT.user.by.includes(by) && (by === "kakao" ? ACCT.kakao : !ACCT.inApp()));
+    const links = more.map((by) => {
+      const b = el("button", "acct-link", "", () => { b.disabled = true; ACCT.login(by, true).catch(() => { b.disabled = false; }); });
+      b.innerHTML = by === "kakao" ? K : G;
+      b.append(el("span", "", T("{p} 로그인도 연결하기", { p: tr(NAME[by]) })));
+      return b;
+    });
+    return [head, ...games(), ...links, note, foot];
   }
 
   function paint() {
