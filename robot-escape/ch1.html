@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a1020">
+<meta name="robots" content="noindex">
+<title>로봇청소기 탈출 · 1장 상자</title>
+<link rel="stylesheet" href="ch1.css">
+<script>window.LANG = "ko"; window.tr = function (s) { return s; };</script>
+</head>
+<body data-mode="load">
+<canvas id="c" aria-label="로봇청소기 시점의 3D 집"></canvas>
+<div id="red" aria-hidden="true"></div>
+<canvas id="map" width="248" height="136" aria-hidden="true"></canvas>
+<div id="sub" role="status" aria-live="polite"></div>
+<div id="pad" aria-hidden="true"><i></i></div>
+<div id="tip" aria-hidden="true"><i></i></div>
+
+<button class="pill" id="bLog" type="button" aria-label="들은 말"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0c0 4-3.4 4.4-3.8 7.4C12.9 18.6 11.7 20 10 20a3 3 0 0 1-2.8-2M9.8 9.4a2.3 2.3 0 0 1 4.5 0c0 1.6-1.5 1.9-1.9 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<button class="pill" id="mute" type="button" aria-label="소리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+
+<div id="btns">
+  <div id="bin" role="group" aria-label="먼지통"><button type="button" aria-label="첫째 칸"></button><button type="button" aria-label="둘째 칸"></button><button type="button" aria-label="셋째 칸"></button><i id="stuck" aria-hidden="true"></i></div>
+  <button id="bS1" type="button" aria-label="소리 하나"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg></button>
+  <button id="bS2" type="button" aria-label="소리 둘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 20 18.5H4Z" fill="currentColor"/></svg></button>
+  <button id="bBoost" type="button" aria-label="돌진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="bSpit" type="button" aria-label="뱉기"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 22a15 15 0 0 1 30 0Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 21v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="bEat" type="button" aria-label="삼키기"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 22a15 15 0 0 1 30 0Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 37V17m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<section id="log"><div><button id="logX" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><div id="logL"></div></div></section>
+
+<section id="title"><h1>로봇청소기 <span>탈출</span></h1><p>1장. 상자</p><button id="start" type="button" disabled><span>시작</span><i id="startB"></i></button></section>
+<section id="end"><p>1장 끝</p><button id="again" type="button">처음부터</button></section>
+<div id="nonet"><p>게임을 다 받지 못했어요.</p><button type="button" onclick="location.reload()">다시 받기</button></div>
+<div id="nogl"><p>3D 화면을 열 수 없는 브라우저예요.</p><p>크롬이나 사파리에서 열어 주세요.</p></div>
+<script type="module" src="js/ch1/main.js" onerror="document.body.classList.add('nonet')"></script>
+</body>
+</html>
