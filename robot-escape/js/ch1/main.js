@@ -150,7 +150,7 @@ async function boot() {
   // 엎드린 건우는 뒤통수만 보인다
   cam.folk = () => play.folk().filter(a => a !== play.kid || !(play.K.bow > 0.1));
   cam.scene = () => S;
-  cam.bars = () => 0;
+  cam.bars = () => play.show.bars();
   S.environment = R.blankEnv(128);
   U.envK.value = 0;
   U.trail.value = house.trail.rt.texture;
@@ -173,6 +173,7 @@ async function boot() {
   house.onHit = (i, v) => {
     if (G.mode === 'play') AU.sfx('blocks', clamp(v * 0.3), 1.1);
   };
+  play.draw = draw;
   input({ rob, cam, play });
   ready = true;
   prog(1);

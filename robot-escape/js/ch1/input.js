@@ -17,6 +17,7 @@ export function input({ cam, play }) {
       KeyD: 'r',
     };
   const kin = () => {
+    if (!G.control) return;
     I.x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     I.y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0);
   };
@@ -68,20 +69,28 @@ export function input({ cam, play }) {
   let jid = null,
     jx = 0,
     jy = 0,
+    vx = 0,
+    vy = 0,
     oid = null,
     ox = 0;
+  play.again = () => {
+    if (jid === null) return kin();
+    I.x = vx;
+    I.y = vy;
+  };
   const place = () => {
     pad.style.left = jx + 'px';
     pad.style.top = jy + 'px';
   };
   cv.addEventListener('pointerdown', e => {
     AU.unlock();
-    if (G.mode !== 'play') return;
+    if (!/play|scene/.test(G.mode)) return;
     play.tap();
     if (e.pointerType !== 'mouse' && jid === null && e.clientX < innerWidth * 0.62) {
       jid = e.pointerId;
       jx = e.clientX;
       jy = e.clientY;
+      vx = vy = 0;
       place();
       pad.classList.add('on');
       knob.style.transform = '';
@@ -107,8 +116,9 @@ export function input({ cam, play }) {
         place();
       }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
-      I.x = dx / M;
-      I.y = -dy / M;
+      vx = dx / M;
+      vy = -dy / M;
+      if (G.control) [I.x, I.y] = [vx, vy];
     }
     if (e.pointerId === oid) {
       cam.off -= (e.clientX - ox) * 0.006;

@@ -8,10 +8,12 @@ import { takeCat } from './s05.js';
 
 const far = { far: true };
 export async function puzzle(p) {
-  const { den: d, tent, rob } = p;
+  const { den: d, tent, cam } = p;
   const Z = (p.Z = new Puzzle(p));
   // 손전등이 꺼졌다 켜진다. 바짝 다가온다
   p.noIce = true;
+  p.scene('이름과 부탁');
+  cam.shot({ p0: [6.72, 0.34, -5.74], p1: [6.5, 0.29, -5.8], l0: [5.7, 0.2, -5.9], d: 7, f0: 54 });
   tent.on(0);
   AU.sfx('tick', 0.7);
   await wait(0.9);
@@ -21,7 +23,9 @@ export async function puzzle(p) {
   await say('건우', '있잖아. 안방에 로봇 있다.');
   await say('건우', '내가 보면 산타 할아버지가 도로 가져간대. 근데 네가 보는 건 괜찮아.');
   d.rest();
-  await say('건우', '로봇인지 아닌지만 보고 와. 뭐 떨어진 거 있으면 갖고 오고.', { gap: 0 });
+  await say('건우', '로봇인지 아닌지만 보고 와. 뭐 떨어진 거 있으면 갖고 오고.', { gap: 0.3 });
+  cam.yaw = -PI / 2;
+  p.go(true);
   p.noIce = false;
   p.onGive = i => Z.give(i);
   await until(() => p.momIn || G.t > Z.t0 + 60);

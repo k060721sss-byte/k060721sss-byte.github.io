@@ -5,7 +5,7 @@ import * as UI from './talk.js';
 import { P, DOCK, CATBED, inKid, inRoom, inBath } from './plan.js';
 import { STOOL } from './bath.js';
 import { PI, say, lids, carry, setDown, hands } from './hold.js';
-import { push } from './s12.js';
+import { push, dockView } from './s12.js';
 
 const far = { far: true };
 export function prep11(p) {
@@ -137,7 +137,7 @@ export async function home(p) {
     return (e < 0.98 && !inRoom(rob.x, rob.z)) || G.t - t0 > 150;
   });
   // 초록 불 바로 앞에서 멈춘다
-  p.scene();
+  p.scene('다 와서');
   p.weak = 0;
   G.battery = 3;
   AU.sfx('glitch', 0.3, 0.7);
@@ -182,12 +182,12 @@ export async function home(p) {
   M.look(DOCK.x, DOCK.z);
   await carry(p, [DOCK.x - 0.12, 0.34, DOCK.z, DOCK.h], 1.5);
   cam.shot({
-    p0: [11.75, 0.34, -5.75],
-    p1: [11.9, 0.26, -5.8],
-    l0: [DOCK.x, 0.2, DOCK.z],
-    l1: [DOCK.x, 0.08, DOCK.z],
+    p0: [12.35, 0.4, -5.32],
+    p1: [12.38, 0.36, -5.34],
+    l0: [12.52, 0.24, DOCK.z],
+    l1: [12.48, 0.18, DOCK.z],
     d: 2,
-    f0: 54,
+    f0: 62,
   });
   await carry(p, [DOCK.x, 0, DOCK.z], 0.8);
   setDown(p);
@@ -245,24 +245,6 @@ async function dadOut(p) {
   D.hide();
   p.dadIn = true;
 }
-// 충전대에서 보는 복도. 조금은 꿈틀거릴 수 있다
-function dockView(p) {
-  p.go(true);
-  p.cam.yaw = -PI / 2;
-  p.weak = 0.3;
-  p.eye = {
-    test: () => true,
-    shot: { p0: [12.98, 0.4, -5.72], p1: [12.96, 0.39, -5.74], l0: [11.0, 0.24, -5.72], f0: 25 },
-  };
-  p.tick = () => {
-    // 충전기에서 멀어지면 힘이 빠진다
-    const r = p.rob,
-      d = Math.hypot(r.x - DOCK.x, r.z - DOCK.z);
-    p.weak = Math.max(0.0001, 0.3 * (1 - d / 0.75));
-    if (p.idle > 1.2 && d > 0.03 && !p.drv) p.drive(DOCK.x, DOCK.z, { v: 0.3 });
-    if (p.drv) p.weak = 0.4;
-  };
-}
 export function prep12(p) {
   prep11(p);
   p.cats.calm = true;
@@ -279,7 +261,7 @@ export function prep12(p) {
   dockView(p);
 }
 export async function night(p) {
-  const { K, rob, kid } = p;
+  const { K, rob, kid, cam } = p;
   await wait(2.2);
   // 맨발이 살금살금 온다
   p.gateK.off = true;
@@ -295,22 +277,32 @@ export async function night(p) {
   K.look(rob.x, rob.z);
   await wait(0.5);
   await say('건우', '로봇천재한테 잘 자라고 하러 왔어.', { gap: 0.5 });
+  // 문 너머 말은 처음부터 끝까지 보여 준다
+  p.scene('문 너머');
+  p.eye = p.tick = null;
+  p.weak = 0;
+  cam.shot({ p0: [12.2, 0.3, -6.1], p1: [12.0, 0.29, -6.05], l0: [10.65, 0.3, -5.4], d: 8, f0: 36 });
   await K.go([[10.66, -5.44]], 0.5);
   K.face(0);
-  await wait(0.7);
+  await wait(0.5);
   await say('건우', '로봇천재야, 잘—', { d: 1.5, gap: 0 });
   const o = { far: true, gap: 0.55 };
   await say('엄마', '저거 내일 내놓자. 내일이 목요일이야.', o);
   await say('아빠', '내일?', o);
+  // 문 밑으로 새는 빛과 맨발
+  cam.shot({ p0: [9.75, 0.2, -5.75], p1: [9.85, 0.18, -5.7], l0: [10.7, 0.14, -5.35], d: 12, f0: 40 });
   await say('엄마', '가전은 목요일에만 가져가잖아. 새것 왔는데 두 대를 어디다 놔.', o);
   await say('아빠', '건우한테는.', o);
   await say('엄마', '…당신이 말해.', o);
   await say('아빠', '왜 내가.', o);
   AU.sfx('door_creak', 0.25, 1.5);
   UI.sound('침대가 삐걱거린다');
+  // 말하는 동안 충전대의 먼지를 본다
+  cam.shot({ p0: [12.1, 0.24, -5.7], p1: [12.22, 0.22, -5.76], l0: [DOCK.x, 0.07, DOCK.z], d: 12, f0: 44 });
   await wait(1.4);
   await say('아빠', '좀 그렇다. 건우 기어다닐 때부터 있었는데.', o);
   await say('엄마', '나도 알아. 근데 여보, 나 허리 아파. 저거 하루에 몇 번 드는지 알아?', o);
+  cam.shot({ p0: [12.0, 0.29, -6.05], p1: [11.6, 0.27, -5.95], l0: [10.65, 0.26, -5.4], d: 8, f0: 34 });
   await say('아빠', '……', { ...o, d: 2 });
   await say('엄마', '식탁에 이불도 내일 걷자.', o);
   await say('아빠', '걷으면 울걸.', o);

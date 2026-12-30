@@ -5,6 +5,11 @@ L='ch1_walk.js mouse
 ch1_walk.js crumb
 ch1_layout.js
 ch1_script.mjs
+ch1_scenes.js 1 s5
+ch1_scenes.js 5 s9
+ch1_scenes.js 9 s11
+ch1_scenes.js 11
+ch1_melt.js
 ch1_wrong.js a
 ch1_wrong.js b
 ch1_wrong.js c

@@ -30,11 +30,11 @@ const part = process.argv[2] || 'a';
       ck('굳었는데 또 얼음', await till(() => said('이미 얼음이야!'), 6));
       ck('땡을 안 하면 스스로 풀린다', await till(() => said('다리 아파. 땡이야, 땡.'), 30));
       await till(() => play.stage === 's3' && dad.root.visible, 120);
-      await nav(12.2, -5.7, 0.2, 14, () => said('어어, 먼지야. 아빠 넘어져.'));
-      for (let k = 0; k < 14 && !said('어어, 먼지야. 아빠 넘어져.'); k++) {
-        await nav(play.D.x, play.D.z, 0.36, 3);
-        await ram(1, Math.atan2(play.D.x - rob.x, play.D.z - rob.z));
-      }
+      // 상자가 오는 것은 이야기로 보고, 안방으로 옮길 때 따라간다
+      await nav(9.9, -5.5, 0.3, 9);
+      await till(() => play.show.log.some(s => s.id === '상자' && s.t1), 60);
+      await nav(10.6, -5.5, 0.12, 12, () => said('어어, 먼지야. 아빠 넘어져.'));
+      for (let k = 0; k < 4 && !said('어어, 먼지야. 아빠 넘어져.'); k++) await ram(1, 0);
       ck('상자 든 아빠한테 걸리기', said('어어, 먼지야. 아빠 넘어져.'));
     }
     if (part === 'a') {

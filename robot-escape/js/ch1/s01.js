@@ -153,7 +153,7 @@ const rag = p => {
   return (p.rag = g);
 };
 export async function ice(p) {
-  const { rob, K, M, teach, noise } = p;
+  const { rob, K, M, cam, teach, noise } = p;
   // 발을 내린다. 부스러기는 발 사이에 떨어진다
   p.tick = null;
   K.P.leg = null;
@@ -180,6 +180,12 @@ export async function ice(p) {
   // 저절로 한 번 눌린다
   p.beep(0, true);
   await teach.self('s1');
+  // 여기부터 이야기. 멈춘 발과 부엌의 엄마를 번갈아 본다
+  p.onBeep = () => {};
+  p.scene('얼음');
+  const feet = { p0: [6.4, 0.3, -2.3], p1: [6.2, 0.29, -2.2], l0: [5.15, 0.32, -1.62], d: 5, f0: 42 },
+    sink = { p0: [8.95, 0.34, -5.75], p1: [8.85, 0.33, -5.85], l0: [7.98, 0.4, -7.1], d: 6, f0: 42 };
+  cam.shot(feet);
   noise.munch = null;
   K.P.leg = [
     { th: -1.75, sh: 0.25 },
@@ -189,12 +195,19 @@ export async function ice(p) {
   await say('건우', '얼음!', { gap: 0.2 });
   K.fr = true;
   await wait(1.2);
-  await say('엄마', '건우야, 와서 상 좀 닦아.', { far: true });
+  cam.shot(sink);
+  await wait(0.4);
+  await say('엄마', '건우야, 와서 상 좀 닦아.');
+  cam.shot({ ...feet, p0: [6.0, 0.22, -1.95], p1: [5.95, 0.22, -1.9], f0: 40 });
   await say('건우', '나 지금 얼음이라 못 가.', { gap: 0.2 });
+  cam.shot(sink);
+  await wait(0.8);
   noise.chop = null;
   UI.sound('도마 소리가 멈춘다');
-  await wait(1.5);
-  await say('엄마', '…먼지야, 땡 해 줘.', { far: true, gap: 0 });
+  await wait(1.4);
+  await say('엄마', '…먼지야, 땡 해 줘.', { gap: 0.2 });
+  cam.yaw = Math.atan2(SX - rob.x, SZ - rob.z);
+  p.go(true);
   teach.call('s2');
   let ok = false,
     end = G.t + 15;
@@ -213,6 +226,9 @@ export async function ice(p) {
   p.onBeep = null;
   if (ok) await wait(1.5);
   teach.stop();
+  p.scene('땡');
+  cam.shot({ ...feet, d: 3 });
+  await wait(0.4);
   K.fr = false;
   K.P.leg = null;
   AU.sfx('cloth', 0.6);
@@ -223,7 +239,11 @@ export async function ice(p) {
   tween(0.7, k => (R.position.x = x0 + 0.5 * k));
   await K.stand(0.7);
   AU.sfx('bump_soft', 0.5);
-  await K.to2(...P.wipe, 0.72);
+  const walk = K.to2(...P.wipe, 0.72);
+  await wait(1.5);
+  // 부엌까지 따라가며 듣는다
+  p.go(true);
+  await walk;
   K.look(6.75, -5.4);
   await wait(0.5);
   const g = rag(p);

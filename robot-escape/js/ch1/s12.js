@@ -1,5 +1,5 @@
 // 1-12 끝: 조각을 다시 읽고, 건우가 먼지를 제 방으로 민다
-import { G, wait, until, tween } from '../core.js';
+import { G, wait, until, tween, wrap } from '../core.js';
 import * as AU from '../audio.js';
 import * as UI from './talk.js';
 import { DOCK, inKid } from './plan.js';
@@ -8,23 +8,27 @@ import { PI, say, carry, setDown, hands } from './hold.js';
 export async function push(p) {
   const { K, kid, rob, cam } = p;
   // 맨발이 그대로 서 있다. 발가락이 오므라든다
-  p.scene();
-  p.eye = p.eyed = p.tick = null;
-  p.weak = 0;
   cam.shot({ p0: [10.02, 0.1, -5.42], p1: [10.06, 0.095, -5.42], l0: [10.72, 0.06, -5.42], d: 4, f0: 32 });
   await wait(1.2);
   await tween(0.8, k => kid.toes(k));
   await wait(1.4);
   tween(0.4, k => kid.toes(1 - k));
-  // 돌아서서 먼지 앞에 쪼그려 앉는다
-  if (Math.hypot(rob.x - DOCK.x, rob.z - DOCK.z) > 0.02) rob.place(DOCK.x, DOCK.z, DOCK.h);
-  cam.shot({ p0: [12.98, 0.36, -5.62], l0: [11.4, 0.18, -5.95], d: 9, f0: 34 });
-  await K.go(
-    [
-      [11.7, -5.95],
-      [12.12, -6.2],
-    ],
-    0.55,
+  // 돌아서서 먼지에게 온다. 다가오는 동안은 충전대에서 꿈틀거릴 수 있다
+  await wait(0.5);
+  dockView(p);
+  const come = [
+    [11.7, -5.95],
+    [12.12, -6.2],
+  ];
+  await Promise.race([K.go(come, 0.45), wait(9)]);
+  p.scene('청소기');
+  p.eye = p.tick = null;
+  p.weak = 0;
+  // 쪼그려 앉는다. 비켜나 있던 먼지는 충전대로 도로 굴러간다
+  cam.shot({ p0: [12.98, 0.36, -5.62], l0: [11.9, 0.16, -6.05], d: 9, f0: 40 });
+  const a = [rob.x, rob.z, wrap(rob.h - DOCK.h)];
+  tween(0.8, k =>
+    rob.place(a[0] + (DOCK.x - a[0]) * k, a[1] + (DOCK.z - a[1]) * k, DOCK.h + a[2] * (1 - k)),
   );
   K.face(PI / 2);
   await wait(0.4);
@@ -33,7 +37,7 @@ export async function push(p) {
   await wait(1.2);
   await piece(p);
   // 두 손이 먼지 밑으로 들어온다. 못 이기고 떨어뜨린다
-  cam.shot({ p0: [12.66, 0.36, -5.28], l0: [12.68, 0.15, -6.22], d: 9, f0: 48 });
+  cam.shot({ p0: [12.66, 0.36, -5.28], l0: [12.6, 0.2, -6.2], d: 9, f0: 64 });
   p.hh = PI / 2;
   rob.root.position.set(rob.x, 0, rob.z);
   hands(p, 0.05);
@@ -56,6 +60,24 @@ export async function push(p) {
   await say('엄마', '건우니?', { far: true, gap: 0.7 });
   await say('건우', '…화장실.', { gap: 0.9 });
   await roll(p);
+}
+// 충전대에서 보는 복도. 조금은 꿈틀거릴 수 있다
+export function dockView(p) {
+  p.go(true);
+  p.cam.yaw = -PI / 2;
+  p.weak = 0.3;
+  p.eye = {
+    test: () => true,
+    shot: { p0: [12.98, 0.4, -5.72], p1: [12.96, 0.39, -5.74], l0: [11.0, 0.24, -5.72], f0: 25 },
+  };
+  p.tick = () => {
+    // 충전기에서 멀어지면 힘이 빠진다
+    const r = p.rob,
+      d = Math.hypot(r.x - DOCK.x, r.z - DOCK.z);
+    p.weak = Math.max(0.0001, 0.3 * (1 - d / 0.75));
+    if (p.idle > 1.2 && d > 0.03 && !p.drv) p.drive(DOCK.x, DOCK.z, { v: 0.3 });
+    if (p.drv) p.weak = 0.4;
+  };
 }
 // 조각을 꺼내 손전등으로 비춘다
 async function piece(p) {
@@ -189,7 +211,7 @@ async function roll(p) {
   await until(() => inKid(rob.x, rob.z) && rob.x < 3.05);
   p.stopDrive();
   await wait(1.2);
-  p.scene();
+  p.scene('건우 방');
   cam.zoom = 1;
   p.tick = null;
   AU.loop('snow_glide', 0);

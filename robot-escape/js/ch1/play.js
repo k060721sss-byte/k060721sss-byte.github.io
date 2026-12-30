@@ -13,6 +13,7 @@ import { DOOR, BDOOR, DOCK, inRoom, inBath } from './plan.js';
 import { React } from './react.js';
 import { Cats } from './cats.js';
 import { Teach } from './teach.js';
+import { Show } from './show.js';
 import { SCENES } from './story.js';
 import { mat, box, tex } from './mats.js';
 
@@ -70,6 +71,7 @@ export class Play {
     this.re = new React(this);
     this.cats = new Cats(this);
     this.teach = new Teach(this);
+    this.show = new Show(this);
     this.kdTo = 0;
     this.stage = 'title';
     this.idle = 0;
@@ -111,16 +113,22 @@ export class Play {
     this.cats.home(true);
     this.cat.root.visible = false;
   }
-  scene() {
+  // 이야기 장면: 조작을 멈춘다. id는 장면 이름
+  scene(id = '') {
+    this.show.begin(id);
+    this.eyed = null;
     UI.mode('scene');
     G.control = false;
     G.input.x = G.input.y = 0;
     this.stopDrive();
   }
+  // 조작을 돌려준다. 누르고 있던 방향은 그대로 이어진다
   go(cut) {
+    const was = this.show.end();
     UI.mode('play');
     G.control = true;
-    this.cam.follow(cut);
+    this.cam.follow(cut || was);
+    if (this.again) this.again();
   }
   // from: 시험할 때 몇 번째 장면부터
   async run(from = 1) {
@@ -308,6 +316,7 @@ export class Play {
     if (this.tick) this.tick(dt);
     this.th.update();
     this.teach.update();
+    this.show.update(dt);
     this.noises();
     this.peep(dt);
     $('#bBoost').classList.toggle('cool', r.cool > 0.25);
@@ -318,6 +327,8 @@ export class Play {
       r.kx = damp(r.kx, r.kx + Math.sin(r.h) * s * 0.16, 9, dt);
       r.kz = damp(r.kz, r.kz + Math.cos(r.h) * s * 0.16, 9, dt);
     }
+    // 충전대 불빛은 가까이서 보면 옅다
+    this.halo.material.opacity = clamp(this.cam.c.position.distanceTo(this.halo.position) / 4 - 0.1, 0.1, 1);
     this.sounds(dt);
   }
   sounds(dt) {

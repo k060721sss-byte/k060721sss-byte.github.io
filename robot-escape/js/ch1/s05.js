@@ -1,5 +1,5 @@
 // 1-5 저녁밥, 1-6 나 지금 바빠
-import { G, wait, until, tween, wrap } from '../core.js';
+import { G, wait, until, tween } from '../core.js';
 import * as AU from '../audio.js';
 import * as UI from './talk.js';
 import { P, TABLE, CATBED } from './plan.js';
@@ -44,7 +44,7 @@ const tickle = p => () => {
   }
 };
 export async function supper(p) {
-  const { M, D, K, rob, teach, noise } = p;
+  const { M, D, K, rob, cam, teach, noise } = p;
   D.to2(5.95, -4.5, 0.8);
   await until(() => !D.path.length || D.z > -4.7);
   await wait(0.6);
@@ -79,14 +79,21 @@ export async function supper(p) {
   await say('아빠', '모레 아침에.', { gap: 1 });
   await say('건우', '벌써 왔다 간 거 아니야?', { gap: 0.8 });
   await say('엄마', '밥 먹어.', { gap: 1.8 });
+  // 밥상 밑으로 본다. 건우 무릎, 멈춘 어른들 무릎, 다시 건우
+  p.scene('편지');
+  cam.shot({ p0: [6.8, 0.34, -2.5], p1: [6.72, 0.33, -2.58], l0: [5.95, 0.2, -3.3], d: 5, f0: 46 });
+  await wait(0.6);
   await say('건우', '나 편지에 로봇이라고 썼는데.', { gap: 0 });
+  cam.shot({ p0: [7.0, 0.36, -3.1], p1: [6.92, 0.35, -3.16], l0: [6.1, 0.22, -4.15], d: 6, f0: 46 });
   const dish = noise.dish;
   noise.dish = null;
   await wait(1.7);
   noise.dish = dish;
   await wait(0.7);
   await say('아빠', '…로봇?');
+  cam.shot({ p0: [5.0, 0.32, -2.6], p1: [5.08, 0.31, -2.66], l0: [5.95, 0.2, -3.25], d: 4, f0: 42 });
   await say('건우', '응. 로봇.', { gap: 0.9 });
+  p.go(true);
   // 물 가지러 가는 척
   const up = async (w, x, z, h, d) => {
     await wait(d);
@@ -127,14 +134,6 @@ export function prep6(p) {
   p.M.put(7.45, -6.95, PI);
   p.rob.place(6.6, -2.6, -1);
 }
-// 먼지가 화장실 문을 보고 있는가
-const watch = p => {
-  const { rob, cam } = p,
-    dx = 12.3 - rob.x,
-    dz = -6.3 - rob.z,
-    d = Math.hypot(dx, dz);
-  return rob.x > 9.75 && rob.z < -5.15 && d < 2.9 && Math.abs(wrap(Math.atan2(dx, dz) - cam.yaw - cam.off)) < 0.75;
-};
 // 어른이 문을 열고 사장님을 안아 거실에 데려다 놓는다
 export async function takeCat(p, W, at) {
   const { cat, cats } = p,
@@ -171,19 +170,11 @@ export async function busy(p) {
   await cats.bat(12.12, -5.98);
   m.busy = true; // 이 장면이 끝날 때까지는 문 앞에 그대로 있다
   await cats.digAt('bath');
-  // 이 장면은 꼭 본다. 가까이 와서 보면 그대로, 오지 않으면 화면이 그리로 간다
-  let t0 = G.t;
-  await until(() => {
-    if (rob.x > 9.6 && Math.hypot(rob.x - 12.3, rob.z + 6.3) < 3.2 && p.idle > 0.4)
-      cam.off += wrap(Math.atan2(12.3 - rob.x, -6.3 - rob.z) - cam.yaw - cam.off) * 0.04;
-    return (watch(p) && cats.dug > 1) || G.t - t0 > 11;
-  });
-  const cut = !watch(p);
-  if (cut) {
-    p.scene();
-    cam.shot({ p0: [10.55, 0.36, -5.5], p1: [10.75, 0.34, -5.5], l0: [12.3, 0.42, -6.5], d: 14, f0: 54 });
-    await wait(0.8);
-  }
+  await wait(1);
+  // 풀이의 바탕이라 꼭 본다. 쥐, 긁는 사장님, 문
+  p.scene('화장실');
+  cam.shot({ p0: [10.55, 0.36, -5.5], p1: [10.75, 0.34, -5.5], l0: [12.3, 0.42, -6.5], d: 14, f0: 54 });
+  await wait(1.6);
   await say('아빠', '사장님, 나 지금 바빠.', { ...far, gap: 0.2 });
   await wait(1.9);
   await say('아빠', '……알았어, 알았어.', { ...far, gap: 0.2 });
@@ -198,18 +189,17 @@ export async function busy(p) {
   await takeCat(p, D);
   await D.go([[12.05, -5.92]], 0.6);
   D.look(rob.x, rob.z);
+  cam.shot({ p0: [10.6, 0.4, -5.45], p1: [10.68, 0.4, -5.45], l0: [12.1, 0.46, -6.05], d: 4, f0: 52 });
   await say('아빠', '너는 왜 꼭 나 있을 때만 그러냐.', { gap: 0.2 });
   p.gateB.off = true;
   p.bathSay = ['아빠', '야, 너는 거길 왜 들어가.'];
   m.busy = false;
   cats.script = false;
   const go = D.to2(7.75, -2.95, 0.85);
-  if (cut) {
-    // 안고 가는 등과 열려 있는 문을 마저 본다
-    cam.shot({ p0: [11.35, 0.4, -5.45], p1: [11.45, 0.36, -5.45], l0: [12.3, 0.3, -6.7], d: 4, f0: 60 });
-    await wait(2.6);
-    p.go(true);
-  }
+  // 안고 가는 등과 열려 있는 문을 마저 본다
+  cam.shot({ p0: [11.35, 0.4, -5.45], p1: [11.45, 0.36, -5.45], l0: [12.3, 0.3, -6.7], d: 4, f0: 60 });
+  await wait(2.6);
+  p.go(true);
   p.tail = go.then(async () => {
     D.look(CATBED.x, CATBED.z);
     await wait(0.4);
@@ -222,5 +212,5 @@ export async function busy(p) {
     tween(0.8, k => (p.dad.root.position.x = x0 - 0.2 * k));
     await D.sit({ y: 0.37, sh: 1.45 }, 0.8);
   });
-  await wait(cut ? 3 : 7);
+  await wait(5);
 }

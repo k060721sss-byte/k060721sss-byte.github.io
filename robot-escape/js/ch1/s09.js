@@ -154,12 +154,16 @@ async function bring(p) {
   cat.play('sit');
 }
 async function chase(p) {
-  const { M, D, cat, cats, rob } = p;
+  const { M, D, cat, cats, cam } = p;
   sneak(p);
   cats.calm = true; // 이 뒤로는 문을 긁지 않는다
   cat.root.rotation.y = -2;
   AU.sfx('meow_1', 0.7);
   UI.sound('야옹');
+  await wait(0.4);
+  // 침대 위의 사장님과 엄마 슬리퍼를 본다
+  p.scene('리본');
+  cam.shot({ p0: [10.15, 0.5, -4.2], p1: [10.25, 0.5, -4.1], l0: [11.75, 0.56, -2.9], d: 4, f0: 52 });
   await wait(0.5);
   await cat.leap(12.2, 0.62, -3.05, -1.4, 0.5, 0.3);
   AU.sfx('cloth', 0.8);
@@ -178,12 +182,15 @@ async function chase(p) {
   tween(0.5, k => (p.mom.root.position.x = x0 - 0.42 * k));
   await M.stand(0.5);
   // 문으로 달려가 활짝 연다
+  cam.shot({ p0: [12.4, 0.34, -4.7], p1: [12.2, 0.34, -4.7], l0: [10.6, 0.34, -4.95], d: 4, f0: 50 });
   const mv = M.go([[10.95, -4.6]], 1.4);
   cats.st = 'act';
   cat.play('sit');
   await mv;
   p.open(p.door);
-  await wait(0.35);
+  await wait(0.45);
+  // 복도로 뛰어나온다
+  cam.shot({ p0: [7.9, 0.34, -6.3], p1: [8.0, 0.34, -6.3], l0: [9.7, 0.34, -5.15], d: 4, f0: 50 });
   const lap = [
       [8.6, -4.35],
       [8.2, -2.85],
@@ -216,7 +223,8 @@ async function chase(p) {
   setTick(p, () => {
     if (/run/.test(cats.st)) D.look(cat.root.position.x, cat.root.position.z);
   });
-  await until(() => G.t - t > 3);
+  await until(() => G.t - t > 3.2);
+  p.go(true);
 }
 const setTick = (p, f) => {
   const a = p.tick;

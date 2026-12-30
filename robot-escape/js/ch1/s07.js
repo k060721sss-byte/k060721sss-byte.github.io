@@ -118,6 +118,10 @@ async function inside(p) {
   d.giggle = false;
   tent.on(1);
   await stay(p);
+  // 여기부터 1-8의 부탁까지 한 이야기로 본다
+  p.scene('이름과 부탁');
+  p.eye = null;
+  cam.shot({ p0: [6.66, 0.32, -5.74], p1: [6.52, 0.29, -5.78], l0: [5.66, 0.15, -5.98], d: 6, f0: 52 });
   // 물통에 이름을 쓴다
   d.move('R', [5.62, 0.14, -6.1], [0.2, PI + 0.5, 0]);
   for (let i = 0; i < 4; i++) {
@@ -126,11 +130,7 @@ async function inside(p) {
     await wait(0.4);
   }
   await say('건우', '선생님이 자기 거에는 이름 쓰랬어. 그래야 잃어버려도 찾아온대.', { gap: 0.7 });
-  await stay(p);
   // 손전등이 먼지를 비춘다. 뒤집는다
-  p.scene();
-  p.eye = null;
-  p.eyed = null;
   cam.shot({ p0: [6.76, 0.34, -5.76], l0: [5.65, 0.16, -5.9], d: 9, f0: 58 });
   await carry(p, [6.22, 0.012, -5.9, -PI / 2], 0.7);
   d.fast = 9;
@@ -144,8 +144,6 @@ async function inside(p) {
   d.fast = 6;
   d.rest();
   await say('건우', '됐다. 이제 너 잃어버려도 돼.', { gap: 0.7 });
-  p.go(false);
-  p.cam.yaw = -PI / 2;
 }
 async function flip(p) {
   const { den: d, cam, rob } = p,

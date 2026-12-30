@@ -46,7 +46,7 @@ export function prep10(p) {
   p.go(true);
 }
 export async function genius(p) {
-  const { M, den: d, rob, th, card, cats, cat, tent } = p;
+  const { M, den: d, rob, th, card, cats, cam, tent } = p;
   // 엎드려서 틈으로 내다본다
   p.noIce = true;
   p.runs.then(async () => {
@@ -101,19 +101,19 @@ export async function genius(p) {
   // 이불 한쪽이 걷힌다
   M.to2(7.45, -5.86, 1.1).then(() => M.face(-PI / 2));
   await until(() => !M.path.length || M.dist({ x: 7.45, z: -5.86 }) < 0.12);
+  cam.shot({ p0: [6.0, 0.3, -6.2], p1: [6.0, 0.28, -6.2], l0: [6.9, 0.14, -5.85], d: 4, f0: 62 });
+  await wait(0.5);
   AU.sfx('cloth', 1);
   tween(0.5, k => tent.lift(k));
   await wait(0.7);
   await say('엄마', '건우 여기 있었지.');
   d.fast = 9;
-  UI.line('건우', '양치할게!');
-  await wait(0.9);
   await brush(p);
 }
 async function reading(p) {
   const { den: d, cam, card, tent, th, rob, door } = p;
-  p.scene();
-  p.eye = p.eyed = null;
+  p.scene('로봇천재');
+  p.eye = null;
   card.busy = true;
   if (!inTent(rob.x, rob.z) || rob.x > 6.5) await carry(p, [6.3, 0.0, -5.9, -PI / 2], 0.7);
   else await carry(p, [6.3, 0.0, -5.9, -PI / 2], 0.4);
@@ -149,7 +149,7 @@ async function reading(p) {
     tg.set(t0.x + (5.82 - t0.x) * k, t0.y + (0.22 - t0.y) * k, -5.9);
     tp.set(p0.x + (6.42 - p0.x) * k, p0.y, p0.z);
   });
-  cam.shot({ p0: [6.3, 0.27, -5.86], p1: [6.24, 0.26, -5.88], l0: [5.82, 0.235, -5.9], d: 5, f0: 44 });
+  cam.shot({ p0: [6.3, 0.27, -5.86], p1: [6.24, 0.26, -5.88], l0: [5.82, 0.235, -5.9], d: 5, f0: 52 });
   await wait(1.1);
   const sweep = async () => {
     for (let i = 0; i < 3; i++) await tween(0.45, k => (tg.z = -5.9 + 0.1 * Math.sin(k * PI) * (i % 2 ? 1 : -1)));
@@ -200,12 +200,6 @@ async function reading(p) {
   tg.copy(t0);
   tp.copy(p0);
   d.rest();
-  p.go(false);
-  cam.yaw = -PI / 2;
-  p.eye = {
-    test: (r, on) => inTent(r.x, r.z) && r.x < (on ? 6.75 : 6.6),
-    shot: { p0: [6.0, 0.3, -6.2], p1: [6.0, 0.28, -6.2], l0: [6.9, 0.14, -5.85], f0: 62 },
-  };
 }
 function pajama(p) {
   if (p.pj) return p.pj;
@@ -239,7 +233,7 @@ function pajama(p) {
 }
 // 이를 닦으러 간다. 화장실 문은 열려 있다
 async function brush(p) {
-  const { K, M, D, kid, den, tent, rob, water } = p;
+  const { K, M, D, kid, den, tent, rob, cam } = p;
   den.show(false);
   tent.on(0);
   kid.bare(true);
@@ -247,12 +241,16 @@ async function brush(p) {
   K.solid = false;
   AU.sfx('cloth', 0.8);
   p.noIce = false;
-  p.eye = null;
+  cam.shot({ p0: [10.9, 0.34, -5.45], l0: [8.6, 0.32, -5.85], d: 5, f0: 36 });
+  UI.line('건우', '양치할게!');
   const run = K.to2(12.25, -6.35, 1.75);
   await wait(1.6);
   tween(0.6, k => tent.lift(1 - k));
+  cam.shot({ p0: [9.3, 0.32, -5.1], p1: [9.2, 0.32, -5.1], l0: [7.5, 0.3, -5.8], d: 5, f0: 46 });
   M.look(rob.x, rob.z);
   await say('엄마', '……쟤가 웬일이래.', { gap: 0.6 });
+  cam.yaw = PI / 2;
+  p.go(true);
   await run;
   await K.go(
     [
