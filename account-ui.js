@@ -137,7 +137,7 @@
     if (v) { hideTip(true); paint(); }
   }
   // What If Wars는 주소가 달라서 홈에서 들어갈 때 적어 둔다
-  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href*="what-ifwars."]'); if (a) ACCT.played("what-if-wars", 0); });
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href="/what-if-wars/"]'); if (a) ACCT.played("what-if-wars", 0); });
   btn.hidden = false;
   btn.addEventListener("click", () => open(box.hidden));
   document.addEventListener("click", (e) => { if (!box.hidden && !e.composedPath().includes(box) && e.target !== btn) open(false); });
